@@ -2,7 +2,7 @@
 
 How to configure MediFind with environment variables and how to put it online on Render.
 For the local setup see the project [README](../README.md). Checked against the code on branch
-`fix/manual-testing` (2026-11-26); the app has not been deployed from this code yet.
+`feat/improvements` (2026-12-04); the app has not been deployed from this code yet.
 
 ## 1. Environment variables
 
@@ -30,6 +30,8 @@ variables win over `.env`. Yes/no values accept `true`, `1`, `yes` or `on`.
 | `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | empty | SMTP login |
 | `DEFAULT_FROM_EMAIL`, `SERVER_EMAIL`, `EMAIL_TIMEOUT` | `MediFind <noreply@localhost>`, same, `10` | Sender and timeout |
 | `PYTHON_VERSION` | `3.11.9` in `render.yaml` | Render only: which Python to install |
+| `DEMO_SEED` | unset (`True` in `render.yaml`) | `True`: `build.sh` runs `seed_data` on every deploy, and `seed_data` may run with DEBUG=False (online demo only) |
+| `DEMO_ADMIN_PASSWORD` | none (you type it in the Render dashboard) | Password of the demo `admin` user online. Needs at least 12 characters, or `seed_data` stops |
 
 Fixed settings: `TIME_ZONE = 'Asia/Kolkata'` with `USE_TZ = True`; after login → dashboard, after
 logout → home; logs go to the console.
@@ -38,22 +40,64 @@ logout → home; logs go to the console.
 
 | File | Job |
 |---|---|
-| `render.yaml` | Render Blueprint: one free web service `medifind` (start command `gunicorn config.wsgi:application`) and one free PostgreSQL database, with the variables above |
-| `build.sh` | Runs on every deploy: `pip install -r requirements.txt`, `collectstatic`, `migrate` |
+| `render.yaml` | Render Blueprint: one free web service `medifind` (start command `gunicorn config.wsgi:application`) and one free PostgreSQL database, both in the **Singapore** region (closest to India), with the variables above |
+| `build.sh` | Runs on every deploy: `pip install -r requirements.txt`, `collectstatic`, `migrate` (23 migrations), and `seed_data` when `DEMO_SEED=True` |
 | `.github/workflows/ci.yml` | GitHub Actions: lint, checks and both test suites on every push |
 
-Steps:
+### Step by step (online demo with the demo data)
 
-1. Push the repo to GitHub and create a **Blueprint** from it in the Render dashboard.
-2. Put your real address in `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` (`render.yaml` or the
-   dashboard). A wrong host gives "400 Bad Request".
-3. `render.yaml` already sets `DEBUG=False`, a generated `SECRET_KEY`, `DATABASE_URL`, HTTPS settings,
-   `TRUSTED_PROXY_COUNT=1` and `PYTHON_VERSION`.
-4. Optional: fill in `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` and `DEFAULT_FROM_EMAIL`.
-   Without them, password reset emails are not sent.
-5. Deploy. `build.sh` collects static files and applies the migrations.
-6. Create the first admin with `python manage.py createsuperuser` in a Render shell. **Do not run
-   `seed_data`** (it refuses when DEBUG is False), so add pharmacies and medicines through the app.
+1. **Push the code to GitHub.** Commit your work and push the branch you want online (for example
+   `main`) to your GitHub repository.
+2. **Make a Render account** at https://render.com (sign up with GitHub; the free plan is enough).
+   Allow Render to read your repository.
+3. **Create the Blueprint.** In the Render dashboard click **New > Blueprint**, choose your repository
+   and the branch. Render reads `render.yaml` and shows one web service (`medifind`) and one database
+   (`medifind-postgres`).
+4. **Set `DEMO_ADMIN_PASSWORD`.** Render asks for it because it has `sync: false`. Type a strong
+   password with **at least 12 characters**. This is the password of the `admin` user online (not
+   `admin123`). Without it, or if it is shorter, `seed_data` stops and the deploy fails.
+5. **Email variables are optional.** Render also asks for `EMAIL_HOST`, `EMAIL_HOST_USER`,
+   `EMAIL_HOST_PASSWORD` and `DEFAULT_FROM_EMAIL`. You can leave them empty; then only the password
+   reset emails do not work.
+6. Click **Apply** (or **Create**) and **wait for the build**. It takes a few minutes. The log shows
+   `build.sh`: install, collect static files, migrate, "Adding demo data", "Build completed
+   successfully!".
+7. **Fix the address.** Open the `medifind` service and copy its real address, for example
+   `https://medifind-ab12.onrender.com`. Under **Environment** set:
+   - `ALLOWED_HOSTS` = `medifind-ab12.onrender.com` (no `https://`, no `/`)
+   - `CSRF_TRUSTED_ORIGINS` = `https://medifind-ab12.onrender.com`
+
+   Save. Render deploys again. A wrong host gives "400 Bad Request"; a wrong origin makes every form
+   (login too) fail with "403 CSRF verification failed". (If your service really got the name
+   `medifind.onrender.com`, the values in `render.yaml` are already right.)
+8. **Open the link** and log in: `admin` with your `DEMO_ADMIN_PASSWORD`, `clocktower_owner` or
+   `customer1` with `password123` (all demo logins: [USER_GUIDE.md](USER_GUIDE.md#7-demo-data)).
+   The login page does not list the demo logins online (DEBUG is False), so write them on your slides.
+
+`render.yaml` already sets `DEBUG=False`, a generated `SECRET_KEY`, `DATABASE_URL`, HTTPS settings,
+`TRUSTED_PROXY_COUNT=1`, `DEMO_SEED=True` and `PYTHON_VERSION`.
+
+### Things to know about the free plan and the demo data
+
+- **The free web service sleeps** after about 15 minutes with no visitors. The next visit wakes it, and
+  that first page takes about a minute. **Open the link a few minutes before your demo.**
+- **The free PostgreSQL database expires after 30 days.** Deploy close to your submission date, or move
+  to a paid database plan. After it expires the data is gone and you must create a new one.
+- **The demo passwords are public.** Every demo customer and owner has the password `password123`, and
+  it is written in this repository. Anyone with the link can log in to those accounts. This is fine for
+  a demo, but **never put real data** (real people, real phone numbers, real stock) in this deployment.
+- **`seed_data` runs on every deploy** while `DEMO_SEED=True`. It does not create duplicates
+  (`get_or_create`), but it **resets** the demo passwords (and the admin password to
+  `DEMO_ADMIN_PASSWORD`) and puts the stock quantities of the seeded rows back to the demo numbers.
+  Your own new pharmacies, medicines and requests stay. If you do not want this, set `DEMO_SEED` to
+  `False` in the dashboard after the first deploy.
+
+### Without demo data (a real deployment)
+
+Set `DEMO_SEED=False` (or delete it) before the first deploy. Then create the first admin with
+`python manage.py createsuperuser` in a Render shell and add pharmacies and medicines through the app.
+`seed_data` refuses to run when DEBUG is False unless `DEMO_SEED=True` and a strong
+`DEMO_ADMIN_PASSWORD` are set.
 
 `TRUSTED_PROXY_COUNT=1` matters: without it every visitor seems to come from Render's proxy, and the
 login rate limit would block everyone after 5 failed logins.
@@ -84,5 +128,8 @@ backup).
 ## 5. Known limits
 
 - The login rate limit uses an in-memory cache, so several Gunicorn workers each count separately.
+- Free Render plan: the service sleeps after about 15 minutes idle, and the free database expires after
+  30 days (see section 2).
+- The service worker (offline page) works only over HTTPS or on `localhost`. Render gives HTTPS.
 - `static/admin/js/admin/RelatedObjectLookups.js` patches a Django admin file; delete it after
   upgrading to Django 6.x.

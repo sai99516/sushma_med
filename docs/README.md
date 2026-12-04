@@ -4,14 +4,21 @@ Start with the project [README](../README.md) (what MediFind is and how to run i
 
 | # | Doc | Read it to learn |
 |---|---|---|
-| 1 | [USER_GUIDE.md](USER_GUIDE.md) | What each user can do and the rules (approval, requests, stock status, freshness, demo logins) |
+| 1 | [USER_GUIDE.md](USER_GUIDE.md) | What each user can do and the rules (approval, requests, stock status, freshness, prescription badge, alerts, demo logins) |
 | 2 | [ARCHITECTURE.md](ARCHITECTURE.md) | Parts of the system, the database (ER diagram), who may open what, and security |
-| 3 | [TESTING.md](TESTING.md) | How to run the 197 unit tests and 70 browser tests, and what they cover |
-| 4 | [DEPLOYMENT.md](DEPLOYMENT.md) | Environment variables, deploying to Render, backups |
+| 3 | [TESTING.md](TESTING.md) | How to run the 264 unit tests (20 files) and 76 browser tests (8 files), and what they cover |
+| 4 | [DEPLOYMENT.md](DEPLOYMENT.md) | Environment variables, step-by-step deploy to Render (with demo data), free-plan limits, backups |
+| 5 | [USER_TEST.md](USER_TEST.md) | Plan for a small test with 3–5 real people, and where to write the results |
 | – | [REPORT_DRAFT.md](REPORT_DRAFT.md) | Draft of the final-year project report |
 
 Pictures: [diagrams/](diagrams/) (use case, architecture, ER, request sequence, approval flow; `.mmd`
-source and `.png`) and [screenshots/](screenshots/) (made by `scripts/take_screenshots.py`).
+source and `.png`. New: DFD level 0, DFD level 1, deployment and Gantt chart, `.mmd` only for now,
+PNG pending) and [screenshots/](screenshots/) (made by `scripts/take_screenshots.py`; 01–11 laptop,
+12 admin statistics, 13–18 phone).
+
+Video: [video/medifind_phone_demo.webm](video/medifind_phone_demo.webm) is a short silent phone
+walkthrough, a backup if the internet fails during the demo. Make it again with
+`python scripts/take_screenshots.py --video`.
 
 Outside this folder: [MEDIFIND_PRESENTATION.md](../MEDIFIND_PRESENTATION.md) (slides outline, demo script,
 likely questions) and [MEDIFIND_REVIEW.md](../MEDIFIND_REVIEW.md) (append-only log of every review

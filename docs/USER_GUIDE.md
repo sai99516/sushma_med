@@ -1,13 +1,15 @@
 # How MediFind works (user guide and rules)
 
 What each kind of user can do in MediFind, and the rules the code enforces.
-Checked against the code on branch `fix/manual-testing` (2026-11-26). Screenshots are in
+Checked against the code on branch `feat/improvements` (2026-12-04). Screenshots are in
 [screenshots/](screenshots/).
 
 MediFind helps people find out which nearby pharmacy **reports** having a medicine.
 Stock is typed in by the pharmacy itself ("pharmacy-reported"). The app does not check it,
-it is not a reservation, and it is not medical advice. A banner at the top of every page says so
-(`templates/base.html`).
+it is not a reservation, and it is not medical advice. **MediFind does not sell medicines.** A banner at
+the top of every page and the footer say so (`templates/base.html`): "MediFind does not sell medicines.
+It shows pharmacy-reported stock, which is not a guaranteed reservation — call the pharmacy before you go."
+
 
 ## 1. The four kinds of user
 
@@ -26,27 +28,63 @@ Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-a
 - **Home page** (`/`): counts of approved pharmacies, active medicines and in-stock listings at approved
   pharmacies, the 3 newest approved pharmacies, and a search box. Digits typed in the
   "City or Pincode" box are used as a pincode.
+- **Maps** open on Bapatla (Andhra Pradesh) when the user has not shared a location
+  (`MAP_DEFAULT_CENTER` in `config/settings.py`).
 - **Medicine search** (`/medicines/search/`):
   - Text search matches medicine name, generic name, strength, dosage form, category, description
     and pharmacy name.
+  - **Suggestions:** after 2 letters, the search box suggests up to 8 medicine names (brand or generic
+    name). If a search finds nothing, the page shows "Did you mean …?" with up to 3 close spellings
   - Filters: category, dosage form, strength, city (part of the name), pincode (exact match),
-    stock status.
-  - With the browser's location (the user must allow it): a radius filter (5, 10, 25 or 50 km) and
-    "sort by distance".
+    stock status. On a phone the filters fold away behind a "Search & filters" button; "Use my location"
+    stays visible.
+  - With the browser's location (the user must allow it): a radius filter (1, 2, 5, 10 or 25 km, small
+    distances for small towns) and "sort by distance".
   - **Order:** In Stock, then Low Stock, then Out of Stock; within each group, the most recently
-    updated first (`medicines/services.py:22`). With "sort by distance" the nearest comes first.
+    updated first (`medicines/services.py:31`). With "sort by distance" the nearest comes first.
   - 10 results per page, with a list view and a map view.
-  - Only **approved** pharmacies and **active** (not archived) medicines appear.
+  - Each result shows the pharmacy-reported stock, the **MRP** (if the pharmacy gave a price), a
+    "Prescription needed" badge for Schedule H/H1 medicines (see below) and a **Directions** button that
+    opens Google Maps (only when the pharmacy has a map location).
+  - Only **approved** pharmacies and **active** (not archived) medicines appear. **Schedule X**
+    medicines are never listed (see below).
+  - Each first-page search is saved for statistics as the search words, the town and the number of
+    in-stock results. No user is stored with it.
 - **Medicine detail** (`/medicines/<id>/`): every approved pharmacy that lists the medicine, in the same
   stock order, plus a map. "Use my location" adds the distance to each pharmacy and sorts nearest first
   ("Sort by stock" switches back). Opening a medicine from a search that used your location keeps it.
+  Each pharmacy row shows the MRP, an "Open now" / "Closed now" badge (when the pharmacy gave its
+  hours), and **Directions** and **WhatsApp** buttons. WhatsApp opens a chat with the pharmacy with the
+  question "Hi, is <medicine> available?" already typed (only for a valid Indian mobile number).
+- **Other brands:** the medicine page lists "Same medicine, other brands": other medicines with the same
+  generic name and strength, with how many approved pharmacies report them in stock. Example in the demo
+  data: Dolo 650 and Calpol 650 (both paracetamol 650mg).
 - **Pharmacy directory** (`/pharmacies/`): search by pharmacy name or address, city, pincode and
   radius. Sort by distance (needs location), name or newest. 9 per page, with a map.
-- **Pharmacy detail** (`/pharmacies/<id>/`): address, phone, map and stock list (20 per page). A pharmacy
-  that is not approved is visible only to its owner and admins; anyone else is redirected to search
-  with a message. The licence number is shown only to the owner and admins.
+- **Pharmacy detail** (`/pharmacies/<id>/`): address, phone (Call and WhatsApp buttons), Directions,
+  opening hours with an "Open now" / "Closed now" badge, the **licence number**, map and stock list with
+  MRP (20 per page). The licence number is shown to everyone on this page (it builds trust), but not in
+  search results or the pharmacy directory. A pharmacy that is not approved is visible only to its owner
+  and admins; anyone else is redirected to search with a message.
+- **Privacy** (`/privacy/`, link in the footer): what MediFind stores, why, who sees it, and how to delete
+  it, in plain words (India's DPDP Act 2023). The location from "Use my location" is not stored.
 
-**Stock status** is set automatically when stock is saved (`inventory/models.py:52`):
+**Opening hours** (`pharmacies/models.py`): one opening and one closing time for every day. The same
+time for both means "Open 24 hours"; a closing time earlier than the opening time means open overnight.
+No hours given means no badge. "Open now" uses India time.
+
+### Prescription medicines (Schedule H, H1 and X)
+
+Every medicine in the catalogue has a drug schedule (`Medicine.schedule`): OTC (no prescription),
+Schedule H, Schedule H1 or Schedule X.
+
+- For Schedule H/H1 medicines MediFind shows only pharmacy-reported availability and a "Prescription
+  needed" badge — no advertising or promotional wording. The medicine page also says that the pharmacist
+  will need the prescription.
+- **Schedule X** (strong drugs with a high risk of misuse) is never listed. The catalogue form refuses
+  it, and search, the medicine page (404), stock alerts and the stock upload skip it.
+
+**Stock status** is set automatically when stock is saved (`inventory/models.py:58`):
 
 | Quantity | Status |
 |---|---|
@@ -54,7 +92,7 @@ Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-a
 | 1 to 10 | Low Stock (1–10 units) |
 | 0 | Out of Stock |
 
-**Freshness** ("how old is this report?") uses one rule (`inventory/models.py:66-99`):
+**Freshness** ("how old is this report?") uses one rule (`inventory/models.py:80-114`):
 
 | Last update | Tier | Wording |
 |---|---|---|
@@ -87,9 +125,17 @@ the database stores UTC.
   "Cancelled: pharmacy removed this medicine" or "Cancelled: pharmacy is no longer approved".
   The response column only says "Waiting for pharmacist review…" while the request is pending.
   A pending request can be cancelled (with a confirm dialog). Answered requests cannot be cancelled.
+- **Back-in-stock alert:** when no approved pharmacy reports a medicine in stock, its page shows
+  "Notify me when back in stock". When any approved pharmacy's stock for it goes from 0 to more than 0,
+  the customer gets **one** in-app notification ("… is back in stock at <pharmacy>, <town>
+  (pharmacy-reported)") and the alert is removed. "Cancel alert" turns it off. Visitors see
+  "Log in to get an alert". There is no SMS or email.
 - **Notifications** (`/accounts/notifications/`): unread count in the navbar bell, filters
   (all / unread / read), "Mark Read" for one, "Mark All as Read".
 - **Profile** (`/accounts/profile/`), change password, and reset password by email.
+- **Delete my account** (`/accounts/delete/`, from the profile page, customers only): the customer types
+  the password again, then the account, its requests, stock alerts and notifications are deleted.
+  Pharmacy owners and admins cannot do this themselves; they ask the admin.
 
 ### Request states
 
@@ -118,10 +164,21 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
   optional; without them the pharmacy has no map pin and no distance.
 - A new pharmacy starts as **Pending** and is hidden from the public until an admin approves it.
   The owner can still log in and prepare stock.
-- **Inventory** (`/inventory/`): add a medicine from the active catalogue with a quantity. If it is
-  already listed, the new number **replaces** the old one ("Set quantity"). Edit the quantity, delete a
-  row (a confirm page, then POST). Deleting a row cancels that medicine's pending requests at this
-  pharmacy and notifies the customers. Search, filter by status and sort by last update, name or quantity.
+- **Opening hours** are entered at registration and on the profile edit page (opens at / closes at;
+  give both or neither).
+- **Inventory** (`/inventory/`): add a medicine from the active catalogue with a quantity and an
+  optional **MRP** (₹, price per unit). If it is already listed, the new number **replaces** the old one
+  ("Set quantity"). Edit the quantity and price, delete a row (a confirm page, then POST). Deleting a row
+  cancels that medicine's pending requests at this pharmacy and notifies the customers. Search, filter by
+  status and sort by last update, name or quantity.
+- **Quick stock buttons:** each row has **−1**, **+1** and **Out of stock** buttons. One tap saves the
+  new quantity (never below 0). Setting 0 does not cancel pending requests (only deleting a row does).
+  Going from 0 to more than 0 sends the customers' back-in-stock alerts.
+- **Upload stock file (CSV)** (`/inventory/upload/`): the header is
+  `medicine_name,strength,quantity,price`. "Download a sample CSV" gives an example file. Each medicine
+  must already be in the catalogue; quantity replaces the current quantity; price is optional (empty
+  removes the shown price). At most 1000 rows and 1 MB. It is **all-or-nothing**: if any row has a
+  problem, nothing is imported and the page lists the problems by row number.
 - **Request inbox** (`/requests/pharmacy-inbox/`, shows Pending by default; tabs Pending / Confirmed /
   Partial / Unavailable / Cancelled / All History): open a pending request and choose one of three answers:
   "Confirm Medicine Available for Pickup", "Partially Available (only some units)" (then enter the units
@@ -130,7 +187,9 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
   After that the inbox shows "Answered" instead of "Respond". A cancelled request cannot be answered.
   Opening or answering a request marks the owner's "New availability request" notification for it as read.
 - **Dashboard** (`/dashboard/pharmacy/`): stock counts, a doughnut chart, low/out-of-stock list,
-  recent requests.
+  recent requests, and a **"Searched nearby but not found"** card: the top 10 searches in the last 30
+  days, in the pharmacy's town (or with no town), that found nothing in stock. It helps the owner decide
+  what to buy. Searches are anonymous.
 - **Profile changes** (`/pharmacies/profile/edit/` or the profile page): if an **approved** pharmacy
   changes its name, address, city, pincode, latitude or longitude, it goes back to **Pending**, is hidden
   from search and the owner is notified (`pharmacies/services.py:346`). Changing only the phone or state
@@ -140,7 +199,14 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
 ## 5. Admin
 
 - **Admin dashboard** (`/dashboard/admin-portal/`): user, pharmacy and request counts, the 5 newest
-  pending pharmacies with Approve buttons, recent requests, and a bar chart of medicines per category.
+  pending pharmacies with "Review & approve" buttons, recent requests, and a bar chart of medicines per
+  category.
+- **Statistics** (on the admin dashboard): top 10 searched medicines in the last 30 days (with how many
+  of those searches found nothing in stock), **unanswered requests** (pending for more than 24 hours, the
+  10 oldest listed) and **busy towns** (requests in the last 30 days per pharmacy town, top 5).
+- **CSV downloads** (`/dashboard/admin-portal/export/<kind>.csv`, buttons on the dashboard and the
+  pharmacy list): pharmacies, users and requests. Passwords are never exported. A cell that starts with
+  `=`, `+`, `-` or `@` gets a `'` in front, so a spreadsheet does not run it as a formula.
 - **Pharmacy approval** (`/pharmacies/manage/list/`, tabs All / Pending / Approved / Revoked). The number
   on "All (N)" is always the total of all pharmacies, whatever filter is open (same for "All Users (N)" and
   the request monitor's "All (N)").
@@ -152,6 +218,10 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
   APPROVED ──owner edits name/address/location──> PENDING
   ```
 
+  **Licence checklist:** before Approve the admin must tick three checks: "Licence number looks valid
+  (format and state)", "Address and map location checked" and "Phone number called and owner confirmed".
+  The server refuses the approval if any tick is missing. The checks are saved in the approval history.
+
   Approve and Revoke are separate buttons. Clicking one twice changes nothing the second time
   ("already approved"). Revoke has an optional **reason** (up to 500 characters) that is added to the
   owner's notification. Revoking cancels the pharmacy's pending requests and notifies those customers and
@@ -159,8 +229,8 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
 - **Approval history:** every status change (approve, revoke, and "back to Pending" after an owner edit)
   is stored with who, when, the old and new status and the reason. The owner and admins see it on the
   pharmacy page; it is also read-only in Django admin.
-- **Medicine catalogue** (`/medicines/manage/`): add and edit medicines. Name + strength + dosage form
-  must be unique (ignoring case). Medicines are **archived** (untick "Active"), not deleted; archived
+- **Medicine catalogue** (`/medicines/manage/`): add and edit medicines, including the drug schedule
+  (OTC, H or H1; Schedule X is refused). Name + strength + dosage form must be unique (ignoring case). Medicines are **archived** (untick "Active"), not deleted; archived
   medicines disappear from search, the detail page, the add-stock form and new requests.
 - **Users** (`/pharmacies/manage/users/`, customers and pharmacy owners) and **all requests**
   (`/pharmacies/manage/requests/`, filters All / Pending / Confirmed / Partially Available / Unavailable /
@@ -180,27 +250,68 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
 | Request confirmed / partially available / unavailable | the customer |
 | Pharmacy revoked while requests are pending | each affected customer |
 | Pharmacy deletes a stock row with pending requests | each affected customer |
+| Medicine back in stock (0 → more than 0 at an approved pharmacy) | each customer with an alert for it (once; the alert is then removed) |
 
 Notifications are in-app only. There are no emails or SMS for these events; email is used only for
 password reset.
 
-## 7. Demo data (local only)
+## 7. Demo data
 
-`python manage.py seed_data` refuses to run unless `DEBUG=True`. It creates:
-6 pharmacies in Hyderabad, Bengaluru and New Delhi (5 approved, 1 pending: "[DEMO] Metro Life Pharmacy"),
-31 medicines, 69 stock rows (some backdated by 30, 60 and 72 hours to show the
-freshness badges), 4 requests and these logins:
+`python manage.py seed_data` creates the demo data. It runs only when `DEBUG=True` (local), or on the
+online demo when `DEMO_SEED=True` and `DEMO_ADMIN_PASSWORD` (12+ characters) are set
+([DEPLOYMENT.md](DEPLOYMENT.md#2-deploy-to-render)). It creates:
+
+- **7 made-up pharmacies** marked "[DEMO]" on real streets (OpenStreetMap) in Andhra Pradesh. 6 are
+  approved, 1 is pending for the approval demo:
+
+  | Pharmacy | Town | Hours | Owner login |
+  |---|---|---|---|
+  | [DEMO] Clock Tower Medicals | Bapatla | 8:00 AM – 10:00 PM | `clocktower_owner` |
+  | [DEMO] Sri Lakshmi Medical Hall | Bapatla | Open 24 hours | `srilakshmi_owner` |
+  | [DEMO] Venkateswara Medical Stores | Chirala | 7:30 AM – 9:30 PM | `venkateswara_owner` |
+  | [DEMO] Church Road Chemists | Chirala | 9:00 AM – 9:00 PM | `churchroad_owner` |
+  | [DEMO] Karlapalem Village Medicals | Karlapalem | 8:00 AM – 8:00 PM | `karlapalem_owner` |
+  | [DEMO] Ponnur Health Pharmacy | Ponnur | 8:30 AM – 11:00 PM | `ponnurhealth_owner` |
+  | [DEMO] Patel Nagar Pharmacy (**pending**) | Bapatla | 9:00 AM – 9:00 PM | `patelnagar_owner` |
+
+- **34 medicines** with a drug schedule (OTC, H or H1), including common local needs like Electral ORS
+  Powder, and second brands such as Calpol 650 (same as Dolo 650) and Pantocid 40 (same as Pan 40).
+- **87 stock rows** with an example MRP. Some rows are backdated by 30, 60 and 72 hours to show the
+  freshness badges. Demo stories: **Lantus Solostar is out of stock everywhere** (try the back-in-stock
+  alert, then add stock as an owner); Dolo 650 is out at some shops while Calpol 650 is in stock (other
+  brands); ORS is in stock in every town.
+- **4 requests**, a few notifications, and **12 example searches** (for example "lantus" and
+  "thyronorm" with nothing found), so the "Searched nearby but not found" card and the admin statistics
+  have something to show. The searches are added only once.
+- These logins:
 
 | Role | Username | Password |
 |---|---|---|
-| Admin (superuser) | `admin` | `admin123` |
-| Customers | `customer1`, `customer2`, `customer3` | `password123` |
-| Approved owners | `apollo_owner`, `medplus_owner`, `wellness_owner`, `netmeds_owner`, `care_owner` | `password123` |
-| Pending owner | `pending_owner` | `password123` |
+| Admin (superuser) | `admin` | `admin123` locally; online: the `DEMO_ADMIN_PASSWORD` value |
+| Customers (Ravi Teja, Lakshmi Prasanna, Srinivasa Rao) | `customer1`, `customer2`, `customer3` | `password123` |
+| Approved owners | `clocktower_owner`, `srilakshmi_owner`, `venkateswara_owner`, `churchroad_owner`, `karlapalem_owner`, `ponnurhealth_owner` | `password123` |
+| Pending owner | `patelnagar_owner` | `password123` |
 
 The login page, home page and footer show these logins only when `DEBUG=True`.
 
-## 8. What MediFind does not do
+Running `seed_data` again does not make duplicates. It resets the demo passwords and sets the seeded
+stock rows back to their demo quantities.
 
-No payments, orders, reservations or prescription upload; no automatic stock sync with pharmacy
-systems; no road distance (distance is a straight line); no mobile app.
+## 8. Using MediFind on a phone
+
+- **Phone layout:** tables turn into cards, the search filters fold away, and buttons are bigger (about
+  44 pixels tall) so they are easy to tap.
+- **Install as an app:** the browser offers "Install" or "Add to Home screen" (web app manifest). MediFind
+  then opens full screen with its own icon. It is the same website, not a separate Android app.
+- **Weak internet:** a service worker saves the CSS, JavaScript and icons, so pages load faster. If a page
+  cannot load, a simple offline page is shown. Pages themselves are **never** saved, so private data and
+  old stock are never shown from the phone's memory.
+- **Bigger text:** the **A+** button in the top bar makes all text larger (for older users). The choice is
+  remembered on that device.
+- Charts (Chart.js) load only on the dashboards, so other pages are lighter.
+
+## 9. What MediFind does not do
+
+No payments, orders, reservations or prescription upload; no medicine reminders; no automatic stock sync
+with pharmacy billing software; no SMS or email alerts (in-app only); no Telugu pages yet; no road
+distance (distance is a straight line); no native Android app (it can be installed as a web app).

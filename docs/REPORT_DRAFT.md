@@ -18,13 +18,16 @@ time, especially when the need is urgent. MediFind is a web application in which
 publish what they have in stock, and anyone can search for a medicine and see which nearby pharmacy
 reports having it, how much, and how old that report is. Customers can send an availability request,
 and the pharmacy answers once: available, partially available (with the number of units) or
-unavailable. An administrator approves pharmacies before they become public and keeps a history of
-every approval change.
+unavailable. An administrator approves pharmacies, after a short licence checklist, before they
+become public and keeps a history of every approval change. The demo data is set in the Bapatla area
+of Andhra Pradesh (Bapatla, Chirala, Karlapalem, Ponnur), where small shops are rarely online.
+MediFind also shows the price, opening hours, directions and other brands of the same medicine, sends
+an in-app alert when a medicine is back in stock, and can be installed on a phone as an app.
 
 The system is built with Python and the Django web framework, uses SQLite locally and PostgreSQL in
 production, and shows pharmacies on OpenStreetMap maps with Leaflet. Distance is calculated with the
-Haversine formula inside the database. The application has three user roles, 7 database tables and 40
-pages, and is tested by 197 automated unit tests and 70 browser tests. [TODO: one sentence on what you
+Haversine formula inside the database. The application has three user roles, 9 database tables and 52
+pages, and is tested by 264 automated unit tests and 76 browser tests. [TODO: one sentence on what you
 learned or the main result.]
 
 **Keywords:** medicine availability, pharmacy, Django, geolocation, Haversine, web application.
@@ -54,8 +57,10 @@ pharmacies, and it must be clear how old it is.
 
 ### 1.4 Scope
 In scope: a web application for three roles (customer, pharmacy owner, admin) plus visitors, with
-search, maps, requests, notifications and approval. Out of scope: payments, orders, reservations,
-prescription upload, delivery, automatic stock sync with pharmacy billing systems, and a mobile app.
+search, maps, requests, notifications, back-in-stock alerts and approval, usable on phones and
+installable as a web app (PWA). Out of scope: payments, orders, reservations, prescription upload,
+delivery, automatic stock sync with pharmacy billing systems, SMS, a Telugu version and a native
+Android app.
 
 ### 1.5 Organisation of the report
 Chapter 2 looks at existing systems. Chapter 3 lists the requirements. Chapter 4 describes the design,
@@ -119,7 +124,7 @@ correct references. Do not add sources you have not read.]
 |---|---|
 | FR1 | Users can register as customer or pharmacy owner, log in, log out, edit their profile and reset their password |
 | FR2 | Anyone can search medicines by name, generic name, category, dosage form, strength, city, pincode and stock status |
-| FR3 | With the user's permission, the system uses the browser location to show distances, filter by radius (5–50 km) and sort by nearest |
+| FR3 | With the user's permission, the system uses the browser location to show distances, filter by radius (1, 2, 5, 10 or 25 km) and sort by nearest |
 | FR4 | Results show the pharmacy-reported stock level (In Stock, Low Stock, Out of Stock) and how long ago it was updated; reports older than 24 hours carry a warning |
 | FR5 | Results, medicine pages and pharmacy pages show pharmacies on a map |
 | FR6 | A customer can send an availability request (quantity and note) to an approved pharmacy that lists the medicine |
@@ -131,12 +136,23 @@ correct references. Do not add sources you have not read.]
 | FR12 | If an approved pharmacy changes its name, address or location, it goes back to pending |
 | FR13 | The admin can add, edit and archive medicines, and see all users and all requests with filters |
 | FR14 | Each role has its own dashboard with counts and charts |
+| FR15 | Results show the pharmacy's price (MRP), opening hours with an "Open now" badge, a Directions link (Google Maps) and a WhatsApp link |
+| FR16 | The medicine page lists other brands of the same medicine (same generic name and strength) |
+| FR17 | A customer can ask to be told when an out-of-stock medicine is back in stock (in-app notification, sent once) |
+| FR18 | The search box suggests medicine names; a search with no results offers "Did you mean …?" |
+| FR19 | A pharmacy owner can change stock with one tap (+1, −1, Out of stock) and upload a CSV file of stock |
+| FR20 | A pharmacy owner sees which medicines people searched for nearby but did not find |
+| FR21 | The admin ticks a licence checklist before approving, sees statistics and can download CSV lists |
+| FR22 | Medicines carry a drug schedule: H/H1 show a "Prescription needed" badge; Schedule X cannot be listed |
+| FR23 | The site works on phones, can be installed as an app, shows an offline page, has a larger-text button, a privacy page, and customers can delete their own account |
 
 ### 3.3 Non-functional requirements
 | Area | Requirement |
 |---|---|
 | Security | Passwords are hashed; each page checks the user's role; users can only see their own private data; forms are protected against CSRF; input is limited and validated; repeated failed logins are blocked |
-| Usability | Simple pages that work on phone and desktop; clear status texts; a disclaimer that stock is reported by the pharmacy |
+| Usability | Simple pages that work on phone and desktop (cards instead of wide tables on phones); larger-text button; clear status texts; a disclaimer that stock is reported by the pharmacy and that MediFind does not sell medicines |
+| Privacy | Location is never stored; searches are logged without the user; a privacy page; customers can delete their account |
+| Weak internet | Static files are cached by a service worker; an offline page instead of a blank screen |
 | Performance | Search, distance, sorting and pagination run in the database; dashboard counts use one query |
 | Reliability | Answers and cancellations cannot overwrite each other (conditional updates in transactions) |
 | Maintainability | Code split into six Django apps with a service layer; automatic tests and lint |
@@ -147,16 +163,33 @@ correct references. Do not add sources you have not read.]
   and CSS/JS libraries). `scripts/setup.py` prepares everything with one command.
   [TODO: your laptop details, operating system, editor.]
 - Server: Python 3.11, Django 5.2, Gunicorn; SQLite or PostgreSQL.
-- Client: any modern web browser.
+- Client: any modern web browser on a phone or computer; on Android (Chrome) it can be installed as an app.
 
 ---
 
 ## Chapter 4. System design
 
+**Note on the diagram pictures.** Each diagram has a Mermaid source file (`.mmd`) in
+[docs/diagrams/](diagrams/). The use case, architecture and ER diagrams were changed, and the DFD,
+deployment and Gantt diagrams are new; their PNG files must be rendered before the report is printed,
+for example:
+`npx -y @mermaid-js/mermaid-cli@11.4.2 -i docs/diagrams/X.mmd -o docs/diagrams/X.png -b white -s 2`
+(replace `X` with the diagram name). Until then, the pictures below may show the older version.
+
 ### 4.1 Use case diagram
 ![Use case diagram](diagrams/use_case.png)
 
-Figure 4.1: Use cases of the four kinds of user.
+Figure 4.1: Use cases of the four kinds of user. Source: [use_case.mmd](diagrams/use_case.mmd)
+[PNG: render first].
+
+### 4.1a Data flow diagrams (DFD)
+- Level 0 (context diagram): [dfd_level0.mmd](diagrams/dfd_level0.mmd) [PNG: render first]. MediFind
+  is one process; customers, pharmacy owners and the admin send data in and get data out.
+- Level 1: [dfd_level1.mmd](diagrams/dfd_level1.mmd) [PNG: render first]. Six processes (register and
+  log in, approve pharmacy, update stock, search medicine, handle requests, reports and statistics)
+  and the tables they read and write.
+
+Figure 4.1a: Data flow diagrams, level 0 and level 1.
 
 ### 4.2 Architecture
 ![Architecture diagram](diagrams/architecture.png)
@@ -173,22 +206,37 @@ loaded by the browser from CDNs and OpenStreetMap.
 | pharmacies | Pharmacies, approval and its history, distance calculation, admin pages |
 | inventory | Stock of each medicine at each pharmacy |
 | requests_app | Availability requests and notifications |
-| dashboard | Home page and the three dashboards |
+| dashboard | Home page, the three dashboards, admin statistics and CSV exports |
+
+Source: [architecture.mmd](diagrams/architecture.mmd) [PNG: render first].
+
+### 4.2a Deployment diagram
+[deployment.mmd](diagrams/deployment.mmd) [PNG: render first]
+
+Figure 4.2a: Where each part runs. The user's browser (or the installed app with its service worker)
+talks over HTTPS to Gunicorn and Django on a Render web service in the Singapore region (closest to
+India), which uses a Render PostgreSQL database. A push to GitHub runs `build.sh` (install,
+collectstatic, migrate, and demo data when `DEMO_SEED=True`). Google Maps and WhatsApp are only links.
 
 ### 4.3 Database design
 ![ER diagram](diagrams/er_diagram.png)
 
-Figure 4.3: Entity-relationship diagram (7 tables).
+Figure 4.3: Entity-relationship diagram (9 tables). Source: [er_diagram.mmd](diagrams/er_diagram.mmd)
+[PNG: render first].
 
 | Table | Purpose |
 |---|---|
 | User | All accounts, with a role (customer, pharmacy owner, admin) |
 | Pharmacy | One pharmacy per owner, with address, pincode, coordinates and approval status |
 | PharmacyApprovalLog | History of approval changes: who, when, from/to status, reason |
-| Medicine | The shared medicine catalogue |
-| Inventory | Quantity of one medicine at one pharmacy, with automatic stock status and last update time |
+| Medicine | The shared medicine catalogue, with the drug schedule (OTC, H, H1, X) |
+| SearchLog | One row per search: words, town, number of in-stock results, time (no user stored) |
+| Inventory | Quantity and price (MRP) of one medicine at one pharmacy, with automatic stock status and last update time |
 | AvailabilityRequest | A customer's question to a pharmacy and the pharmacy's answer |
 | Notification | In-app messages to users |
+| StockAlert | A customer's "tell me when this medicine is back in stock" (one per customer and medicine) |
+
+The Pharmacy table also has opening and closing times (for the "Open now" badge).
 
 Important constraints: a pharmacy lists each medicine only once; the licence number is unique; a
 pharmacy or medicine that has requests cannot be deleted, so the request history is kept.
@@ -201,7 +249,14 @@ Figure 4.4: A customer sends a request, the owner answers once, the customer is 
 ### 4.5 Pharmacy approval
 ![Approval flow](diagrams/approval_flow.png)
 
-Figure 4.5: Approval states of a pharmacy. Only approved pharmacies are public.
+Figure 4.5: Approval states of a pharmacy. Only approved pharmacies are public. Before approving, the
+admin ticks three checks: licence, address and phone.
+
+### 4.6 Project plan (Gantt chart)
+[gantt.mmd](diagrams/gantt.mmd) [PNG: render first]
+
+Figure 4.6: Project plan from analysis to delivery. [TODO: replace the dates in `gantt.mmd` with your
+real schedule before rendering.]
 
 ---
 
@@ -214,10 +269,11 @@ Figure 4.5: Approval states of a pharmacy. Only approved pharmacies are public.
 | Web framework | Django 5.2 | Built-in login, admin, ORM, forms and security features |
 | Database | SQLite (local), PostgreSQL (production) | No setup locally; robust in production |
 | Front end | Django templates, Bootstrap 5, Bootstrap Icons | Server-rendered pages that work on phones |
+| Installable app | Web app manifest and a service worker (PWA) | One code base for browser and phone app; offline page |
 | Maps | Leaflet with OpenStreetMap tiles | Free and open map data |
-| Charts | Chart.js | Simple charts on the dashboards |
+| Charts | Chart.js (loaded only on the dashboards) | Simple charts on the dashboards |
 | Testing | Django test framework, Playwright with pytest | Unit tests and real browser tests |
-| Deployment | Gunicorn, WhiteNoise, Render (`render.yaml`) | Simple cloud deployment |
+| Deployment | Gunicorn, WhiteNoise, Render (`render.yaml`, Singapore region) | Simple cloud deployment close to India |
 
 ### 5.2 Code structure
 Every app has `models.py` (tables), `urls.py` (addresses), `views.py` (request handling and role
@@ -228,7 +284,11 @@ rules in services makes them easy to test.
 The search starts from stock rows of approved pharmacies and active medicines, applies the text search
 (name, generic name, strength, form, category, description, pharmacy name) and the filters, and sorts
 by a stock rank: In Stock, then Low Stock, then Out of Stock, and within each group the most recently
-updated first. Results are paginated (10 per page) in the database.
+updated first. Results are paginated (10 per page) in the database. While typing, the search box
+suggests medicine names; a search with no results offers close spellings ("Did you mean
+paracetamol?", using Python's `difflib`). Each search is logged without the user (words, town, number
+of in-stock results), so a pharmacy owner can see what people nearby searched for but did not find,
+and the admin can see the top searches.
 
 ### 5.4 Distance (Haversine formula)
 The straight-line distance *d* between the user (φ1, λ1) and a pharmacy (φ2, λ2), in radians, on a
@@ -246,13 +306,30 @@ pharmacies first. The user's location is taken from the browser only after permi
 ### 5.5 Stock status and freshness
 When stock is saved, the status is set automatically: more than 10 units = In Stock, 1–10 = Low Stock,
 0 = Out of Stock. The time since the last update decides the wording: within 24 hours, 24–48 hours, or
-over 48 hours ("confirm before visiting").
+over 48 hours ("confirm before visiting"). Owners can also change stock with one tap (+1, −1, Out of
+stock) or upload a CSV file (at most 1 MB and 1000 rows). The upload is all-or-nothing: if one row is
+wrong, nothing is imported and the wrong rows are listed.
+
+### 5.5a Back-in-stock alerts
+A customer can press "Notify me when back in stock" on a medicine that no shop has. When an approved
+pharmacy's stock of that medicine goes from 0 (or a new row) to more than 0, `Inventory.save()` calls
+`send_back_in_stock_alerts()`. It sends one in-app notification to each waiting customer ("… is back in
+stock at … (pharmacy-reported)") and deletes the alerts, so each alert is sent once. This works for the
+stock form, the quick buttons and the CSV upload.
+
+### 5.5b Medicines that need a prescription
+Each medicine has an Indian drug schedule: OTC, H, H1 or X. For Schedule H/H1 medicines MediFind shows
+only the availability and a "Prescription needed" badge, not advertising; Schedule X cannot be listed
+(the catalogue form and Django admin refuse it, and public pages exclude it). The site also says
+clearly that MediFind is a finder and does not sell medicines.
 
 ### 5.6 Pharmacy approval
 A new pharmacy starts as Pending and is not public. The admin approves or revokes it with separate
 buttons; clicking twice changes nothing. Revoking cancels the pharmacy's pending requests and notifies
 the customers. If an approved pharmacy changes its name, address or location, it goes back to Pending.
-Every change is stored in the approval history with who, when and an optional reason.
+Every change is stored in the approval history with who, when and an optional reason. Approving
+needs three ticks (licence, address, phone); the ticks are saved in the history reason. Changing only
+the opening hours does not need a new approval.
 
 ### 5.7 Availability requests
 Before a request is saved, the system checks that the pharmacy is approved and lists the medicine, that
@@ -266,7 +343,25 @@ available (between 1 and the requested quantity minus 1).
 Role decorators protect every page; private data is always looked up together with its owner, so
 another user's data gives "not found". Forms use CSRF tokens; data-changing actions accept only POST.
 Map popups insert text safely to prevent script injection. Repeated failed logins are blocked for 15
-minutes. Production settings are safe by default (HTTPS, secure cookies, no debug pages).
+minutes. Production settings are safe by default (HTTPS, secure cookies, no debug pages). New in this
+version:
+- CSV upload: at most 1 MB and 1000 rows, all-or-nothing.
+- CSV export: cells that start like a formula (`=`, `+`, `-`, `@`) get a `'` in front, so a spreadsheet
+  does not run them; the users list has no password column.
+- The service worker never caches HTML pages, only static files and the offline page.
+- Deleting an account needs the password again and a POST; a GET deletes nothing.
+- The search log stores no user.
+- The licence number is now shown on the pharmacy's own page, to build trust (the student's decision,
+  reversing an earlier review point). It is still not searchable, and it is unique, so one licence
+  cannot be used for a second pharmacy.
+
+### 5.9 Phone, weak internet and privacy
+On phones, wide tables become cards with labels, the search filters fold behind one button, and buttons
+are large enough for a thumb. An "A+" button makes the text larger and is remembered. The site can be
+installed on a phone (web app manifest and icons) and opens full screen. A service worker keeps the
+CSS/JS files so pages load faster on weak internet; with no internet it shows an offline page instead of
+a blank screen. A privacy page explains what is stored (India's DPDP Act 2023), and a customer can delete
+their own account.
 
 [TODO: add short code excerpts if your university asks for them, for example the Haversine function
 in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
@@ -276,9 +371,9 @@ in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
 ## Chapter 6. Testing
 
 ### 6.1 Approach
-- **Unit and integration tests** (197 tests in 17 files) use Django's test client to call pages and
+- **Unit and integration tests** (264 tests in 20 files) use Django's test client to call pages and
   check the responses and the database.
-- **Browser tests** (70 tests in 7 files) start the real application on a temporary database and use
+- **Browser tests** (76 tests in 8 files) start the real application on a temporary database and use
   Playwright to click through it in Chromium like a user. A test fails on any browser console error or
   unexpected error response.
 - **Lint** with ruff, and a GitHub Actions workflow that runs everything on every push.
@@ -297,12 +392,41 @@ in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
 | T9 | Admin revokes a pharmacy with pending requests | Requests cancelled, customers notified, reason shown | Pass |
 | T10 | Pharmacy name contains HTML/script code | Shown as text on maps, never run | Pass |
 | T11 | Six wrong passwords for one account | Blocked with HTTP 429 | Pass |
+| T12 | Stock has an MRP of Rs. 32.50 | "MRP ₹32.50" on search, medicine and pharmacy pages | [after final run] |
+| T13 | Open a shop with coordinates | "Directions" opens Google Maps at the shop | [after final run] |
+| T14 | Shop with a 10-digit mobile number | WhatsApp link with "Hi, is Dolo 650 available?"; none for a landline | [after final run] |
+| T15 | Medicine page of Dolo 650 | Calpol 650 listed under other brands, with the number of shops | [after final run] |
+| T16 | Shop open 8 AM – 10 PM | Hours and an "Open now" / "Closed now" badge | [after final run] |
+| T17 | Alert on, then stock goes from 0 to more than 0 | One "back in stock" notification; not sent twice | [after final run] |
+| T18 | Type "paracet"; search "paracetmol" | Name suggestions; "Did you mean paracetamol?" | [after final run] |
+| T19 | Owner taps +1, Out of stock, −1 | Quantity 2, then 0; never below 0 | [after final run] |
+| T20 | CSV file with one wrong row | Nothing imported; the wrong rows are listed | [after final run] |
+| T21 | Admin approves with only two of three checks | Refused; pharmacy stays Pending | [after final run] |
+| T22 | Admin exports users; a name starts with "=" | No password column; the cell is escaped with `'` | [after final run] |
+| T23 | Admin adds a Schedule X medicine | Refused; Schedule X is never public | [after final run] |
+| T24 | Schedule H medicine in stock | "Prescription needed" badge | [after final run] |
+| T25 | Delete account with a wrong password | Nothing deleted; right password deletes the account and its data | [after final run] |
+| T26 | No internet, open a page | "You are offline" page | [after final run] |
+| T27 | Phone screen (375px) | Cards instead of tables, folding filters, no sideways scrolling | [after final run] |
+
+Table 6.1: Sample test cases. The automated test behind each case T12–T27 (file and test name) is
+listed in [TESTING.md, section 3](TESTING.md#3-test-cases-for-the-new-features).
 
 ### 6.3 Results
-All 197 unit tests and all 70 browser tests passed on 2026-11-26. Manual testing found seven more
-issues (for example the map tiles were refused by OpenStreetMap and cancelled requests showed the wrong
-reason); all were fixed and covered by new tests. [TODO: add your own manual testing notes, devices
-and browsers you tried.]
+Test counts: 264 unit tests (20 files) and 76 browser tests (8 files).
+
+[RESULTS: filled in after the final run]
+
+Earlier, manual testing found seven more issues (for example the map tiles were refused by
+OpenStreetMap and cancelled requests showed the wrong reason); all were fixed and covered by new tests.
+[TODO: add your own manual testing notes, devices and browsers you tried.]
+
+### 6.4 User test
+Automatic tests cannot show whether real people find MediFind easy. The plan for a short test with 3–5
+people (tasks, consent, result table, questions) is in [USER_TEST.md](USER_TEST.md).
+
+[TODO: results of the user test: how many people, how many tasks each finished alone, the main
+problems and what you changed. Copy the result table from USER_TEST.md.]
 
 ---
 
@@ -321,6 +445,17 @@ and browsers you tried.]
 | ![Pharmacy verification](screenshots/09_pharmacy_verification.png) | 7.9 Pharmacy verification |
 | ![Approval history](screenshots/10_approval_history.png) | 7.10 Approval history |
 | ![404 page](screenshots/11_page_not_found.png) | 7.11 Page not found |
+| ![Admin statistics](screenshots/12_admin_statistics.png) | 7.12 Admin statistics (top searches, unanswered requests, busy towns) |
+| ![Phone home](screenshots/13_phone_home.png) | 7.13 Home page on a phone |
+| ![Phone search results](screenshots/14_phone_search_results.png) | 7.14 Search results on a phone |
+| ![Phone medicine page](screenshots/15_phone_medicine_detail.png) | 7.15 Medicine page on a phone (directions, WhatsApp, other brands) |
+| ![Phone pharmacy page](screenshots/16_phone_pharmacy_detail.png) | 7.16 Pharmacy page on a phone (hours, "Open now", licence number) |
+| ![Phone quick stock buttons](screenshots/17_phone_stock_quick_buttons.png) | 7.17 Owner's stock list on a phone with the quick buttons |
+| ![Phone offline page](screenshots/18_phone_offline_page.png) | 7.18 Offline page on a phone |
+
+**Backup video:** [docs/video/medifind_phone_demo.webm](video/medifind_phone_demo.webm) is a short silent
+recording of MediFind on a phone screen, made with `python scripts/take_screenshots.py --video`. Use it
+if the internet fails during the presentation.
 
 [TODO: in the Word/PDF report, put each screenshot on its own line with a caption and one or two
 sentences explaining what it shows.]
@@ -330,25 +465,35 @@ sentences explaining what it shows.]
 ## Chapter 8. Limitations, future work and conclusion
 
 ### 8.1 Limitations
-- Stock is reported by the pharmacy; the system cannot check it, and a result is not a reservation.
-- Stock changes only when the owner updates it (no automatic sync).
+- Stock is pharmacy-reported; the system cannot check it, and a result is not a reservation.
+- Stock changes only when the owner updates it (form, quick buttons or CSV upload; no automatic sync).
 - Distance is a straight line, not road distance; pharmacies without coordinates have no distance.
-- Notifications are in-app only.
+  The Directions link hands over to Google Maps.
+- Notifications (including back-in-stock alerts) are in-app only; the user must open MediFind.
+- English only.
+- The installed app is a web app (PWA), not a native Android app; the offline page shows no stock.
+- One opening time per day (no weekly timetable or holidays).
 - The login rate limit works per server process.
-- No payment, ordering, reservation, prescription upload or mobile app.
+- No payment, ordering, reservation or prescription upload.
 
 ### 8.2 Future work
+Already done in this version (and so no longer future work): installable app, directions, and
+in-app back-in-stock alerts. Still to do:
+- Telugu language for the main pages (most local users speak Telugu).
+- A native Android app (a second code base; the PWA covers most needs now).
+- SMS alerts to owners for new requests and to customers for answers and restocks.
 - Connect to pharmacy billing software for automatic stock updates.
-- Email or SMS alerts when a request is answered or a medicine is back in stock.
-- Road distance and directions; an installable mobile app.
+- Medicine reminders, prescription upload and ordering, only after checking the legal rules for online
+  medicine sales in India.
+- Road distance instead of straight-line distance.
 - Stock history and expiry dates; a shared cache for the rate limit.
 
 ### 8.3 Conclusion
 MediFind shows that a simple web application can connect patients with nearby pharmacies and save
 them unnecessary travel and phone calls. Pharmacies keep control of their own data, an administrator
 keeps fake pharmacies out, and every result says how old it is. The project met its objectives:
-search with distance and maps, requests answered once with partial availability, role-based security,
-and a large automated test suite. [TODO: your personal conclusion and what you learned.]
+search with distance and maps, requests answered once with partial availability, back-in-stock alerts,
+a phone-friendly installable app, role-based security, and a large automated test suite. [TODO: your personal conclusion and what you learned.]
 
 ---
 
@@ -365,3 +510,5 @@ and a large automated test suite. [TODO: your personal conclusion and what you l
   `runserver`; details in the project [README](../README.md).
 - B. User guide: [USER_GUIDE.md](USER_GUIDE.md).
 - C. Full test list: [TESTING.md](TESTING.md).
+- D. User test plan and results: [USER_TEST.md](USER_TEST.md).
+- E. Technical details (database, roles, security): [ARCHITECTURE.md](ARCHITECTURE.md).

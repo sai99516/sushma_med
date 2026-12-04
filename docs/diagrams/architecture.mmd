@@ -1,15 +1,15 @@
 flowchart TB
-    B["Web browser<br/>HTML pages, Bootstrap, Leaflet map, Chart.js"]
+    B["Web browser or installed app (PWA)<br/>HTML pages, Bootstrap, Leaflet map, Chart.js<br/>service worker: static files, offline page"]
 
     subgraph Server["Django project (one server)"]
-        U["config/urls.py<br/>URL routing"]
+        U["config/urls.py<br/>URL routing; manifest, sw.js, offline, privacy pages"]
         subgraph Apps["Django apps"]
             ACC["accounts<br/>users, roles, login, notifications page"]
-            MED["medicines<br/>catalogue, search"]
+            MED["medicines<br/>catalogue, search, suggestions, search log"]
             PH["pharmacies<br/>pharmacies, approval, distance, admin pages"]
-            INV["inventory<br/>stock"]
-            REQ["requests_app<br/>requests, notifications"]
-            DASH["dashboard<br/>home and dashboards"]
+            INV["inventory<br/>stock, quick buttons, CSV upload"]
+            REQ["requests_app<br/>requests, notifications, stock alerts"]
+            DASH["dashboard<br/>home, dashboards, statistics, CSV exports"]
         end
         T["Templates<br/>server-rendered HTML"]
     end

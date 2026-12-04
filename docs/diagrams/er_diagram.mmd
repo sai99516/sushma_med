@@ -9,6 +9,8 @@ erDiagram
     AVAILABILITY_REQUEST |o--o{ NOTIFICATION : "is about"
     PHARMACY ||--o{ PHARMACY_APPROVAL_LOG : "has history"
     USER |o--o{ PHARMACY_APPROVAL_LOG : "made the change"
+    USER ||--o{ STOCK_ALERT : "asks to be told (as customer)"
+    MEDICINE ||--o{ STOCK_ALERT : "is watched in"
 
     USER {
         int id PK
@@ -26,6 +28,8 @@ erDiagram
         string pincode
         decimal latitude
         decimal longitude
+        time opens_at "optional"
+        time closes_at "optional"
         string approval_status "PENDING / APPROVED / REVOKED"
         bool is_approved
     }
@@ -45,6 +49,7 @@ erDiagram
         string strength
         string dosage_form
         string category
+        string schedule "OTC / H / H1 / X (X never listed)"
         bool is_active
     }
     INVENTORY {
@@ -52,6 +57,7 @@ erDiagram
         int pharmacy_id FK
         int medicine_id FK
         int quantity
+        decimal price "MRP, optional"
         string availability_status "IN_STOCK / LOW_STOCK / OUT_OF_STOCK"
         datetime updated_at
     }
@@ -72,4 +78,18 @@ erDiagram
         int request_id FK
         string message
         bool is_read
+    }
+    STOCK_ALERT {
+        int id PK
+        int customer_id FK
+        int medicine_id FK
+        datetime created_at
+    }
+    %% SearchLog has no links on purpose: no user is stored (privacy)
+    SEARCH_LOG {
+        int id PK
+        string query
+        string city
+        int in_stock_results
+        datetime created_at
     }

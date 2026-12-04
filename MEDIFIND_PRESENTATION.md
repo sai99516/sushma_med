@@ -1,9 +1,11 @@
 # MediFind – Presentation Pack
 
-Matches the code on branch `fix/manual-testing` (2026-11-26). The demo script below is also an automated
-browser test (`e2e/test_00_demo_script.py`), which passed in the last full run (197 unit tests and 70
-browser tests, all passed). Run the tests yourself before quoting numbers (see section 6, Q11).
-Diagrams for the slides: [docs/diagrams/](docs/diagrams/); screenshots: [docs/screenshots/](docs/screenshots/).
+Matches the code on branch `feat/improvements` (2026-12-04). The demo script below is also an automated
+browser test (`e2e/test_00_demo_script.py`). Test counts: 264 unit tests and 76 browser tests.
+Latest results: [RESULTS: filled in after the final run]. Run the tests yourself before quoting
+numbers (see section 6, Q11).
+Diagrams for the slides: [docs/diagrams/](docs/diagrams/); screenshots: [docs/screenshots/](docs/screenshots/);
+backup video: [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm).
 
 ---
 
@@ -15,154 +17,199 @@ python scripts/setup.py                  # Windows: py scripts\setup.py
 ```
 
 Then open http://127.0.0.1:8000. Manual steps (Linux/Mac and Windows) are in the [README](README.md).
+The online demo runs on Render (Singapore region); how to set it up is in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 For a clean demo, start from a fresh database with `python scripts/setup.py --reset` (it keeps a backup
-of the old one); otherwise Metro Life may already be approved from an earlier run.
+of the old one); otherwise "[DEMO] Patel Nagar Pharmacy" may already be approved from an earlier run.
 
 **Demo logins** (from `medicines/management/commands/seed_data.py`; shown on the page only when DEBUG=True):
 
 | Role | Username | Password |
 |---|---|---|
-| Admin (superuser) | `admin` | `admin123` |
+| Admin (superuser) | `admin` | `admin123` (online demo: the `DEMO_ADMIN_PASSWORD` set on Render) |
 | Customers | `customer1`, `customer2`, `customer3` | `password123` |
-| Pharmacy owners (approved) | `apollo_owner`, `medplus_owner`, `wellness_owner`, `netmeds_owner`, `care_owner` | `password123` |
-| Pharmacy owner (**pending**) | `pending_owner` | `password123` |
+| Pharmacy owners (approved) | `clocktower_owner`, `srilakshmi_owner` (Bapatla), `venkateswara_owner`, `churchroad_owner` (Chirala), `karlapalem_owner` (Karlapalem), `ponnurhealth_owner` (Ponnur) | `password123` |
+| Pharmacy owner (**pending**) | `patelnagar_owner` ("[DEMO] Patel Nagar Pharmacy", Bapatla) | `password123` |
 
-Seed data: 6 pharmacies in Hyderabad, Bengaluru and New Delhi (5 approved, 1 pending), 31 medicines,
-69 stock rows (some backdated 30h, 60h and 72h to show the freshness badges) and 4 requests.
+Seed data: 7 made-up pharmacies marked [DEMO] in Bapatla, Chirala, Karlapalem and Ponnur (6 approved,
+1 pending), 34 medicines, 87 stock rows with prices (some backdated 30h, 60h and 72h to show the
+freshness badges), 4 requests and 12 example searches. Story data: Lantus Solostar is out of stock
+everywhere (for the back-in-stock alert); Dolo 650 is out at some shops while Calpol 650, the same
+medicine, is in stock (for "other brands").
 
 ## 2. Features by role
 
 **Anyone (not logged in)**
 - Home page with counts of approved pharmacies, medicines and in-stock listings. Digits typed in the
   "City or Pincode" box search by pincode.
-- Medicine search: name, category, dosage form, strength, city, pincode, stock status. With the
-  browser's location: radius (5–50 km) and sort by nearest. Results are ordered In Stock, Low Stock,
-  Out of Stock. List and map view.
-- Medicine detail page ("Use my location" adds distances, nearest first) and pharmacy directory
-  (`/pharmacies/`), each with a Leaflet map.
-- Every result shows "Reported: <date> (X ago)"; reports older than 24h get a "confirm" badge.
+- Medicine search: name, category, dosage form, strength, city, pincode, stock status. Name suggestions
+  while typing, and "Did you mean …?" when nothing is found. With the browser's location ("Use my
+  location"): radius (1, 2, 5, 10 or 25 km) and sort by nearest. Results are ordered In Stock, Low
+  Stock, Out of Stock. List and map view; maps open on Bapatla.
+- Each result shows the price (MRP), opening hours with "Open now", and Call, WhatsApp and Directions
+  (Google Maps) buttons.
+- Medicine detail page ("Use my location" adds distances, nearest first), "Same medicine, other
+  brands", and a "Prescription needed" badge for Schedule H/H1 medicines. Pharmacy directory
+  (`/pharmacies/`) and pharmacy page with the licence number. Each has a Leaflet map.
+- Every result shows "Reported: <date> (X ago)"; reports older than 24h get a "confirm" badge. Stock is
+  always "pharmacy-reported". A note says MediFind does not sell medicines.
+- Works on phones (cards instead of wide tables, folding filters), can be installed as an app, shows an
+  offline page without internet, "A+" button for larger text, privacy page.
 
 **Customer**
-- Register, log in, Sign Out (button), edit profile, change or reset password.
-- Availability request (customers only; quantity 1–1000 + note) to an approved pharmacy that lists the medicine. No
-  duplicate pending request for the same medicine and pharmacy; at most 10 requests per hour.
+- Register, log in, Sign Out (button), edit profile, change or reset password, delete my account (needs
+  the password).
+- Availability request (customers only; quantity 1–1000 + note) to an approved pharmacy that lists the
+  medicine. No duplicate pending request for the same medicine and pharmacy; at most 10 requests per hour.
+- "Notify me when back in stock" on a medicine no shop has; one in-app notification when a shop has it
+  again.
 - "My Requests" with status tabs (including Partially Available, e.g. "60 of 100 available"); cancel while
   pending. Cancelled requests say why (by the customer, medicine removed, pharmacy no longer approved).
   Notifications page and dashboard.
 
 **Pharmacy owner**
-- Register the pharmacy (licence number, 6-digit pincode, optional map coordinates). It starts as
-  **Pending** and is hidden until an admin approves it. One pharmacy per owner.
-- Inventory: add from the catalogue ("Set quantity" replaces the number), edit, delete (cancels that
-  medicine's pending requests); search, filter, sort.
+- Register the pharmacy (licence number, 6-digit pincode, opening hours, optional map coordinates). It
+  starts as **Pending** and is hidden until an admin approves it. One pharmacy per owner.
+- Inventory: add from the catalogue with quantity and price ("Set quantity" replaces the number), edit,
+  delete (cancels that medicine's pending requests); search, filter, sort. One-tap buttons **+1**,
+  **−1**, **Out of stock**. Upload a CSV file of stock (all-or-nothing; sample file to download).
   Status is automatic: more than 10 = In Stock, 1–10 = Low Stock, 0 = Out of Stock.
 - Freshness tiers: within 24h, 24–48h, over 48h ("confirm before visiting").
 - Request inbox: answer once with Confirm, Partially Available (how many units) or Unavailable, plus a
   message; the customer is notified. Opening a request marks its "new request" notification read.
-- Dashboard with a stock chart. Changing name, address or location sends the pharmacy back to Pending.
+- Dashboard with a stock chart and "Searched but not found nearby" (what people looked for in the
+  town and did not find). Changing name, address or location sends the pharmacy back to Pending;
+  changing only the hours does not.
 
 **Admin**
-- Admin dashboard: counts, pending approvals, recent requests, medicines-per-category chart.
-- Approve or revoke pharmacies (Pending / Approved / Revoked), with an optional reason. Revoking cancels
-  the pharmacy's pending requests and notifies everyone affected. Every change is kept in an approval
-  history shown to the owner and admins.
-- Medicine catalogue: add, edit, archive (no delete). Users list and all-requests monitor (with a Partially Available filter). Django admin at `/admin/`.
+- Admin dashboard: counts, pending approvals with a "Review & approve" link, recent requests,
+  medicines-per-category chart, statistics (top searches, requests unanswered after 24h, busy towns),
+  CSV downloads of pharmacies, users and requests (no passwords; formula-safe).
+- Approve (after ticking three checks: licence, address, phone) or revoke pharmacies (Pending /
+  Approved / Revoked), with an optional reason. Revoking cancels the pharmacy's pending requests and
+  notifies everyone affected. Every change is kept in an approval history shown to the owner and admins.
+- Medicine catalogue: add, edit, archive (no delete), with the drug schedule (OTC, H, H1; Schedule X is
+  refused). Users list and all-requests monitor (with a Partially Available filter). Django admin at
+  `/admin/`.
 
 ## 3. Demo script (about 5 minutes)
 
 | Time | Who | Do this | URL |
 |---|---|---|---|
-| 0:00 | Visitor | Show the home page and the disclaimer banner at the top | `/` |
-| 0:30 | Visitor | Search "Dolo"; show the results (In Stock first), the "Reported … ago" text and the map | `/medicines/search/?q=Dolo` |
-| 1:00 | Admin | Log in as `admin`; show the dashboard and the pending pharmacy | `/accounts/login/` → `/dashboard/admin-portal/` |
-| 1:30 | Admin | Approve "[DEMO] Metro Life Pharmacy" with the **Approve** button | `/pharmacies/manage/list/?status=pending` |
-| 2:00 | Pharmacy | Sign Out (user menu), log in as `pending_owner`; show the approval notification | `/accounts/notifications/` |
+| 0:00 | Visitor | Show the home page and the disclaimer banner at the top ("does not sell medicines", pharmacy-reported stock) | `/` |
+| 0:30 | Visitor | Search "Dolo" (Bapatla area); show the results (In Stock first), price, the "Reported … ago" text and the map. Patel Nagar is not there yet | `/medicines/search/?q=Dolo` |
+| 1:00 | Admin | Log in as `admin`; show the dashboard and the pending "[DEMO] Patel Nagar Pharmacy" | `/accounts/login/` → `/dashboard/admin-portal/` |
+| 1:30 | Admin | Click **Review & approve**, tick the three checks (licence, address, phone), click **Approve** | `/pharmacies/manage/list/?status=pending` |
+| 2:00 | Pharmacy | Sign Out (user menu), log in as `patelnagar_owner`; show the approval notification | `/accounts/notifications/` |
 | 2:20 | Pharmacy | Add Dolo 650 with 25 units; it shows as "In Stock" | `/inventory/add/` → `/inventory/` |
-| 3:00 | Customer | Log in as `customer1` and search "Dolo"; Metro Life now appears | `/medicines/search/?q=Dolo` |
-| 3:20 | Customer | Click "Request Availability" and send 2 units with a note | `/requests/create/<pharmacy_id>/<medicine_id>/` |
-| 3:50 | Pharmacy | Log in as `pending_owner`, open the inbox, **Respond** → confirm with a message. The row now shows "Answered" | `/requests/pharmacy-inbox/` → `/requests/<id>/respond/` |
+| 3:00 | Customer | Log in as `customer1` and search "Dolo"; Patel Nagar now appears | `/medicines/search/?q=Dolo` |
+| 3:20 | Customer | Click "Request Availability" and send 2 units with the note "Please keep 2 strips for this evening." | `/requests/create/<pharmacy_id>/<medicine_id>/` |
+| 3:50 | Pharmacy | Log in as `patelnagar_owner`, open the inbox, **Respond** → confirm with "2 strips kept at the counter until 8 PM." | `/requests/pharmacy-inbox/` → `/requests/<id>/respond/` |
 | 4:30 | Customer | Log in as `customer1`; the request shows "Confirmed Available" with the message, plus the notification | `/requests/my-requests/` |
-| 5:00 | – | End on the disclaimer: the stock is reported by the pharmacy, not checked by MediFind | – |
+| 5:00 | – | End on the disclaimer: the stock is reported by the pharmacy, not a guaranteed reservation | – |
+
+**Optional: new features (about 1 minute)**
+1. Phone view: open the site on a phone (or the browser's phone view at 375px). Show the cards, the
+   folding "Search & filters" button and the **A+** button.
+2. Other brands: open Dolo 650; under "Same medicine, other brands" show Calpol 650.
+3. Back-in-stock alert: as `customer1`, open Lantus Solostar (out of stock everywhere) and click
+   **Notify me when back in stock**.
+4. Quick buttons: log in as `clocktower_owner`, open the stock list, search "Lantus", tap **+1**.
+5. Back as `customer1`: the notification "Lantus Solostar is back in stock at [DEMO] Clock Tower
+   Medicals, Bapatla (pharmacy-reported)." is there.
 
 Tips:
 - Use two browsers (or one private window) to avoid logging out and in.
-- Optional extra: as `admin`, open Metro Life's pharmacy page and show the approval history.
+- Optional extra: as `admin`, open Patel Nagar's pharmacy page and show the approval history (with the
+  checklist ticks in the reason).
 - Optional extra (partial answer): send a request for 100 units; as the owner choose **Partially Available**
   and enter 60. The customer sees "60 of 100 available".
-- Optional extra (1 minute): as `pending_owner`, change the pharmacy address in the profile. It goes back
-  to Pending and disappears from search until the admin approves it again.
+- Optional extra: as `patelnagar_owner`, change the pharmacy address in the profile. It goes back to
+  Pending and disappears from search until the admin approves it again.
 
 ## 4. Presentation outline (8 slides)
 
 1. **Problem**
-   - Patients go from shop to shop looking for a medicine.
+   - In small towns like Bapatla, patients go from shop to shop looking for a medicine.
    - There is no simple way to see which nearby pharmacy reports having it.
    - Phoning each shop takes time, especially when the need is urgent.
 2. **Solution**
-   - One search for a medicine across approved local pharmacies.
-   - Pharmacies update their own stock; every result shows when it was last reported.
-   - Customers ask the pharmacy to confirm before they travel.
+   - One search for a medicine across approved local pharmacies, with price, hours and directions.
+   - Pharmacies update their own stock (form, one-tap buttons, CSV); every result shows when it was
+     last reported.
+   - Customers ask the pharmacy to confirm before they travel, or get an alert when it is back in stock.
 3. **Tech stack**
    - Python 3.11, Django 5.2, SQLite (local) / PostgreSQL (production).
-   - Bootstrap 5, Leaflet maps (OpenStreetMap), Chart.js; server-rendered Django templates.
-   - Gunicorn + WhiteNoise, deployed with a Render Blueprint (`render.yaml`, `build.sh`).
+   - Bootstrap 5, Leaflet maps (OpenStreetMap), Chart.js; server-rendered Django templates; installable
+     web app (manifest + service worker).
+   - Gunicorn + WhiteNoise, deployed with a Render Blueprint (`render.yaml`, `build.sh`), Singapore region.
 4. **Architecture**
    - Six Django apps: accounts, pharmacies, medicines, inventory, requests_app, dashboard.
    - URL → view (role check) → `services.py` (business rules) → template.
-   - 7 models: User (role), Pharmacy, PharmacyApprovalLog, Medicine, Inventory, AvailabilityRequest,
-     Notification (19 migrations). Show `docs/diagrams/architecture.png` and `er_diagram.png`.
+   - 9 models: User (role), Pharmacy, PharmacyApprovalLog, Medicine, SearchLog, Inventory,
+     AvailabilityRequest, Notification, StockAlert (23 migrations). Show `docs/diagrams/architecture.png`,
+     `er_diagram.png` and the DFD and deployment diagrams (render the PNGs first, see
+     [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 5. **Main features**
-   - Search with filters and distance (Haversine, computed in the database), with a map.
-   - Pharmacy approval with three states; only approved pharmacies are public.
-   - Automatic stock status, freshness wording; request → answer once (confirm / partial / unavailable) → notification.
+   - Search with filters, suggestions and distance (Haversine, computed in the database), with a map.
+   - Pharmacy approval with a licence checklist and three states; only approved pharmacies are public.
+   - Automatic stock status, freshness wording; request → answer once (confirm / partial / unavailable)
+     → notification; back-in-stock alerts.
+   - Phone layout, install as an app, offline page, larger text; prescription badge, Schedule X refused.
 6. **Demo** (section 3).
 7. **Testing and security**
-   - 197 unit/integration tests and 70 browser tests (Playwright); lint and CI on every push.
+   - 264 unit/integration tests and 76 browser tests (Playwright); lint and CI on every push.
+     A test-case table is in the report (section 6.2).
    - Role checks plus owner-scoped queries (404 for other users' data), POST-only actions, CSRF,
-     login rate limit, safe map popups, safe production defaults.
-8. **Limitations and future work** (section 5).
+     login rate limit, safe map popups, safe CSV upload and export, safe production defaults.
+8. **Limitations and future work** (section 5), and the user test results (`docs/USER_TEST.md`).
 
 ## 5. Limitations and future work (honest list)
 
 **Limitations**
-- Stock is **reported by the pharmacy**; the app cannot check it. A result is not a reservation.
-- No automatic sync: stock changes only when the owner edits it.
-- No payment, ordering, reservation or prescription upload; no mobile app.
-- Notifications are in-app only. Email is used only for password reset, and only after the `EMAIL_*`
-  variables are set on the server.
+- Stock is **pharmacy-reported**; the app cannot check it. A result is not a reservation.
+- No automatic sync: stock changes only when the owner edits it (form, buttons or CSV).
+- No payment, ordering, reservation or prescription upload. MediFind does not sell medicines.
+- Notifications (also back-in-stock alerts) are in-app only. Email is used only for password reset, and
+  only after the `EMAIL_*` variables are set on the server.
+- English only. The installed app is a web app (PWA), not a native Android app.
 - Distance is a straight line (Haversine), not road distance. Pharmacies without coordinates have no
   distance.
 - The login rate limit is per server process (in-memory cache).
 - No external security test has been done. Not medical advice.
 
 **Future work**
-- Connect to pharmacy billing (POS) systems for automatic stock updates; stock history and expiry dates.
-- Email/SMS alerts when a request is answered or stock comes back.
-- Road distance and directions; a mobile app or installable web app.
-- A shared cache (for example Redis) for the rate limit; one real deployment with monitoring.
+- Telugu language for the main pages.
+- A native Android app.
+- SMS alerts for new requests, answers and restocks.
+- Connect to pharmacy billing (POS) software for automatic stock updates; stock history and expiry dates.
+- Reminders, prescription upload and ordering, only after checking India's legal rules.
+- Road distance; a shared cache (for example Redis) for the rate limit.
 
 ## 6. Likely questions (short answers)
 
 1. **How do you stop one pharmacy from editing another's stock?**
-   Edit and delete look the row up together with the logged-in owner's pharmacy
-   (`get_object_or_404(..., pharmacy=pharmacy)`, `inventory/views.py:120` and `:156`). Anything else is 404.
+   Edit, delete and the quick buttons look the row up together with the logged-in owner's pharmacy
+   (`get_object_or_404(..., pharmacy=pharmacy)`, `inventory/views.py:130` and `:166`). Anything else is 404.
 2. **How do you know the stock is correct?**
    We don't. It is reported by the pharmacy. We show when it was last updated, warn after 24h, and let
    the customer ask the pharmacy to confirm.
 3. **How is "In Stock / Low / Out" decided?**
-   In `Inventory.save()`: more than 10 is In Stock, 1–10 Low Stock, 0 Out of Stock (`inventory/models.py:52`).
+   In `Inventory.save()`: more than 10 is In Stock, 1–10 Low Stock, 0 Out of Stock (`inventory/models.py:58`).
+   The same `save()` sends the back-in-stock alerts when a row goes from 0 to more than 0.
 4. **How is the search ordered?**
    By an explicit rank: In Stock, Low Stock, Out of Stock, then newest update (`STOCK_RANK`,
-   `medicines/services.py:22`). With location, "sort by distance" puts the nearest first.
+   `medicines/services.py:31`). With location, "sort by distance" puts the nearest first.
 5. **How do you calculate distance?**
    Haversine formula on the browser's location and the pharmacy's latitude/longitude. In Python
    (`pharmacies/services.py:37`) and as a database expression for filtering and sorting (`:93`).
 6. **Why must pharmacies be approved, and what if one changes its address?**
-   To keep fake pharmacies out. Public queries filter on approval. Changing name, address or location
-   sends an approved pharmacy back to Pending (`pharmacies/services.py:346`). A revoked pharmacy is hidden
-   and cannot change stock or answer requests. Every
-   change is stored with who, when and an optional reason (`PharmacyApprovalLog`, `pharmacies/models.py:134`).
+   To keep fake pharmacies out. The admin ticks licence, address and phone checks before approving.
+   Public queries filter on approval. Changing name, address or location sends an approved pharmacy
+   back to Pending (`pharmacies/services.py:346`). A revoked pharmacy is hidden and cannot change stock
+   or answer requests. Every change is stored with who, when and a reason (`PharmacyApprovalLog`,
+   `pharmacies/models.py:165`).
 7. **How are roles handled?**
    `User.role` plus decorators in `accounts/decorators.py`. Admin = role ADMIN or superuser
    (`accounts/models.py:31`); `is_staff` alone is not enough. Admins may also open customer pages.
@@ -172,22 +219,46 @@ Tips:
 9. **Is it safe against CSRF, SQL injection and XSS?**
    CSRF middleware and tokens on every POST form; ORM only, no raw SQL; templates auto-escape, map data
    goes through `json_script`, and popups use `textContent` (`static/js/map_popup.js`). Tested with a
-   stored XSS payload in the browser tests. No external penetration test yet.
+   stored XSS payload in the browser tests. CSV exports escape cells that look like formulas. No
+   external penetration test yet.
 10. **What stops someone guessing passwords?**
     5 failed logins per IP + username (20 per IP) are blocked for up to 15 minutes with HTTP 429
-    (`accounts/views.py:121`). Behind Render's proxy the real client IP is taken from `X-Forwarded-For`
-    (`TRUSTED_PROXY_COUNT=1`).
+    (`login_view`, `accounts/views.py:122`). Behind Render's proxy the real client IP is taken from
+    `X-Forwarded-For` (`TRUSTED_PROXY_COUNT=1`).
 11. **How did you test it?**
-    197 Django tests (`python manage.py test tests`) and 70 Playwright browser tests (`python -m pytest e2e`)
-    that fail on any console error. Details in `docs/TESTING.md`.
+    264 Django tests (`python manage.py test tests`) and 76 Playwright browser tests (`python -m pytest e2e`)
+    that fail on any console error. Details and the test-case table in `docs/TESTING.md`.
 12. **What database do you use?**
     SQLite locally, PostgreSQL in production; `DATABASE_URL` decides.
 13. **What would you improve first?**
-    Automatic stock sync with pharmacy systems, email/SMS alerts, and road distance.
+    Telugu pages, SMS alerts, and automatic stock sync with pharmacy billing software.
+14. **Why is there no Telugu version yet?**
+    It needs every page and message translated and checked by a native speaker. Django supports
+    translations, so it is the first item of future work; this version is English only.
+15. **Why a PWA and not a native Android app?**
+    One code base: the same Django pages work in the browser and as the installed app, with an icon,
+    full screen and an offline page. A native app would be a second code base to build, test and
+    publish. It stays in future work.
+16. **What are Schedule H and Schedule X, and why do you treat them differently?**
+    They are Indian drug schedules. Schedule H/H1 medicines need a prescription, so MediFind shows only
+    the availability and a "Prescription needed" badge, not advertising. Schedule X (strong
+    narcotic/psychotropic drugs) cannot be listed at all: the catalogue refuses it, to avoid misuse.
+17. **Where is the data hosted?**
+    On Render, in the Singapore region (closest to India): one web service and one PostgreSQL database.
+    The user's location is never stored, and searches are logged without the user.
+18. **What does the user test show?**
+    [TODO: fill in after the user test: how many people, how many tasks they finished alone, the main
+    problem found and what was changed. Plan and table: `docs/USER_TEST.md`.]
 
 ## 7. Checks before presenting
 
 1. Run `python manage.py test tests` (and, if time allows, `python -m pytest e2e`) on the presenting machine.
-2. Run `python scripts/setup.py --reset` (Windows: `py scripts\setup.py --reset`), so Metro Life is pending again.
+2. Run `python scripts/setup.py --reset` (Windows: `py scripts\setup.py --reset`), so Patel Nagar is
+   pending again and Lantus is out of stock everywhere.
 3. Make sure `.env` has `DEBUG=True` (the demo logins and `seed_data` need it).
 4. Open two browsers (one normal, one private) before starting.
+5. If you use the online demo, open the Render link a minute early: the free plan sleeps and the first
+   page can take about a minute to load.
+6. Keep the backup video [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm)
+   (silent, made with `python scripts/take_screenshots.py --video`) and the phone screenshots ready in
+   case the internet fails.

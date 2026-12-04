@@ -19,20 +19,32 @@ flowchart LR
         UC11(Approve or revoke pharmacies)
         UC12(Manage medicine catalogue)
         UC13(Monitor users and requests)
+        UC14(Get directions / WhatsApp the shop)
+        UC15(Back-in-stock alert)
+        UC16(Delete my account)
+        UC17(Quick stock buttons and CSV upload)
+        UC18(See searched-but-not-found list)
+        UC19(Statistics and CSV exports)
     end
 
     V --- UC1
     V --- UC2
     V --- UC3
     V --- UC4
+    V --- UC14
     C --- UC5
+    C --- UC15
+    C --- UC16
     C --- UC6
     C --- UC7
     P --- UC8
     P --- UC9
     P --- UC10
+    P --- UC17
+    P --- UC18
     P --- UC7
     A --- UC11
     A --- UC12
     A --- UC13
+    A --- UC19
     A --- UC7
