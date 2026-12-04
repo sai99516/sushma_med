@@ -179,4 +179,4 @@ def test_django_admin_login(page):
     expect(page.get_by_text("Site administration")).to_be_visible()
     page.locator("a[href='/admin/pharmacies/pharmacy/']").first.click()
     page.wait_for_load_state()
-    expect(page.locator("#result_list")).to_contain_text("Apollo")
+    expect(page.locator("#result_list")).to_contain_text("Clock Tower")

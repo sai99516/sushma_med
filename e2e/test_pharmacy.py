@@ -18,11 +18,11 @@ def chart_data(page):
 
 def test_dashboard_and_chart_seeded_pharmacy(page):
     from inventory.models import Inventory
-    login(page, "apollo_owner", "password123")
-    expect(page.locator("h2")).to_contain_text("Apollo Healthcare Store")
+    login(page, "clocktower_owner", "password123")
+    expect(page.locator("h2")).to_contain_text("Clock Tower Medicals")
     expect(page.get_by_text("Verified Partner")).to_be_visible()
     data = chart_data(page)
-    assert sum(data) == Inventory.objects.filter(pharmacy__owner__username="apollo_owner").count()
+    assert sum(data) == Inventory.objects.filter(pharmacy__owner__username="clocktower_owner").count()
 
 
 def test_dashboard_brand_new_pharmacy_no_stock(page):

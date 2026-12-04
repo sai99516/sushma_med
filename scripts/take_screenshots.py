@@ -65,12 +65,12 @@ def prepare_data():
     from pharmacies.models import Pharmacy
     from requests_app.services import create_availability_inquiry, respond_to_availability_inquiry
 
-    apollo = Pharmacy.objects.get(owner__username="apollo_owner")
-    item = (Inventory.objects.filter(pharmacy=apollo, medicine__medicine_name__icontains="Dolo").first()
-            or Inventory.objects.filter(pharmacy=apollo).first())
+    shop = Pharmacy.objects.get(owner__username="clocktower_owner")
+    item = (Inventory.objects.filter(pharmacy=shop, medicine__medicine_name__icontains="Dolo").first()
+            or Inventory.objects.filter(pharmacy=shop).first())
     customer = User.objects.get(username="customer1")
-    req = create_availability_inquiry(customer, apollo, item.medicine, 100, "Needed for my family this week.")
-    respond_to_availability_inquiry(req.pk, apollo, "PARTIAL", "60 strips ready at the counter; rest on Monday.",
+    req = create_availability_inquiry(customer, shop, item.medicine, 100, "Needed for my family this week.")
+    respond_to_availability_inquiry(req.pk, shop, "PARTIAL", "60 strips ready at the counter; rest on Monday.",
                                     available_quantity=60)
     # One new pending request so the owner's inbox has something to answer.
     medplus_item = Inventory.objects.filter(pharmacy__owner__username="medplus_owner").first()
@@ -83,7 +83,7 @@ def approve_metro():
     from pharmacies.models import Pharmacy
     from pharmacies.services import set_pharmacy_approval
     admin = User.objects.get(username="admin")
-    metro = Pharmacy.objects.get(owner__username="pending_owner")
+    metro = Pharmacy.objects.get(owner__username="patelnagar_owner")
     set_pharmacy_approval(metro.pk, True, admin)
     set_pharmacy_approval(metro.pk, False, admin, reason="Licence copy expired; please upload the renewed licence.")
     set_pharmacy_approval(metro.pk, True, admin, reason="Renewed licence checked.")
@@ -100,7 +100,7 @@ def main():
     server = start_server(PORT, ENV)
     server_404 = start_server(PORT_404, ENV_404)
     base = f"http://127.0.0.1:{PORT}"
-    hyderabad = {"latitude": 17.4065, "longitude": 78.4772}
+    bapatla = {"latitude": 15.9053, "longitude": 80.4681}
     saved = []
 
     try:
@@ -109,7 +109,7 @@ def main():
 
             def new_page():
                 ctx = browser.new_context(viewport={"width": 1366, "height": 768}, base_url=base,
-                                          geolocation=hyderabad, permissions=["geolocation"])
+                                          geolocation=bapatla, permissions=["geolocation"])
                 return ctx.new_page()
 
             def shot(page, name, full_page=False):
@@ -129,13 +129,13 @@ def main():
             page = new_page()
             page.goto("/")
             shot(page, "01_home")
-            page.goto(f"/medicines/search/?q=Dolo&lat={hyderabad['latitude']}&lng={hyderabad['longitude']}"
+            page.goto(f"/medicines/search/?q=Dolo&lat={bapatla['latitude']}&lng={bapatla['longitude']}"
                       "&sort=distance")
             page.locator("#btnMapView").click()
             page.locator("#mapContainer").scroll_into_view_if_needed()
             page.evaluate("window.scrollBy(0, -120)")
             shot(page, "02_search_results_map")
-            page.goto(f"/medicines/{medicine_id}/?lat={hyderabad['latitude']}&lng={hyderabad['longitude']}"
+            page.goto(f"/medicines/{medicine_id}/?lat={bapatla['latitude']}&lng={bapatla['longitude']}"
                       "&sort=distance")
             shot(page, "03_medicine_detail_distances", full_page=True)
 
@@ -149,7 +149,7 @@ def main():
 
             # Pharmacy owner
             page = new_page()
-            login(page, "apollo_owner", "password123")
+            login(page, "clocktower_owner", "password123")
             page.goto("/dashboard/pharmacy/")
             shot(page, "06_pharmacy_dashboard")
             page.goto("/requests/pharmacy-inbox/?status=ALL")

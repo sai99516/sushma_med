@@ -13,9 +13,9 @@ class SeedPendingPharmacyNameTests(TestCase):
     @override_settings(DEBUG=True)
     def test_seeded_pending_pharmacy_name_has_no_status(self):
         call_command('seed_data', stdout=io.StringIO())
-        pharmacy = Pharmacy.objects.get(owner__username='pending_owner')
+        pharmacy = Pharmacy.objects.get(owner__username='patelnagar_owner')
         self.assertEqual(pharmacy.approval_status, Pharmacy.STATUS_PENDING)
-        self.assertEqual(pharmacy.pharmacy_name, '[DEMO] Metro Life Pharmacy')
+        self.assertEqual(pharmacy.pharmacy_name, '[DEMO] Patel Nagar Pharmacy')
 
 
 def _owner(username):

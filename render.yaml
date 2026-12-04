@@ -6,14 +6,14 @@ databases:
     databaseName: medifind
     user: medifind_user
     plan: free
-    region: oregon # or frankfurt, singapore
+    region: singapore # closest Render region to India
 
 services:
   - type: web
     name: medifind
     runtime: python  # 'env' is the deprecated name of this field
     plan: free
-    region: oregon
+    region: singapore
     buildCommand: "./build.sh"
     startCommand: "gunicorn config.wsgi:application"
     envVars:
@@ -37,6 +37,12 @@ services:
       # Render's proxy appends the client IP to X-Forwarded-For (used by the login rate limit).
       - key: TRUSTED_PROXY_COUNT
         value: "1"
+      # Item 8: online demo data. build.sh runs seed_data when DEMO_SEED is "True".
+      # DEMO_ADMIN_PASSWORD (12+ characters) is the admin password; set it in the dashboard.
+      - key: DEMO_SEED
+        value: "True"
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
       - key: PYTHON_VERSION
         value: "3.11.9"
       # Email for password reset (review N6). Fill these in the Render dashboard.

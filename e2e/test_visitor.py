@@ -86,10 +86,10 @@ def test_search_each_filter(page):
 
     # city
     page.get_by_placeholder("e.g. 500mg, 10ml, 1g").fill("")
-    page.locator("select[name=city]").select_option("Bengaluru")
+    page.locator("select[name=city]").select_option("Chirala")
     _apply(page)
     addrs = page.locator("#resultsList p:has(.bi-geo-alt)").all_inner_texts()
-    assert addrs and all("Bengaluru" in a for a in addrs)
+    assert addrs and all("Chirala" in a for a in addrs)
 
     # pincode
     page.locator("select[name=city]").select_option("")
@@ -134,7 +134,7 @@ def test_search_sort_order_for_one_medicine(page):
 
 
 def test_search_reset_filters_and_no_results(page):
-    page.goto("/medicines/search/?q=Dolo&city=Hyderabad&status=IN_STOCK")
+    page.goto("/medicines/search/?q=Dolo&city=Bapatla&status=IN_STOCK")
     page.get_by_role("link", name="Reset All", exact=True).click()
     page.wait_for_load_state()
     assert url_path(page) == "/medicines/search/"
@@ -171,7 +171,7 @@ def test_search_pagination_keeps_filters(page):
 
 
 def test_search_geolocation_allowed(new_context):
-    ctx = new_context(geolocation={"latitude": 17.4156, "longitude": 78.4347}, permissions=["geolocation"])
+    ctx = new_context(geolocation={"latitude": 15.9056, "longitude": 80.4688}, permissions=["geolocation"])
     page = ctx.new_page()
     page.goto("/medicines/search/?q=Dolo")
     page.locator("#btnGeoLocation").click()
@@ -181,7 +181,7 @@ def test_search_geolocation_allowed(new_context):
     dists = [float(re.search(r"([\d.]+) km", t).group(1))
              for t in page.locator("#resultsList .badge:has(.bi-signpost-split)").all_inner_texts()]
     assert dists and dists == sorted(dists)
-    assert dists[0] < 1.0  # Apollo Banjara Hills is right at the mocked location
+    assert dists[0] < 1.0  # Clock Tower Medicals (Bapatla) is right at the mocked location
     # radius filter needs coordinates
     page.locator("select[name=radius]").select_option("5")
     _apply(page)
@@ -252,7 +252,7 @@ def test_medicine_detail_and_map(page):
 
 def test_medicine_detail_use_my_location(new_context):
     """F3: 'Use my location' on the medicine page adds distances and sorts nearest first."""
-    ctx = new_context(geolocation={"latitude": 17.4156, "longitude": 78.4347}, permissions=["geolocation"])
+    ctx = new_context(geolocation={"latitude": 15.9056, "longitude": 80.4688}, permissions=["geolocation"])
     page = ctx.new_page()
     page.goto(f"/medicines/{medicine_id('Dolo 650')}/")
     page.locator("#btnDetailLocate").click()
@@ -291,12 +291,12 @@ def test_pharmacy_directory_map_and_detail(page):
 
     # directory search + Pin button
     page.goto("/pharmacies/")
-    page.get_by_placeholder(re.compile("Apollo")).fill("Apollo")
+    page.get_by_placeholder(re.compile("Clock Tower|Apollo")).fill("Clock Tower")
     page.get_by_role("button", name="Apply Filters").click()
     page.wait_for_load_state()
     expect(cards).to_have_count(1)
     cards.first.get_by_role("button", name="Pin").click()
-    expect(page.locator(".leaflet-popup-content")).to_contain_text("Apollo")
+    expect(page.locator(".leaflet-popup-content")).to_contain_text("Clock Tower")
 
 
 def test_stale_badge_for_old_stock(page):

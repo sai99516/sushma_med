@@ -1,0 +1,13 @@
+%% DFD level 0 (context diagram): MediFind as one process and the people around it
+flowchart LR
+    C["Customer"]
+    P["Pharmacy owner"]
+    A["Admin"]
+    S(("0<br/>MediFind<br/>system"))
+
+    C -- "search words, town, location,<br/>availability request, stock alert" --> S
+    S -- "pharmacy-reported stock, distance, map,<br/>request answers, notifications" --> C
+    P -- "registration, stock (form, buttons, CSV),<br/>answers to requests" --> S
+    S -- "requests, notifications,<br/>searched-but-not-found list" --> P
+    A -- "approval with checklist, catalogue changes" --> S
+    S -- "statistics, lists, CSV exports" --> A

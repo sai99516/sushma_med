@@ -1,0 +1,25 @@
+%% Gantt chart of the project. [TODO] Replace the dates with your real schedule.
+gantt
+    title MediFind project plan
+    dateFormat YYYY-MM-DD
+    axisFormat %d %b
+
+    section Analysis
+    Problem study and requirements      :a1, 2026-07-01, 14d
+    Survey of existing apps             :a2, after a1, 7d
+    section Design
+    Database and architecture design    :d1, after a2, 10d
+    UI design                           :d2, after d1, 7d
+    section Build
+    Accounts, catalogue, pharmacies     :b1, after d2, 14d
+    Search, distance and maps           :b2, after b1, 14d
+    Requests and notifications          :b3, after b2, 10d
+    Dashboards and admin                :b4, after b3, 10d
+    Improvements (mobile, PWA, local data) :b5, 2026-11-28, 10d
+    section Testing
+    Unit and browser tests              :t1, after b3, 30d
+    Code review and fixes               :t2, 2026-11-15, 12d
+    User test with 3-5 people           :t3, after b5, 5d
+    section Delivery
+    Deployment on Render                :r1, after b5, 3d
+    Report and presentation             :r2, after t3, 10d

@@ -1,0 +1,28 @@
+%% Deployment diagram: where each part runs
+flowchart LR
+    subgraph Phone["User's phone or laptop"]
+        BR["Browser<br/>(or installed app: PWA)"]
+        SW["Service worker<br/>static files cache, offline page"]
+    end
+
+    subgraph Render["Render.com (Singapore region)"]
+        subgraph Web["Web service (free plan)"]
+            G["gunicorn"]
+            DJ["Django app<br/>+ WhiteNoise static files"]
+        end
+        PG[("PostgreSQL<br/>(free plan)")]
+    end
+
+    GH["GitHub repository"]
+    CDN["CDNs<br/>Bootstrap, Leaflet, Chart.js"]
+    OSM["OpenStreetMap tiles"]
+    GM["Google Maps / WhatsApp<br/>(links only)"]
+
+    BR -- "HTTPS" --> G
+    G --> DJ
+    DJ -- "SQL" --> PG
+    BR --- SW
+    BR --> CDN
+    BR --> OSM
+    BR -. "opens link" .-> GM
+    GH -- "push = build.sh:<br/>install, collectstatic,<br/>migrate, seed demo" --> Web
