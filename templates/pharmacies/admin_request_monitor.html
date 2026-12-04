@@ -10,6 +10,8 @@
       <p class="text-muted small mb-0">Oversight of all patient-pharmacy availability inquiries across the MediFind network.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
+      {# Item 27 #}
+      <a href="{% url 'admin_export' 'requests' %}" class="btn btn-med-outline"><i class="bi bi-download me-1"></i> Download CSV</a>
       <a href="?status=all{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-secondary {% if status_filter == 'all' %}active{% endif %}">All ({{ all_count }})</a>
       <a href="?status=PENDING{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-warning {% if status_filter == 'PENDING' %}active{% endif %}">Pending</a>
       <a href="?status=CONFIRMED{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-success {% if status_filter == 'CONFIRMED' %}active{% endif %}">Confirmed</a>
@@ -37,7 +39,7 @@
   </form>
 
   <div class="table-responsive">
-    <table class="table med-table align-middle">
+    <table class="table med-table align-middle table-cards">
       <thead>
         <tr>
           <th># Req</th>
@@ -53,21 +55,21 @@
       <tbody>
         {% for req in requests %}
           <tr>
-            <td><code>#{{ req.id }}</code></td>
-            <td>
+            <td data-label="# Req"><code>#{{ req.id }}</code></td>
+            <td data-label="Patient">
               <strong class="text-dark">{{ req.customer.username }}</strong><br>
               <span class="small text-muted">{{ req.customer.email }}</span>
             </td>
-            <td>
+            <td data-label="Medicine Requested">
               <strong>{{ req.medicine.medicine_name }}</strong><br>
               <span class="small text-muted">{{ req.medicine.generic_name }} ({{ req.medicine.strength }})</span>
             </td>
-            <td>
+            <td data-label="Target Pharmacy">
               {{ req.pharmacy.pharmacy_name }}<br>
               <span class="small text-muted">{{ req.pharmacy.city }}</span>
             </td>
-            <td><span class="badge bg-light text-dark border">{{ req.quantity_requested }}</span></td>
-            <td>
+            <td data-label="Qty"><span class="badge bg-light text-dark border">{{ req.quantity_requested }}</span></td>
+            <td data-label="Status">
               {% if req.status == 'PENDING' %}
                 <span class="badge-status-pending">Pending</span>
               {% elif req.status == 'CONFIRMED' %}
@@ -83,14 +85,14 @@
                 <span class="badge bg-secondary">{{ req.status }}</span>
               {% endif %}
             </td>
-            <td class="small text-muted">
+            <td class="small text-muted" data-label="Pharmacy Response">
               {% if req.pharmacy_response %}
                 {{ req.pharmacy_response|truncatechars:60 }}
               {% else %}
                 <em>No response yet</em>
               {% endif %}
             </td>
-            <td class="small text-muted">{{ req.created_at|date:"M d, Y h:i A" }}</td>
+            <td class="small text-muted" data-label="Submitted">{{ req.created_at|date:"M d, Y h:i A" }}</td>
           </tr>
         {% empty %}
           <tr>

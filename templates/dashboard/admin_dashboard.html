@@ -27,6 +27,16 @@
           <a href="{% url 'add_medicine' %}" class="btn btn-med-secondary rounded-pill px-3 shadow-sm text-white">
             <i class="bi bi-plus-circle me-1"></i> Add Medicine
           </a>
+          {# Item 27: CSV downloads #}
+          <a href="{% url 'admin_export' 'pharmacies' %}" class="btn btn-outline-light rounded-pill px-3">
+            <i class="bi bi-download me-1"></i> Pharmacies CSV
+          </a>
+          <a href="{% url 'admin_export' 'users' %}" class="btn btn-outline-light rounded-pill px-3">
+            <i class="bi bi-download me-1"></i> Users CSV
+          </a>
+          <a href="{% url 'admin_export' 'requests' %}" class="btn btn-outline-light rounded-pill px-3">
+            <i class="bi bi-download me-1"></i> Requests CSV
+          </a>
           <a href="/admin/" target="_blank" class="btn btn-outline-light rounded-pill px-3">
             <i class="bi bi-gear me-1"></i> Django Admin
           </a>
@@ -98,7 +108,7 @@
 
       {% if pending_pharmacies_list %}
         <div class="table-responsive">
-          <table class="table med-table align-middle">
+          <table class="table med-table align-middle table-cards">
             <thead>
               <tr>
                 <th>Pharmacy</th>
@@ -111,22 +121,18 @@
             <tbody>
               {% for p in pending_pharmacies_list %}
                 <tr>
-                  <td>
+                  <td data-label="Pharmacy">
                     <strong class="text-dark">{{ p.pharmacy_name }}</strong><br>
                     <span class="text-muted small">{{ p.phone_number }}</span>
                   </td>
-                  <td><code>{{ p.registration_number }}</code></td>
-                  <td>{{ p.city }}</td>
-                  <td>{{ p.owner.username }}</td>
-                  <td class="text-end">
-                    <form method="POST" action="{% url 'toggle_pharmacy_approval' p.id %}" class="d-inline">
-                      {% csrf_token %}
-                      <input type="hidden" name="action" value="approve">
-                      <input type="hidden" name="next" value="admin_dashboard">
-                      <button type="submit" class="btn btn-sm btn-success py-1 px-3" style="font-size: 0.8rem;">
-                        Approve
-                      </button>
-                    </form>
+                  <td data-label="Reg / License #"><code>{{ p.registration_number }}</code></td>
+                  <td data-label="City">{{ p.city }}</td>
+                  <td data-label="Owner">{{ p.owner.username }}</td>
+                  <td class="text-end" data-label="Action">
+                    {# Item 26: approving needs the licence checklist, which is on the verification page #}
+                    <a href="{% url 'admin_pharmacy_list' %}?status=pending&q={{ p.registration_number|urlencode }}" class="btn btn-success">
+                      Review &amp; approve
+                    </a>
                   </td>
                 </tr>
               {% endfor %}
@@ -154,6 +160,95 @@
       <div style="height: 240px; position: relative;">
         <canvas id="categoryBarChart"></canvas>
       </div>
+    </div>
+  </div>
+
+  <!-- Item 25: statistics -->
+  <div class="col-lg-5">
+    <div class="med-card p-4 h-100">
+      <h5 class="fw-bold mb-1 text-dark">
+        <i class="bi bi-search text-primary me-2"></i>Top searched medicines (30 days)
+      </h5>
+      <p class="text-muted small mb-3 pb-2 border-bottom">Anonymous searches. "Nothing in stock" = no approved pharmacy reported it in stock.</p>
+      {% if top_searches %}
+        <div class="table-responsive">
+          <table class="table med-table align-middle mb-0 table-cards">
+            <thead>
+              <tr><th>Search text</th><th>Searches</th><th>Nothing in stock</th></tr>
+            </thead>
+            <tbody>
+              {% for row in top_searches %}
+                <tr>
+                  <td data-label="Search text"><strong>{{ row.search }}</strong></td>
+                  <td data-label="Searches">{{ row.count }}</td>
+                  <td data-label="Nothing in stock">{{ row.not_found }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No data yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="med-card p-4 h-100">
+      <h5 class="fw-bold mb-1 text-dark">
+        <i class="bi bi-hourglass-split text-warning me-2"></i>Unanswered requests
+      </h5>
+      <p class="text-muted small mb-3 pb-2 border-bottom">
+        <strong class="text-dark fs-5">{{ unanswered_count }}</strong> pending for more than 24 hours. Oldest first:
+      </p>
+      {% if oldest_unanswered %}
+        <div class="table-responsive">
+          <table class="table med-table align-middle mb-0 table-cards">
+            <thead>
+              <tr><th>#</th><th>Pharmacy</th><th>Waiting</th></tr>
+            </thead>
+            <tbody>
+              {% for req in oldest_unanswered %}
+                <tr>
+                  <td data-label="#"><code>#{{ req.id }}</code></td>
+                  <td data-label="Pharmacy">{{ req.pharmacy.pharmacy_name }}<br><span class="small text-muted">{{ req.medicine.medicine_name }}</span></td>
+                  <td data-label="Waiting" class="small">{{ req.created_at|timesince }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">None. Every request older than 24 hours has been answered.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-3">
+    <div class="med-card p-4 h-100">
+      <h5 class="fw-bold mb-1 text-dark">
+        <i class="bi bi-geo-alt text-danger me-2"></i>Busy towns
+      </h5>
+      <p class="text-muted small mb-3 pb-2 border-bottom">Requests in the last 30 days, by pharmacy town.</p>
+      {% if busy_towns %}
+        <div class="table-responsive">
+          <table class="table med-table align-middle mb-0 table-cards">
+            <thead>
+              <tr><th>Town</th><th>Requests</th></tr>
+            </thead>
+            <tbody>
+              {% for row in busy_towns %}
+                <tr>
+                  <td data-label="Town">{{ row.pharmacy__city }}</td>
+                  <td data-label="Requests">{{ row.count }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No data yet.</p>
+      {% endif %}
     </div>
   </div>
 

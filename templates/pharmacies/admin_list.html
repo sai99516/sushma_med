@@ -14,6 +14,8 @@
       <a href="?status=pending{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-warning {% if status_filter == 'pending' %}active{% endif %}">Pending Approval</a>
       <a href="?status=approved{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-success {% if status_filter == 'approved' %}active{% endif %}">Approved Only</a>
       <a href="?status=revoked{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-danger {% if status_filter == 'revoked' %}active{% endif %}">Revoked</a>
+      {# Item 27 #}
+      <a href="{% url 'admin_export' 'pharmacies' %}" class="btn btn-med-outline"><i class="bi bi-download me-1"></i> Download CSV</a>
     </div>
   </div>
 
@@ -35,7 +37,7 @@
   </form>
 
   <div class="table-responsive">
-    <table class="table med-table align-middle">
+    <table class="table med-table align-middle table-cards">
       <thead>
         <tr>
           <th>Pharmacy Name</th>
@@ -51,17 +53,17 @@
       <tbody>
         {% for p in pharmacies %}
           <tr>
-            <td class="fw-bold text-dark">
+            <td class="fw-bold text-dark" data-label="Pharmacy Name">
               <a href="{% url 'pharmacy_detail' p.id %}" class="text-decoration-none" style="color: var(--med-primary);">
                 {{ p.pharmacy_name }}
               </a>
             </td>
-            <td><code>{{ p.registration_number }}</code></td>
-            <td>{{ p.city }}, {{ p.state }}<br><span class="small text-muted">{{ p.pincode }}</span></td>
-            <td>{{ p.owner.username }}<br><span class="small text-muted">{{ p.owner.email }}</span></td>
-            <td>{{ p.phone_number }}</td>
-            <td class="small text-muted">{{ p.created_at|date:"M d, Y" }}</td>
-            <td>
+            <td data-label="Reg / License #"><code>{{ p.registration_number }}</code></td>
+            <td data-label="Location">{{ p.city }}, {{ p.state }}<br><span class="small text-muted">{{ p.pincode }}</span></td>
+            <td data-label="Owner">{{ p.owner.username }}<br><span class="small text-muted">{{ p.owner.email }}</span></td>
+            <td data-label="Contact">{{ p.phone_number }}</td>
+            <td class="small text-muted" data-label="Registered">{{ p.created_at|date:"M d, Y" }}</td>
+            <td data-label="Status">
               {% if p.approval_status == 'APPROVED' %}
                 <span class="badge bg-success-subtle text-success border rounded-pill">
                   <i class="bi bi-check-circle-fill me-1"></i> Approved
@@ -76,8 +78,8 @@
                 </span>
               {% endif %}
             </td>
-            <td class="text-end">
-              <form method="POST" action="{% url 'toggle_pharmacy_approval' p.id %}" class="d-inline-flex gap-1 align-items-center">
+            <td class="text-end" data-label="Verification Action">
+              <form method="POST" action="{% url 'toggle_pharmacy_approval' p.id %}" class="d-inline-flex flex-wrap gap-1 align-items-center">
                 {% csrf_token %}
                 {% if p.approval_status == 'APPROVED' %}
                   <input type="hidden" name="action" value="revoke">
@@ -88,7 +90,24 @@
                   </button>
                 {% else %}
                   <input type="hidden" name="action" value="approve">
-                  <button type="submit" class="btn btn-sm btn-success" title="Approve Pharmacy">
+                  {# Item 26: licence checklist; the server refuses approval unless all three are ticked #}
+                  <div class="text-start small w-100">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="check_licence" id="check_licence_{{ p.id }}" required>
+                      <label class="form-check-label" for="check_licence_{{ p.id }}">Licence number looks valid (format and state)</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="check_address" id="check_address_{{ p.id }}" required>
+                      <label class="form-check-label" for="check_address_{{ p.id }}">Address and map location checked</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" name="check_phone" id="check_phone_{{ p.id }}" required>
+                      <label class="form-check-label" for="check_phone_{{ p.id }}">Phone number called and owner confirmed</label>
+                    </div>
+                  </div>
+                  <input type="text" name="reason" maxlength="400" class="form-control form-control-sm" style="width: 160px;"
+                    placeholder="Note (optional)" aria-label="Note for approving {{ p.pharmacy_name }}">
+                  <button type="submit" class="btn btn-success" title="Approve Pharmacy">
                     <i class="bi bi-check-circle me-1"></i> Approve
                   </button>
                 {% endif %}

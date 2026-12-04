@@ -50,6 +50,14 @@
             {{ form.category.errors }}
           </div>
 
+          {# Item 29: drug schedule. Schedule X is refused. #}
+          <div class="col-md-6">
+            <label class="form-label fw-bold small text-muted" for="{{ form.schedule.id_for_label }}">Drug schedule <span class="text-danger">*</span></label>
+            {{ form.schedule }}
+            <div class="form-text small">Schedule H and H1 medicines are shown with a "prescription needed" note. Schedule X medicines cannot be listed.</div>
+            {{ form.schedule.errors }}
+          </div>
+
           <div class="col-12">
             <label class="form-label fw-bold small text-muted">Description / Indications</label>
             {{ form.description }}

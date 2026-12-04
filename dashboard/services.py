@@ -1,10 +1,13 @@
+import datetime
 import logging
-from typing import Any, Dict
+from typing import Any, Dict, List
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
+from django.db.models.functions import Lower
+from django.utils import timezone
 from inventory.models import Inventory
 from inventory.services import get_inventory_counts
-from medicines.models import Medicine
+from medicines.models import Medicine, SearchLog
 from pharmacies.models import Pharmacy
 from requests_app.models import AvailabilityRequest, Notification
 
@@ -92,6 +95,23 @@ def get_customer_dashboard_metrics(user, unread_count=None) -> Dict[str, Any]:
     }
 
 
+def get_not_found_searches(pharmacy: Pharmacy, days: int = 30, limit: int = 10) -> List[Dict[str, Any]]:
+    """
+    Item 21: what people searched for near this pharmacy but did not find in stock.
+    SearchLog rows with 0 in-stock results in the last 30 days, in the pharmacy's town
+    (or with no town given), grouped by query, top 10 by count. Searches are anonymous.
+    """
+    since = timezone.now() - datetime.timedelta(days=days)
+    return list(
+        SearchLog.objects.filter(in_stock_results=0, created_at__gte=since)
+        .filter(Q(city='') | Q(city__iexact=pharmacy.city))
+        .annotate(search=Lower('query'))  # "Dolo" and "dolo" count as one search
+        .values('search')
+        .annotate(count=Count('id'))
+        .order_by('-count', 'search')[:limit]
+    )
+
+
 def get_pharmacy_dashboard_metrics(pharmacy: Pharmacy) -> Dict[str, Any]:
     """
     Computes pharmacy dashboard analytics, stock distributions, low-stock monitoring alerts,
@@ -133,12 +153,54 @@ def get_pharmacy_dashboard_metrics(pharmacy: Pharmacy) -> Dict[str, Any]:
         'recent_requests': recent_requests,
         'recent_inventory': recent_inventory,
         'low_stock_alerts': low_stock_alerts,
+        'not_found_searches': get_not_found_searches(pharmacy),  # Item 21
         'chart_labels': ['In Stock (>10)', 'Low Stock (1–10 units)', 'Out of Stock (0)'],
         'chart_data': [
             inv_counts['in_stock_count'],
             inv_counts['low_stock_count'],
             inv_counts['out_stock_count']
         ],
+    }
+
+
+def get_admin_statistics(days: int = 30) -> Dict[str, Any]:
+    """
+    Item 25: three small statistics for the admin dashboard (all aggregated in the database).
+    - top searched medicines (last 30 days) with how many of those searches found nothing in stock
+    - unanswered requests: PENDING for more than 24 hours (count + the 10 oldest)
+    - busy towns: requests in the last 30 days per pharmacy town (top 5)
+    """
+    now = timezone.now()
+    since = now - datetime.timedelta(days=days)
+
+    top_searches = list(
+        SearchLog.objects.filter(created_at__gte=since)
+        .annotate(search=Lower('query'))
+        .values('search')
+        .annotate(count=Count('id'), not_found=Count('id', filter=Q(in_stock_results=0)))
+        .order_by('-count', 'search')[:10]
+    )
+
+    old_pending = AvailabilityRequest.objects.filter(
+        status='PENDING', created_at__lt=now - datetime.timedelta(hours=24)
+    )
+    unanswered_count = old_pending.count()
+    oldest_unanswered = list(
+        old_pending.select_related('pharmacy', 'medicine').order_by('created_at')[:10]
+    )
+
+    busy_towns = list(
+        AvailabilityRequest.objects.filter(created_at__gte=since)
+        .values('pharmacy__city')
+        .annotate(count=Count('id'))
+        .order_by('-count', 'pharmacy__city')[:5]
+    )
+
+    return {
+        'top_searches': top_searches,
+        'unanswered_count': unanswered_count,
+        'oldest_unanswered': oldest_unanswered,
+        'busy_towns': busy_towns,
     }
 
 
@@ -212,4 +274,5 @@ def get_admin_dashboard_metrics() -> Dict[str, Any]:
         'recent_requests': recent_requests,
         'cat_labels': cat_labels,
         'cat_data': cat_data,
+        **get_admin_statistics(),  # Item 25
     }

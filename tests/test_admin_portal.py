@@ -333,7 +333,7 @@ class AdminPortalAndGovernanceTests(TestCase):
         self.client.login(username='admin_p7', password='AdminPass123!')
         response = self.client.post(
             reverse('toggle_pharmacy_approval', args=[pharm.pk]),
-            {'action': 'approve'},
+            {'action': 'approve', 'check_licence': 'on', 'check_address': 'on', 'check_phone': 'on'},
             follow=True
         )
         self.assertIn(response.status_code, [200, 302])

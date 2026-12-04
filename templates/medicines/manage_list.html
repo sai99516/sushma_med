@@ -41,7 +41,7 @@
   </form>
 
   <div class="table-responsive">
-    <table class="table med-table align-middle">
+    <table class="table med-table align-middle table-cards">
       <thead>
         <tr>
           <th>#</th>
@@ -50,30 +50,41 @@
           <th>Strength</th>
           <th>Form</th>
           <th>Therapeutic Category</th>
+          <th>Schedule</th>
           <th class="text-end">Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for med in medicines %}
           <tr>
-            <td><code>{{ forloop.counter0|add:medicines.start_index }}</code></td>
-            <td class="fw-bold text-dark">{{ med.medicine_name }}{% if not med.is_active %} <span class="badge bg-secondary-subtle text-secondary border ms-1">Archived</span>{% endif %}</td>
-            <td>{{ med.generic_name }}</td>
-            <td><span class="badge bg-light text-secondary border">{{ med.strength }}</span></td>
-            <td>{{ med.dosage_form }}</td>
-            <td><span class="badge bg-info-subtle text-info-emphasis border">{{ med.category }}</span></td>
-            <td class="text-end">
-              <a href="{% url 'medicine_detail' med.id %}" class="btn btn-sm btn-outline-secondary me-1" title="View Public Page">
+            <td data-label="#"><code>{{ forloop.counter0|add:medicines.start_index }}</code></td>
+            <td class="fw-bold text-dark" data-label="Medicine / Brand Name">{{ med.medicine_name }}{% if not med.is_active %} <span class="badge bg-secondary-subtle text-secondary border ms-1">Archived</span>{% endif %}</td>
+            <td data-label="Generic Compound">{{ med.generic_name }}</td>
+            <td data-label="Strength"><span class="badge bg-light text-secondary border">{{ med.strength }}</span></td>
+            <td data-label="Form">{{ med.dosage_form }}</td>
+            <td data-label="Therapeutic Category"><span class="badge bg-info-subtle text-info-emphasis border">{{ med.category }}</span></td>
+            {# Item 29: drug schedule; H/H1 need a prescription #}
+            <td data-label="Schedule">
+              {% if med.needs_prescription %}
+                <span class="badge bg-warning-subtle text-dark border" title="{{ med.get_schedule_display }}">Rx &middot; {{ med.schedule }}</span>
+              {% elif med.schedule == 'X' %}
+                <span class="badge bg-danger-subtle text-danger border">Schedule X (not allowed)</span>
+              {% else %}
+                <span class="badge bg-light text-secondary border">OTC</span>
+              {% endif %}
+            </td>
+            <td class="text-end" data-label="Actions">
+              <a href="{% url 'medicine_detail' med.id %}" class="btn btn-outline-secondary me-1" title="View Public Page" aria-label="View public page of {{ med.medicine_name }}">
                 <i class="bi bi-eye"></i>
               </a>
-              <a href="{% url 'edit_medicine' med.id %}" class="btn btn-sm btn-med-outline" title="Edit Form">
+              <a href="{% url 'edit_medicine' med.id %}" class="btn btn-med-outline" title="Edit Form">
                 <i class="bi bi-pencil"></i> Edit
               </a>
             </td>
           </tr>
         {% empty %}
           <tr>
-            <td colspan="7" class="text-center py-5">
+            <td colspan="8" class="text-center py-5">
               <div class="empty-state">
                 <div class="empty-state-icon"><i class="bi bi-capsule"></i></div>
                 <h6 class="fw-bold text-dark">No formulations found</h6>

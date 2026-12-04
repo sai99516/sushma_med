@@ -21,6 +21,9 @@ from .services import (
 logger = logging.getLogger('medfind')
 User = get_user_model()
 
+# Item 26: licence checklist ticked by the admin before approving (form fields check_<name>).
+APPROVAL_CHECKS = ('licence', 'address', 'phone')
+
 
 def pharmacy_discovery_view(request):
     """
@@ -198,7 +201,15 @@ def toggle_pharmacy_approval_view(request, pk):
     if action not in ('approve', 'revoke'):
         messages.error(request, "Invalid approval action.")
         return redirect('admin_pharmacy_list')
-    reason = request.POST.get('reason', '')
+    reason = request.POST.get('reason', '').strip()
+    if action == 'approve':
+        # Item 26: the admin must tick the licence checklist before approving.
+        missing = [name for name in APPROVAL_CHECKS if not request.POST.get(f'check_{name}')]
+        if missing:
+            messages.error(request, "Tick all checks before approving.")
+            return redirect('admin_pharmacy_list')
+        checks = "Checks: " + ', '.join(APPROVAL_CHECKS)
+        reason = f"{checks}. {reason}" if reason else checks
     pharmacy, changed, msg = set_pharmacy_approval(pk, action == 'approve', request.user, reason=reason)
     if changed:
         messages.success(request, msg)
