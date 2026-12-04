@@ -47,7 +47,7 @@
   <!-- Inquiries Table -->
   {% if requests %}
     <div class="table-responsive">
-      <table class="table med-table align-middle">
+      <table class="table-cards table med-table align-middle">
         <thead>
           <tr>
             <th>Inquiry ID</th>
@@ -63,8 +63,8 @@
         <tbody>
           {% for req in requests %}
             <tr>
-              <td><code>#{{ req.id }}</code></td>
-              <td>
+              <td data-label="Inquiry ID"><code>#{{ req.id }}</code></td>
+              <td data-label="Medicine Requested">
                 <strong class="text-dark">
                   <a href="{% url 'medicine_detail' req.medicine.id %}" class="text-dark text-decoration-none">
                     {{ req.medicine.medicine_name }}
@@ -72,15 +72,15 @@
                 </strong><br>
                 <span class="small text-muted">{{ req.medicine.generic_name }} ({{ req.medicine.strength }})</span>
               </td>
-              <td>
+              <td data-label="Pharmacy Facility">
                 <a href="{% url 'pharmacy_detail' req.pharmacy.id %}" class="fw-semibold text-primary text-decoration-none">
                   {{ req.pharmacy.pharmacy_name }}
                 </a><br>
                 <span class="small text-muted"><i class="bi bi-geo-alt text-danger"></i> {{ req.pharmacy.city }}</span><br>
                 <span class="small text-muted"><i class="bi bi-telephone"></i> {{ req.pharmacy.phone_number }}</span>
               </td>
-              <td><strong>{{ req.quantity_requested }}</strong> units</td>
-              <td>
+              <td data-label="Quantity"><strong>{{ req.quantity_requested }}</strong> units</td>
+              <td data-label="Current Status">
                 {% if req.status == 'PENDING' %}
                   <span class="badge-status-pending">Pending Pharmacy Review</span>
                 {% elif req.status == 'CONFIRMED' %}
@@ -109,7 +109,7 @@
                   {% endif %}
                 </div>
               </td>
-              <td style="max-width: 250px;">
+              <td style="max-width: 250px;" data-label="Pharmacist Response">
                 {% if req.pharmacy_response %}
                   <div class="p-2 bg-light rounded small border">
                     <i class="bi bi-chat-left-text me-1 text-primary"></i> {{ req.pharmacy_response }}
@@ -128,8 +128,8 @@
                   </div>
                 {% endif %}
               </td>
-              <td class="small text-muted">{{ req.created_at|date:"M d, Y h:i A" }}</td>
-              <td class="text-end">
+              <td class="small text-muted" data-label="Date Sent">{{ req.created_at|date:"M d, Y h:i A" }}</td>
+              <td class="text-end" data-label="Action">
                 {% if req.status == 'PENDING' %}
                   <form method="POST" action="{% url 'cancel_request' req.id %}" class="d-inline" onsubmit="return confirm('Are you sure you want to cancel this pending inquiry?');">
                     {% csrf_token %}

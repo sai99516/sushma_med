@@ -113,7 +113,7 @@
 
       {% if recent_requests %}
         <div class="table-responsive">
-          <table class="table med-table align-middle">
+          <table class="table-cards table med-table align-middle">
             <thead>
               <tr>
                 <th>Medicine Formulation</th>
@@ -127,18 +127,18 @@
             <tbody>
               {% for req in recent_requests %}
                 <tr>
-                  <td>
+                  <td data-label="Medicine Formulation">
                     <strong class="text-dark">{{ req.medicine.medicine_name }}</strong><br>
                     <span class="text-muted small">{{ req.medicine.dosage_form }} &bull; {{ req.medicine.strength }}</span>
                   </td>
-                  <td>
+                  <td data-label="Pharmacy">
                     <a href="{% url 'pharmacy_detail' req.pharmacy.id %}" class="text-decoration-none fw-semibold" style="color: var(--med-primary);">
                       {{ req.pharmacy.pharmacy_name }}
                     </a><br>
                     <span class="text-muted small"><i class="bi bi-geo-alt text-danger"></i> {{ req.pharmacy.city }}</span>
                   </td>
-                  <td><strong>{{ req.quantity_requested }}</strong></td>
-                  <td>
+                  <td data-label="Units"><strong>{{ req.quantity_requested }}</strong></td>
+                  <td data-label="Status">
                     {% if req.status == 'PENDING' %}
                       <span class="badge-status-pending">Pending Review</span>
                     {% elif req.status == 'CONFIRMED' %}
@@ -153,8 +153,8 @@
                       <span class="badge bg-secondary">{{ req.status }}</span>
                     {% endif %}
                   </td>
-                  <td class="text-muted small">{{ req.created_at|date:"M d, H:i" }}</td>
-                  <td class="text-end">
+                  <td class="text-muted small" data-label="Date">{{ req.created_at|date:"M d, H:i" }}</td>
+                  <td class="text-end" data-label="Action">
                     {% if req.status == 'PENDING' %}
                       <form method="POST" action="{% url 'cancel_request' req.id %}" class="d-inline" onsubmit="return confirm('Cancel inquiry for {{ req.medicine.medicine_name|escapejs }}?');">
                         {% csrf_token %}

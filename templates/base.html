@@ -322,11 +322,7 @@
   <script src="{% static 'js/map_popup.js' %}"></script>
 
   {# Item 9: dashboards load Chart.js; other pages do not #}
-  {% block chartjs %}
-  <!-- Chart.js (pinned to 4.4.1 with SRI, review N38) -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
-    integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
-  {% endblock %}
+  {% block chartjs %}{% endblock %}
 
   {% block extra_js %}{% endblock %}
 </body>

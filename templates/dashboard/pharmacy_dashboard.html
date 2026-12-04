@@ -153,7 +153,7 @@
         </div>
 
         <div class="table-responsive">
-          <table class="table med-table align-middle mb-0">
+          <table class="table-cards table med-table align-middle mb-0">
             <thead>
               <tr>
                 <th>Medicine Formulation</th>
@@ -167,24 +167,24 @@
             <tbody>
               {% for item in low_stock_alerts %}
                 <tr>
-                  <td>
+                  <td data-label="Medicine Formulation">
                     <strong>{{ item.medicine.medicine_name }}</strong><br>
                     <span class="small text-muted">{{ item.medicine.generic_name }} ({{ item.medicine.strength }})</span>
                   </td>
-                  <td><span class="badge bg-light text-secondary border">{{ item.medicine.category }}</span></td>
-                  <td>
+                  <td data-label="Category"><span class="badge bg-light text-secondary border">{{ item.medicine.category }}</span></td>
+                  <td data-label="Current Quantity">
                     <span class="fs-6 fw-bold {% if item.quantity == 0 %}text-danger{% else %}text-warning{% endif %}">
                       {{ item.quantity }} units left
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     {% if item.availability_status == 'OUT_OF_STOCK' %}
                       <span class="badge-out-stock">Out of Stock</span>
                     {% else %}
                       <span class="badge-low-stock">Low Stock</span>
                     {% endif %}
                   </td>
-                  <td>
+                  <td data-label="Freshness Tier">
                     {% if item.freshness_tier == 'FRESH' %}
                       <span class="badge bg-success-subtle text-success border">Updated &lt;24h</span>
                     {% elif item.freshness_tier == 'MODERATE' %}
@@ -193,7 +193,7 @@
                       <span class="badge bg-danger-subtle text-danger border">Stale (&gt;48h)</span>
                     {% endif %}
                   </td>
-                  <td class="text-end">
+                  <td class="text-end" data-label="Action">
                     <a href="{% url 'inventory_edit' item.id %}" class="btn btn-sm btn-med-primary">
                       <i class="bi bi-plus-circle me-1"></i> Restock
                     </a>
@@ -275,7 +275,7 @@
 
       {% if recent_requests %}
         <div class="table-responsive">
-          <table class="table med-table align-middle">
+          <table class="table-cards table med-table align-middle">
             <thead>
               <tr>
                 <th>Customer</th>
@@ -288,16 +288,16 @@
             <tbody>
               {% for req in recent_requests %}
                 <tr>
-                  <td>
+                  <td data-label="Customer">
                     <strong>{{ req.customer.username }}</strong><br>
                     <span class="small text-muted">{{ req.customer.phone_number|default:"No phone" }}</span>
                   </td>
-                  <td>
+                  <td data-label="Medicine">
                     <strong>{{ req.medicine.medicine_name }}</strong><br>
                     <span class="small text-muted">{{ req.medicine.strength }}</span>
                   </td>
-                  <td><strong>{{ req.quantity_requested }}</strong></td>
-                  <td>
+                  <td data-label="Qty"><strong>{{ req.quantity_requested }}</strong></td>
+                  <td data-label="Status">
                     {% if req.status == 'PENDING' %}
                       <span class="badge-status-pending">Pending</span>
                     {% elif req.status == 'CONFIRMED' %}
@@ -312,7 +312,7 @@
                       <span class="badge bg-secondary">{{ req.status }}</span>
                     {% endif %}
                   </td>
-                  <td class="text-end">
+                  <td class="text-end" data-label="Action">
                     {% if req.status == 'PENDING' %}
                       <a href="{% url 'respond_request' req.id %}" class="btn btn-sm btn-med-primary py-1 px-3">
                         Respond
@@ -354,7 +354,7 @@
 
       {% if recent_inventory %}
         <div class="table-responsive">
-          <table class="table med-table align-middle">
+          <table class="table-cards table med-table align-middle">
             <thead>
               <tr>
                 <th>Medicine Formulation</th>
@@ -370,15 +370,15 @@
             <tbody>
               {% for item in recent_inventory %}
                 <tr>
-                  <td><strong>{{ item.medicine.medicine_name }}</strong></td>
-                  <td><span class="badge bg-light text-secondary border">{{ item.medicine.category }}</span></td>
-                  <td>{{ item.medicine.strength }}</td>
-                  <td>
+                  <td data-label="Medicine Formulation"><strong>{{ item.medicine.medicine_name }}</strong></td>
+                  <td data-label="Category"><span class="badge bg-light text-secondary border">{{ item.medicine.category }}</span></td>
+                  <td data-label="Strength">{{ item.medicine.strength }}</td>
+                  <td data-label="Stock Quantity">
                     <span class="fs-6 fw-bold {% if item.quantity == 0 %}text-danger{% elif item.quantity <= 10 %}text-warning{% else %}text-success{% endif %}">
                       {{ item.quantity }} units
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     {% if item.availability_status == 'IN_STOCK' %}
                       <span class="badge-in-stock">In Stock</span>
                     {% elif item.availability_status == 'LOW_STOCK' %}
@@ -387,7 +387,7 @@
                       <span class="badge-out-stock">Out of Stock</span>
                     {% endif %}
                   </td>
-                  <td>
+                  <td data-label="Freshness Tier">
                     {% if item.freshness_tier == 'FRESH' %}
                       <span class="badge bg-success-subtle text-success border">Fresh</span>
                     {% elif item.freshness_tier == 'MODERATE' %}
@@ -396,8 +396,8 @@
                       <span class="badge bg-danger-subtle text-danger border">Stale</span>
                     {% endif %}
                   </td>
-                  <td class="small text-muted">{{ item.updated_at|date:"M d, Y h:i A" }}</td>
-                  <td class="text-end">
+                  <td class="small text-muted" data-label="Last Updated">{{ item.updated_at|date:"M d, Y h:i A" }}</td>
+                  <td class="text-end" data-label="Action">
                     <a href="{% url 'inventory_edit' item.id %}" class="btn btn-sm btn-med-outline py-1 px-3">
                       Update
                     </a>
@@ -423,6 +423,12 @@
   </div>
 
 </div>
+{% endblock %}
+
+{% block chartjs %}
+  <!-- Chart.js (pinned to 4.4.1 with SRI, review N38) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+    integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
 {% endblock %}
 
 {% block extra_js %}

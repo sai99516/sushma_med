@@ -8,12 +8,18 @@
 
   <!-- Left Sidebar Filters -->
   <div class="col-lg-3">
-    <div class="med-card p-4 sticky-top" style="top: 80px; z-index: 10;">
+    <div class="med-card p-4 filter-sticky">
       <h5 class="fw-bold mb-3 d-flex align-items-center justify-content-between text-dark">
         <span><i class="bi bi-funnel text-primary me-2"></i>Filter Results</span>
         <a href="{% url 'search_medicines' %}" class="small text-muted text-decoration-none">Reset All</a>
       </h5>
 
+      <!-- Item 6: filters fold on phones (below lg) -->
+      <button class="btn btn-outline-primary w-100 d-lg-none mb-2" type="button" data-bs-toggle="collapse"
+        data-bs-target="#filters" aria-expanded="false" aria-controls="filters">
+        <i class="bi bi-sliders me-1"></i> Search &amp; filters
+      </button>
+      <div class="collapse d-lg-block" id="filters">
       <form method="GET" action="{% url 'search_medicines' %}" id="searchFilterForm">
         <!-- Keyword -->
         <div class="mb-3">
@@ -126,6 +132,7 @@
           <i class="bi bi-arrow-clockwise me-1"></i> Apply Filters
         </button>
       </form>
+      </div>
     </div>
   </div>
 

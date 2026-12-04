@@ -687,13 +687,13 @@ html.large-text {
 }
 
 /* Item 6: folding filters (no extra CSS needed, Bootstrap does it).
-   Markup convention for the lead to apply on list pages:
-     <button class="btn btn-med-outline d-md-none mb-2" type="button" data-bs-toggle="collapse"
+   Markup convention (used on the search and pharmacy pages):
+     <button class="btn btn-outline-primary d-lg-none mb-2" type="button" data-bs-toggle="collapse"
              data-bs-target="#filters" aria-expanded="false" aria-controls="filters">
        <i class="bi bi-funnel me-1"></i> Filters
      </button>
-     <div class="collapse d-md-block" id="filters"> ...filter form... </div>
-   On phones the filters are folded behind the button; from 768px they are always shown. */
+     <div class="collapse d-lg-block" id="filters"> ...filter form... </div>
+   On phones the filters are folded behind the button; from 992px (lg) they are always shown. */
 
 /* Item 6: bigger touch targets on phones (at least 44px, small buttons 40px). */
 @media (max-width: 767.98px) {
@@ -728,4 +728,10 @@ html.large-text {
   .medifind-footer li {
     margin-bottom: 0.75rem !important;
   }
+}
+
+/* Item 6: the filter sidebar sticks next to the results on large screens only
+   (on phones a sticky box would cover the results). */
+@media (min-width: 992px) {
+  .filter-sticky { position: sticky; top: 80px; z-index: 10; }
 }

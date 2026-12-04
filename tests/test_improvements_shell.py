@@ -88,7 +88,7 @@ class ServiceWorkerTests(TestCase):
     def test_app_js_loaded_and_chartjs_block(self):
         response = self.client.get(reverse('home'))
         self.assertContains(response, '/static/js/app.js')
-        self.assertContains(response, 'chart.umd.min.js')  # still loaded by default
+        self.assertNotContains(response, 'chart.umd.min.js')  # item 9: only dashboards load Chart.js
         self.assertContains(response, 'rel="preconnect" href="https://unpkg.com"')
 
     def test_app_js_static_file(self):

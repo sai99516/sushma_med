@@ -32,7 +32,7 @@
   </div>
 
   <div class="table-responsive">
-    <table class="table med-table align-middle">
+    <table class="table-cards table med-table align-middle">
       <thead>
         <tr>
           <th># Req</th>
@@ -49,24 +49,24 @@
       <tbody>
         {% for req in requests %}
           <tr>
-            <td><code>#{{ req.id }}</code></td>
-            <td>
+            <td data-label="# Req"><code>#{{ req.id }}</code></td>
+            <td data-label="Customer">
               <strong class="text-dark">{{ req.customer.username }}</strong><br>
               <span class="small text-muted">{{ req.customer.phone_number }}</span>
             </td>
-            <td>
+            <td data-label="Medicine Requested">
               <strong class="text-primary">{{ req.medicine.medicine_name }}</strong><br>
               <span class="small text-muted">{{ req.medicine.generic_name }} ({{ req.medicine.strength }})</span>
             </td>
-            <td><span class="badge bg-light text-dark border fs-6">{{ req.quantity_requested }}</span></td>
-            <td>
+            <td data-label="Quantity"><span class="badge bg-light text-dark border fs-6">{{ req.quantity_requested }}</span></td>
+            <td data-label="Customer Message">
               {% if req.request_message %}
                 <span class="small text-secondary">{{ req.request_message }}</span>
               {% else %}
                 <span class="text-muted small fst-italic">None</span>
               {% endif %}
             </td>
-            <td>
+            <td data-label="Status">
               {% if req.status == 'PENDING' %}
                 <span class="badge-status-pending">Pending</span>
               {% elif req.status == 'CONFIRMED' %}
@@ -81,15 +81,15 @@
                 <span class="badge bg-secondary">{{ req.status }}</span>
               {% endif %}
             </td>
-            <td>
+            <td data-label="Your Response">
               {% if req.pharmacy_response %}
                 <span class="small text-muted">{{ req.pharmacy_response }}</span>
               {% else %}
                 <span class="text-muted small fst-italic">Not answered yet</span>
               {% endif %}
             </td>
-            <td class="small text-muted">{{ req.created_at|date:"M d, Y h:i A" }}</td>
-            <td class="text-end">
+            <td class="small text-muted" data-label="Received At">{{ req.created_at|date:"M d, Y h:i A" }}</td>
+            <td class="text-end" data-label="Action">
               {% if req.status == 'PENDING' and pharmacy.approval_status != 'REVOKED' %}
                 <a href="{% url 'respond_request' req.id %}" class="btn btn-sm btn-med-primary rounded-pill px-3">
                   <i class="bi bi-reply me-1"></i> Respond
@@ -105,7 +105,7 @@
           </tr>
         {% empty %}
           <tr>
-            <td colspan="9" class="text-center py-5">
+            <td colspan="9" class="text-center py-5" data-label="">
               <div class="empty-state">
                 <div class="empty-state-icon">
                   <i class="bi bi-inbox"></i>
