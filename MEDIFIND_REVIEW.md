@@ -536,3 +536,42 @@ or migrations changed.
   the M1 fix in a real browser.
 - **Checks:** link checker, ruff, `manage.py check` and the unit tests (results in the commit message and
   the summary). The browser suite was not re-run, because no app logic changed.
+
+## Improvements from implementation.txt
+
+Branch `feat/improvements` (from `main`, 2026-12-04). All items of `implementation.txt` except 11, 17,
+19, 23 and 24 (future work). Built for speed by the student's choice: features first, then tests, then
+the full suites once at the end.
+
+| # | Item | Done |
+|---|---|---|
+| 1–4 | Local demo data | 7 `[DEMO]` shops in Bapatla, Chirala, Karlapalem and Ponnur on real OpenStreetMap streets (way ids in `seed_data.py`); owners named after shops (`clocktower_owner` … `patelnagar_owner` pending); Telugu names, local numbers, ORS, Calpol 650, Pantocid 40 |
+| 2 | Map and distance | Maps open on Bapatla; distances 1, 2, 5, 10, 25 km (`settings.MAP_DEFAULT_CENTER`, `DISTANCE_CHOICES_KM`) |
+| 5 | Price | `Inventory.price` (MRP), entered by the owner, shown to customers |
+| 6 | Phone layout | Tables become cards below 576px (`table-cards` + `data-label`), folding filters, 44px touch targets, "Use my location" kept visible on phones |
+| 7, 9 | Install / weak internet | Manifest + icons, `/sw.js` service worker: static files cache-first, HTML never cached, `/offline/` fallback; Chart.js only on dashboards |
+| 8 | Online link | `render.yaml` (Singapore), `DEMO_SEED` + `DEMO_ADMIN_PASSWORD`; `seed_data` refuses DEBUG=False otherwise |
+| 10 | Bigger text | A+ button, saved in localStorage |
+| 12–16, 18 | Customers | Directions (Google Maps link), WhatsApp, other brands (same generic + strength), opening hours + Open now, back-in-stock alert (`StockAlert`, sent from `Inventory.save()`), suggestions + "Did you mean" |
+| 20–22 | Owners | −1 / +1 / Out of stock buttons, "searched but not found" (`SearchLog`, no user stored), CSV upload (1 MB, 1000 rows, all-or-nothing) |
+| 25–27 | Admin | Statistics, 3-tick licence checklist before approval, CSV exports (no passwords, formula-safe) |
+| 28–32 | Safety and law | "Prescription needed" badge (H/H1, availability only, no promotion), Schedule X refused and hidden, licence on the shop page (reverses N26 by the student's decision; still not searchable), privacy page + customer account deletion, "does not sell medicines" note |
+| 33–37 | Material | DFD 0/1, deployment and Gantt `.mmd`; comparison table; `docs/USER_TEST.md`; phone screenshots 13–18 + backup video; test-case table T12–T27 |
+
+**New migrations (19 → 23):** `medicines.0004_improvements` (schedule, SearchLog),
+`inventory.0004_improvements` (price), `pharmacies.0007_improvements` (opens_at, closes_at),
+`requests_app.0005_improvements` (StockAlert).
+
+**Tests:** new `tests/test_improvements_customer.py` (25), `test_improvements_owner_admin.py` (22),
+`test_improvements_shell.py` (20), `e2e/test_improvements.py` (6). Existing tests changed: approve POSTs
+send the three checks; seed names; the request-id check in `test_customer_dashboard` now matches
+`#<id></code>` (a bare `#1` matched the new theme colour `#102A43`); the admin dashboard query budget is
+11 (item 25 adds statistics queries).
+
+**Results:** ruff, `manage.py check`, `makemigrations --check` and the link check clean. First full
+run: 2 unit failures (the two test changes above) and 2 browser failures (a stale `lat=17.4156` regex
+in `test_search_geolocation_allowed`, and `test_admin_revoke_cancels_requests_and_notifies` once by
+timing). After the fixes: unit 264/264, browser 76/76.
+
+**Still open:** diagram PNGs need re-rendering with mermaid-cli (sources updated); Gantt dates and user
+test results are `[TODO]` for the student; alerts are in-app only; Render free plan limits.

@@ -2,7 +2,7 @@
 
 Matches the code on branch `feat/improvements` (2026-12-04). The demo script below is also an automated
 browser test (`e2e/test_00_demo_script.py`). Test counts: 264 unit tests and 76 browser tests.
-Latest results: [RESULTS: filled in after the final run]. Run the tests yourself before quoting
+Latest results: 264 unit tests and 76 browser tests passed on 2026-12-04. Run the tests yourself before quoting
 numbers (see section 6, Q11).
 Diagrams for the slides: [docs/diagrams/](docs/diagrams/); screenshots: [docs/screenshots/](docs/screenshots/);
 backup video: [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm).

@@ -392,22 +392,22 @@ in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
 | T9 | Admin revokes a pharmacy with pending requests | Requests cancelled, customers notified, reason shown | Pass |
 | T10 | Pharmacy name contains HTML/script code | Shown as text on maps, never run | Pass |
 | T11 | Six wrong passwords for one account | Blocked with HTTP 429 | Pass |
-| T12 | Stock has an MRP of Rs. 32.50 | "MRP ₹32.50" on search, medicine and pharmacy pages | [after final run] |
-| T13 | Open a shop with coordinates | "Directions" opens Google Maps at the shop | [after final run] |
-| T14 | Shop with a 10-digit mobile number | WhatsApp link with "Hi, is Dolo 650 available?"; none for a landline | [after final run] |
-| T15 | Medicine page of Dolo 650 | Calpol 650 listed under other brands, with the number of shops | [after final run] |
-| T16 | Shop open 8 AM – 10 PM | Hours and an "Open now" / "Closed now" badge | [after final run] |
-| T17 | Alert on, then stock goes from 0 to more than 0 | One "back in stock" notification; not sent twice | [after final run] |
-| T18 | Type "paracet"; search "paracetmol" | Name suggestions; "Did you mean paracetamol?" | [after final run] |
-| T19 | Owner taps +1, Out of stock, −1 | Quantity 2, then 0; never below 0 | [after final run] |
-| T20 | CSV file with one wrong row | Nothing imported; the wrong rows are listed | [after final run] |
-| T21 | Admin approves with only two of three checks | Refused; pharmacy stays Pending | [after final run] |
-| T22 | Admin exports users; a name starts with "=" | No password column; the cell is escaped with `'` | [after final run] |
-| T23 | Admin adds a Schedule X medicine | Refused; Schedule X is never public | [after final run] |
-| T24 | Schedule H medicine in stock | "Prescription needed" badge | [after final run] |
-| T25 | Delete account with a wrong password | Nothing deleted; right password deletes the account and its data | [after final run] |
-| T26 | No internet, open a page | "You are offline" page | [after final run] |
-| T27 | Phone screen (375px) | Cards instead of tables, folding filters, no sideways scrolling | [after final run] |
+| T12 | Stock has an MRP of Rs. 32.50 | "MRP ₹32.50" on search, medicine and pharmacy pages | Pass |
+| T13 | Open a shop with coordinates | "Directions" opens Google Maps at the shop | Pass |
+| T14 | Shop with a 10-digit mobile number | WhatsApp link with "Hi, is Dolo 650 available?"; none for a landline | Pass |
+| T15 | Medicine page of Dolo 650 | Calpol 650 listed under other brands, with the number of shops | Pass |
+| T16 | Shop open 8 AM – 10 PM | Hours and an "Open now" / "Closed now" badge | Pass |
+| T17 | Alert on, then stock goes from 0 to more than 0 | One "back in stock" notification; not sent twice | Pass |
+| T18 | Type "paracet"; search "paracetmol" | Name suggestions; "Did you mean paracetamol?" | Pass |
+| T19 | Owner taps +1, Out of stock, −1 | Quantity 2, then 0; never below 0 | Pass |
+| T20 | CSV file with one wrong row | Nothing imported; the wrong rows are listed | Pass |
+| T21 | Admin approves with only two of three checks | Refused; pharmacy stays Pending | Pass |
+| T22 | Admin exports users; a name starts with "=" | No password column; the cell is escaped with `'` | Pass |
+| T23 | Admin adds a Schedule X medicine | Refused; Schedule X is never public | Pass |
+| T24 | Schedule H medicine in stock | "Prescription needed" badge | Pass |
+| T25 | Delete account with a wrong password | Nothing deleted; right password deletes the account and its data | Pass |
+| T26 | No internet, open a page | "You are offline" page | Pass |
+| T27 | Phone screen (375px) | Cards instead of tables, folding filters, no sideways scrolling | Pass |
 
 Table 6.1: Sample test cases. The automated test behind each case T12–T27 (file and test name) is
 listed in [TESTING.md, section 3](TESTING.md#3-test-cases-for-the-new-features).
@@ -415,7 +415,7 @@ listed in [TESTING.md, section 3](TESTING.md#3-test-cases-for-the-new-features).
 ### 6.3 Results
 Test counts: 264 unit tests (20 files) and 76 browser tests (8 files).
 
-[RESULTS: filled in after the final run]
+All 264 unit tests and all 76 browser tests passed on 2026-12-04 (branch feat/improvements); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. One browser test (`test_admin_revoke_cancels_requests_and_notifies`) failed once by timing in the first run and passed on the re-run.
 
 Earlier, manual testing found seven more issues (for example the map tiles were refused by
 OpenStreetMap and cancelled requests showed the wrong reason); all were fixed and covered by new tests.

@@ -308,8 +308,8 @@ class DatabaseOptimizationAndPerformanceTests(TestCase):
         self.assertGreaterEqual(metrics['approved_pharmacies'], 2)
         self.assertGreaterEqual(metrics['pending_approvals'], 1)
         self.assertGreaterEqual(metrics['active_requests'], 1)
-        # Total queries bounded to ~8
-        self.assertLessEqual(len(ctx.captured_queries), 8)
+        # Total queries bounded: 8 for the KPIs + item 25 statistics (top searches, unanswered, busy towns)
+        self.assertLessEqual(len(ctx.captured_queries), 11)
 
     # ------------------------------------------------------------------ #
     # 9. Respond to request select_related avoids N+1 on notification    #

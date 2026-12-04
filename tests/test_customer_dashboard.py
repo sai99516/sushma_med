@@ -214,7 +214,8 @@ class CustomerDashboardAndTrackingTests(TestCase):
         # Customer A's request list must NOT include Customer B's request
         resp_list = self.client.get(reverse('customer_requests'))
         self.assertEqual(len(resp_list.context['requests']), 0)
-        self.assertNotContains(resp_list, f"#{req_b.id}")
+        # The request id is shown as "#<id></code>"; a bare "#1" would also match colours like "#102A43".
+        self.assertNotContains(resp_list, f"#{req_b.id}</code>")
 
     # 8. Request cancellation permissions
     def test_request_cancellation_permissions(self):

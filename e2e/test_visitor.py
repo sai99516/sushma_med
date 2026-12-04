@@ -175,7 +175,7 @@ def test_search_geolocation_allowed(new_context):
     page = ctx.new_page()
     page.goto("/medicines/search/?q=Dolo")
     page.locator("#btnGeoLocation").click()
-    page.wait_for_url(re.compile(r"lat=17\.4156"))
+    page.wait_for_url(re.compile(r"lat=15\.9056"))
     assert "sort=distance" in page.url
     expect(page.locator("#geoFeedback")).to_contain_text("Coordinates linked")
     dists = [float(re.search(r"([\d.]+) km", t).group(1))
