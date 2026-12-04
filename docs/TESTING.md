@@ -2,7 +2,7 @@
 
 How to run the tests, what they cover, and the latest results.
 
-- **Unit/integration tests** (`tests/`, 264 tests in 20 files): Django's test client sends requests to
+- **Unit/integration tests** (`tests/`, 273 tests in 21 files): Django's test client sends requests to
   the views and checks the responses and database rows. Each run uses a fresh test database.
 - **Browser tests** (`e2e/`, 76 tests in 8 files): a real Chromium browser (driven by Playwright) clicks
   through the running app like a user.
@@ -10,7 +10,7 @@ How to run the tests, what they cover, and the latest results.
 ## 1. Run them
 
 ```bash
-python manage.py test tests                     # all 264 unit tests
+python manage.py test tests                     # all 273 unit tests
 python manage.py test tests.test_security       # one file
 
 pip install -r requirements-dev.txt             # pytest, playwright, ruff
@@ -37,7 +37,7 @@ tests on every push.
 
 ## 2. What the tests cover
 
-### `tests/` (264)
+### `tests/` (273)
 
 | File | Tests | Covers |
 |---|---|---|
@@ -54,6 +54,7 @@ tests on every push.
 | `test_pharmacy_dashboard.py` | 15 | Pharmacy dashboard, stock add/update/delete, answering requests, ownership |
 | `test_discovery.py` | 14 | Medicine search and filters |
 | `test_customer_dashboard.py` | 13 | Customer dashboard, my requests, notifications |
+| `test_deployment_config.py` | 9 | Neon `DATABASE_URL` parsing with `sslmode=require` (URL wins), no Render database in `render.yaml`, `build.sh` stops on Render without `DATABASE_URL` |
 | `test_security.py` | 12 | Role access, isolation, POST-only actions, weak passwords, input limits |
 | `test_regressions_pass3.py` | 8 | Rate limiter, proxy IP, limits, pincode, ids, page 0 |
 | `test_regressions_fix_all.py` | 6 | Answered once, cancel vs answer, double approve, search order, duplicate request |

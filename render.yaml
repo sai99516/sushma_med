@@ -1,12 +1,9 @@
 # Render Blueprint for MediFind Deployment
 # See https://render.com/docs/blueprint-spec for documentation
-
-databases:
-  - name: medifind-postgres
-    databaseName: medifind
-    user: medifind_user
-    plan: free
-    region: singapore # closest Render region to India
+#
+# The database is NOT on Render (Render's free PostgreSQL expires after 30 days).
+# It is an external Neon PostgreSQL (free plan, no expiry): see docs/DEPLOYMENT.md.
+# Paste Neon's connection string into DATABASE_URL when Render asks for it.
 
 services:
   - type: web
@@ -26,10 +23,15 @@ services:
         value: "medifind.onrender.com"
       - key: CSRF_TRUSTED_ORIGINS
         value: "https://medifind.onrender.com"
+      # Neon connection string, for example
+      # postgresql://USER:PASSWORD@ep-xxx-123456.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+      # sync: false = Render asks for the value on the first Blueprint deploy; it is never stored in Git.
       - key: DATABASE_URL
-        fromDatabase:
-          name: medifind-postgres
-          property: connectionString
+        sync: false
+      # SSL for PostgreSQL. settings.py adds sslmode=require when DEBUG is False even if the
+      # URL has no ?sslmode=...; this makes it explicit.
+      - key: DATABASE_SSLMODE
+        value: "require"
       - key: SECURE_SSL_REDIRECT
         value: "True"
       - key: SECURE_HSTS_SECONDS

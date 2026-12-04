@@ -10,7 +10,10 @@ flowchart LR
             G["gunicorn"]
             DJ["Django app<br/>+ WhiteNoise static files"]
         end
-        PG[("PostgreSQL<br/>(free plan)")]
+    end
+
+    subgraph Neon["Neon.tech (AWS Singapore)"]
+        PG[("PostgreSQL<br/>(free plan, no expiry)")]
     end
 
     GH["GitHub repository"]
@@ -20,7 +23,7 @@ flowchart LR
 
     BR -- "HTTPS" --> G
     G --> DJ
-    DJ -- "SQL" --> PG
+    DJ -- "SQL over SSL<br/>(sslmode=require)" --> PG
     BR --- SW
     BR --> CDN
     BR --> OSM

@@ -215,7 +215,7 @@ Source: [architecture.mmd](diagrams/architecture.mmd) [PNG: render first].
 
 Figure 4.2a: Where each part runs. The user's browser (or the installed app with its service worker)
 talks over HTTPS to Gunicorn and Django on a Render web service in the Singapore region (closest to
-India), which uses a Render PostgreSQL database. A push to GitHub runs `build.sh` (install,
+India), which uses an external Neon PostgreSQL database (also Singapore, connected over SSL). A push to GitHub runs `build.sh` (install,
 collectstatic, migrate, and demo data when `DEMO_SEED=True`). Google Maps and WhatsApp are only links.
 
 ### 4.3 Database design

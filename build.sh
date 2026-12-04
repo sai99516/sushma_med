@@ -3,6 +3,14 @@
 # Exit immediately if a command exits with a non-zero status
 set -o errexit
 
+# On Render (which sets RENDER=true) the database is an external Neon PostgreSQL.
+# Without DATABASE_URL Django would fall back to a throwaway SQLite file, so stop here.
+if [ "${RENDER:-}" = "true" ] && [ -z "${DATABASE_URL:-}" ]; then
+  echo "ERROR: DATABASE_URL is not set. Paste your Neon connection string into the" >&2
+  echo "       DATABASE_URL environment variable of the Render service (docs/DEPLOYMENT.md)." >&2
+  exit 1
+fi
+
 echo "==> Installing Python dependencies..."
 pip install -r requirements.txt
 

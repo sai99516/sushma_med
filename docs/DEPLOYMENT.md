@@ -1,6 +1,7 @@
 # Deployment and settings
 
-How to configure MediFind with environment variables and how to put it online on Render.
+How to configure MediFind with environment variables and how to put it online for free: the web app on
+**Render** (free web service) and the database on **Neon** (free PostgreSQL, does not expire).
 For the local setup see the project [README](../README.md). Checked against the code on branch
 `feat/improvements` (2026-12-04); the app has not been deployed from this code yet.
 
@@ -19,7 +20,8 @@ variables win over `.env`. Yes/no values accept `true`, `1`, `yes` or `on`.
 | `SECRET_KEY` | none | Signs sessions and tokens. **Required when DEBUG is False**. Generate: `python -c "import secrets; print(secrets.token_urlsafe(55))"` |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,[::1]` with DEBUG, else empty | Host names the app answers to (comma-separated, no `*`) |
 | `CSRF_TRUSTED_ORIGINS` | empty | Origins with scheme, for example `https://your-app.onrender.com` |
-| `DATABASE_URL` | unset → SQLite `db.sqlite3` | PostgreSQL connection string in production |
+| `DATABASE_URL` | unset → SQLite `db.sqlite3` | PostgreSQL connection string in production (the Neon connection string, section 2) |
+| `DATABASE_SSLMODE` | `require` when DEBUG is False, else none | SSL mode for PostgreSQL. Added to the connection unless `DATABASE_URL` already has `?sslmode=...` (the URL wins). Neon needs `require` (or stricter); use `disable` only for a local PostgreSQL without SSL |
 | `SECURE_SSL_REDIRECT` | `True` | HTTP → HTTPS (only when DEBUG is False). Set `False` to test on plain `http://localhost` |
 | `SECURE_HSTS_SECONDS` | `31536000` | HSTS time (only when DEBUG is False) |
 | `USE_MANIFEST_STATIC` | True when `DATABASE_URL` is set and DEBUG is False | Hashed, compressed static files; needs `collectstatic` |
@@ -36,33 +38,74 @@ variables win over `.env`. Yes/no values accept `true`, `1`, `yes` or `on`.
 Fixed settings: `TIME_ZONE = 'Asia/Kolkata'` with `USE_TZ = True`; after login → dashboard, after
 logout → home; logs go to the console.
 
-## 2. Deploy to Render
+## 2. Deploy to Render (web app) + Neon (database)
+
+Render's free PostgreSQL database is deleted after 30 days, so MediFind does **not** use it. The
+database is an external **Neon** PostgreSQL on Neon's free plan, which does not expire. Render only
+runs the web service and connects to Neon over SSL.
 
 | File | Job |
 |---|---|
-| `render.yaml` | Render Blueprint: one free web service `medifind` (start command `gunicorn config.wsgi:application`) and one free PostgreSQL database, both in the **Singapore** region (closest to India), with the variables above |
-| `build.sh` | Runs on every deploy: `pip install -r requirements.txt`, `collectstatic`, `migrate` (23 migrations), and `seed_data` when `DEMO_SEED=True` |
+| `render.yaml` | Render Blueprint: one free web service `medifind` (start command `gunicorn config.wsgi:application`) in the **Singapore** region (closest to India), with the variables above. No database: `DATABASE_URL` has `sync: false`, so Render asks you for the Neon connection string |
+| `build.sh` | Runs on every deploy: stops with an error if `DATABASE_URL` is missing on Render, then `pip install -r requirements.txt`, `collectstatic`, `migrate` (23 migrations, creates the tables in Neon), and `seed_data` when `DEMO_SEED=True` |
+| `config/settings.py` | Reads `DATABASE_URL` and makes PostgreSQL connections use `sslmode=require` when DEBUG is False |
 | `.github/workflows/ci.yml` | GitHub Actions: lint, checks and both test suites on every push |
 
 ### Step by step (online demo with the demo data)
 
-1. **Push the code to GitHub.** Commit your work and push the branch you want online (for example
+**Part A: create the database on Neon**
+
+1. **Make a Neon account** at https://neon.tech (sign up with GitHub or Google; the **Free** plan is
+   enough, no credit card).
+2. **Create a project.** Neon asks for a project name, a PostgreSQL version and a region.
+   - Name: `medifind`
+   - PostgreSQL version: the default (newest) is fine
+   - Region: **AWS Asia Pacific (Singapore)**, the same area as the Render service, so every
+     database query is fast
+
+   Click **Create project**. Neon creates a database called `neondb` with an owner role (for example
+   `neondb_owner`).
+3. **Copy the connection string.** On the project dashboard click **Connect**. In the dialog:
+   - Branch `main`, database `neondb`, role `neondb_owner` (the defaults)
+   - Turn **Connection pooling off** (use the *direct* connection; the host name must **not**
+     contain `-pooler`). See the note below.
+   - Copy the string. It looks like this (one line):
+
+     ```
+     postgresql://neondb_owner:AbC123xyz@ep-cool-name-a1b2c3d4.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+     ```
+
+   Keep it secret: it contains the database password. Never commit it to Git. It must end with
+   `?sslmode=require` (Neon adds it, together with `&channel_binding=require`); if it does not, add
+   `?sslmode=require` yourself. MediFind also adds `sslmode=require` on its own when DEBUG is False,
+   so the connection is always encrypted.
+
+   *Why the direct connection:* the pooled host (`-pooler`) goes through PgBouncer in transaction
+   mode, which does not work with Django's persistent connections and server-side cursors without
+   extra settings. The free Render service runs one small Gunicorn process, so the direct connection
+   (up to about 100 connections on the free plan) is more than enough.
+
+**Part B: create the web service on Render**
+
+4. **Push the code to GitHub.** Commit your work and push the branch you want online (for example
    `main`) to your GitHub repository.
-2. **Make a Render account** at https://render.com (sign up with GitHub; the free plan is enough).
+5. **Make a Render account** at https://render.com (sign up with GitHub; the free plan is enough).
    Allow Render to read your repository.
-3. **Create the Blueprint.** In the Render dashboard click **New > Blueprint**, choose your repository
-   and the branch. Render reads `render.yaml` and shows one web service (`medifind`) and one database
-   (`medifind-postgres`).
-4. **Set `DEMO_ADMIN_PASSWORD`.** Render asks for it because it has `sync: false`. Type a strong
-   password with **at least 12 characters**. This is the password of the `admin` user online (not
-   `admin123`). Without it, or if it is shorter, `seed_data` stops and the deploy fails.
-5. **Email variables are optional.** Render also asks for `EMAIL_HOST`, `EMAIL_HOST_USER`,
-   `EMAIL_HOST_PASSWORD` and `DEFAULT_FROM_EMAIL`. You can leave them empty; then only the password
-   reset emails do not work.
-6. Click **Apply** (or **Create**) and **wait for the build**. It takes a few minutes. The log shows
-   `build.sh`: install, collect static files, migrate, "Adding demo data", "Build completed
-   successfully!".
-7. **Fix the address.** Open the `medifind` service and copy its real address, for example
+6. **Create the Blueprint.** In the Render dashboard click **New > Blueprint**, choose your repository
+   and the branch. Render reads `render.yaml` and shows **one web service** (`medifind`) and no
+   database.
+7. **Fill in the values Render asks for** (the variables with `sync: false`):
+   - `DATABASE_URL`: paste the **Neon connection string** from step 3, exactly as copied (no quotes,
+     no spaces).
+   - `DEMO_ADMIN_PASSWORD`: a strong password with **at least 12 characters**. This is the password
+     of the `admin` user online (not `admin123`). Without it, or if it is shorter, `seed_data` stops
+     and the deploy fails.
+   - `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`: optional. You can
+     leave them empty; then only the password reset emails do not work.
+8. Click **Apply** (or **Create**) and **wait for the build**. It takes a few minutes. The log shows
+   `build.sh`: install, collect static files, migrate ("Applying ... OK" lines: the tables are now in
+   Neon), "Adding demo data", "Build completed successfully!".
+9. **Fix the address.** Open the `medifind` service and copy its real address, for example
    `https://medifind-ab12.onrender.com`. Under **Environment** set:
    - `ALLOWED_HOSTS` = `medifind-ab12.onrender.com` (no `https://`, no `/`)
    - `CSRF_TRUSTED_ORIGINS` = `https://medifind-ab12.onrender.com`
@@ -70,19 +113,52 @@ logout → home; logs go to the console.
    Save. Render deploys again. A wrong host gives "400 Bad Request"; a wrong origin makes every form
    (login too) fail with "403 CSRF verification failed". (If your service really got the name
    `medifind.onrender.com`, the values in `render.yaml` are already right.)
-8. **Open the link** and log in: `admin` with your `DEMO_ADMIN_PASSWORD`, `clocktower_owner` or
-   `customer1` with `password123` (all demo logins: [USER_GUIDE.md](USER_GUIDE.md#7-demo-data)).
-   The login page does not list the demo logins online (DEBUG is False), so write them on your slides.
+10. **Open the link** and log in: `admin` with your `DEMO_ADMIN_PASSWORD`, `clocktower_owner` or
+    `customer1` with `password123` (all demo logins: [USER_GUIDE.md](USER_GUIDE.md#7-demo-data)).
+    The login page does not list the demo logins online (DEBUG is False), so write them on your slides.
+11. **Check the data is in Neon (optional).** In the Neon dashboard open **Tables** (or the **SQL
+    Editor** and run `SELECT count(*) FROM pharmacies_pharmacy;`). You should see the demo pharmacies.
 
-`render.yaml` already sets `DEBUG=False`, a generated `SECRET_KEY`, `DATABASE_URL`, HTTPS settings,
-`TRUSTED_PROXY_COUNT=1`, `DEMO_SEED=True` and `PYTHON_VERSION`.
+`render.yaml` already sets `DEBUG=False`, a generated `SECRET_KEY`, `DATABASE_SSLMODE=require`, HTTPS
+settings, `TRUSTED_PROXY_COUNT=1`, `DEMO_SEED=True` and `PYTHON_VERSION`.
+
+### Troubleshooting the database connection
+
+| Build log shows | Cause and fix |
+|---|---|
+| `ERROR: DATABASE_URL is not set` | The variable is empty. Service > **Environment** > set `DATABASE_URL` to the Neon string, save |
+| `password authentication failed for user ...` | The string was copied wrong or the password was reset in Neon. Copy it again from **Connect** |
+| `SSL connection is required` / `connection is insecure` | `sslmode` is missing or `disable`. The URL should end with `?sslmode=require`, and `DATABASE_SSLMODE` must not be `disable` |
+| `could not translate host name` | Spaces, quotes or a cut-off host in `DATABASE_URL`. Paste the whole string again |
+| `Unknown scheme` (dj-database-url) | The string must start with `postgresql://` or `postgres://` |
+
+### Moving an existing Render deployment to Neon
+
+If the service was first created with the old `render.yaml` (with a Render database):
+
+1. Do Part A above (create the Neon project, copy the connection string).
+2. Optional, to keep your old data: before the Render database expires, copy it to Neon from your
+   computer (needs the PostgreSQL client tools, version 16 or newer):
+   ```bash
+   pg_dump "OLD_RENDER_EXTERNAL_DATABASE_URL" -F c --no-owner --no-acl -f medifind.dump
+   pg_restore -d "NEON_CONNECTION_STRING" --no-owner --no-acl medifind.dump
+   ```
+   Without this step `build.sh` simply creates empty tables in Neon and adds the demo data again.
+3. In the `medifind` service > **Environment**, replace `DATABASE_URL` with the Neon string and add
+   `DATABASE_SSLMODE` = `require`. Save; Render deploys again.
+4. When the site works, delete the old `medifind-postgres` database in the Render dashboard (Render
+   does not delete it when it disappears from `render.yaml`).
 
 ### Things to know about the free plan and the demo data
 
 - **The free web service sleeps** after about 15 minutes with no visitors. The next visit wakes it, and
   that first page takes about a minute. **Open the link a few minutes before your demo.**
-- **The free PostgreSQL database expires after 30 days.** Deploy close to your submission date, or move
-  to a paid database plan. After it expires the data is gone and you must create a new one.
+- **The Neon free database does not expire**, but it has limits: 0.5 GB of storage (MediFind's demo
+  data needs only a few MB) and the database **sleeps after about 5 minutes** with no queries. The first
+  query after that waits a moment (well under a second) while Neon starts it again; you will not
+  notice it next to the Render wake-up time.
+- **Do not delete the Neon project.** Deleting it deletes the data. Changing the Neon password (role
+  **Reset password**) means you must paste the new connection string into Render's `DATABASE_URL`.
 - **The demo passwords are public.** Every demo customer and owner has the password `password123`, and
   it is written in this repository. Anyone with the link can log in to those accounts. This is fine for
   a demo, but **never put real data** (real people, real phone numbers, real stock) in this deployment.
@@ -114,7 +190,8 @@ gunicorn config.wsgi:application
 
 ## 4. Backups
 
-There is no backup script. Manual options:
+There is no backup script. Neon keeps a short restore window on the free plan (you can restore a branch to
+an earlier point in time in the Neon dashboard), but take your own copy before a demo. Manual options:
 
 ```bash
 pg_dump "$DATABASE_URL" -F c -f medifind_$(date +%Y%m%d).dump                     # PostgreSQL
@@ -128,8 +205,8 @@ backup).
 ## 5. Known limits
 
 - The login rate limit uses an in-memory cache, so several Gunicorn workers each count separately.
-- Free Render plan: the service sleeps after about 15 minutes idle, and the free database expires after
-  30 days (see section 2).
+- Free Render plan: the service sleeps after about 15 minutes idle. The free Neon database does not
+  expire, but has 0.5 GB of storage and sleeps after about 5 minutes idle (see section 2).
 - The service worker (offline page) works only over HTTPS or on `localhost`. Render gives HTTPS.
 - `static/admin/js/admin/RelatedObjectLookups.js` patches a Django admin file; delete it after
   upgrading to Django 6.x.

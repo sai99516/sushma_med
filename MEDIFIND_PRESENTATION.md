@@ -246,7 +246,8 @@ Tips:
     the availability and a "Prescription needed" badge, not advertising. Schedule X (strong
     narcotic/psychotropic drugs) cannot be listed at all: the catalogue refuses it, to avoid misuse.
 17. **Where is the data hosted?**
-    On Render, in the Singapore region (closest to India): one web service and one PostgreSQL database.
+    The web service runs on Render and the PostgreSQL database on Neon, both in Singapore (closest to
+    India); the app talks to the database over SSL.
     The user's location is never stored, and searches are logged without the user.
 18. **What does the user test show?**
     [TODO: fill in after the user test: how many people, how many tasks they finished alone, the main

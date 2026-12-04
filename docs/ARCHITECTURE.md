@@ -9,7 +9,7 @@ Checked against the code on branch `feat/improvements` (2026-12-04).
 
 Source: [diagrams/architecture.mmd](diagrams/architecture.mmd). Where it runs online:
 [diagrams/deployment.mmd](diagrams/deployment.mmd) (deployment diagram: phone browser, Render web
-service in the Singapore region, PostgreSQL). Data flow: [diagrams/dfd_level0.mmd](diagrams/dfd_level0.mmd)
+service in the Singapore region, Neon PostgreSQL over SSL). Data flow: [diagrams/dfd_level0.mmd](diagrams/dfd_level0.mmd)
 (context) and [diagrams/dfd_level1.mmd](diagrams/dfd_level1.mmd) (main processes and tables).
 
 **Diagram pictures.** The `.mmd` files are the source. The PNGs of the changed diagrams (architecture,

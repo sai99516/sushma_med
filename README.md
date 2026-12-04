@@ -96,7 +96,7 @@ Never run `seed_data` against a production database.
 ## Running the tests
 
 ```bash
-python manage.py test tests            # 264 unit/integration tests
+python manage.py test tests            # 273 unit/integration tests
 
 pip install -r requirements-dev.txt    # browser tests (76, Playwright + Chromium) and ruff
 python -m playwright install chromium
@@ -109,8 +109,9 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 
 ## Deploying to Render
 
-`render.yaml` is a Render Blueprint (free web service + free PostgreSQL, Singapore region) and
-`build.sh` runs on every deploy. With `DEMO_SEED=True` the build also adds the demo data.
+`render.yaml` is a Render Blueprint (free web service, Singapore region). The database is an external
+**Neon** PostgreSQL (free, does not expire; SSL required), whose connection string goes into the
+`DATABASE_URL` variable. `build.sh` runs on every deploy. With `DEMO_SEED=True` the build also adds the demo data.
 Step-by-step guide and every environment variable: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Known limitations
@@ -124,7 +125,7 @@ Step-by-step guide and every environment variable: [docs/DEPLOYMENT.md](docs/DEP
 - English only; no Telugu pages yet.
 - No native Android app, no billing-software link, no ordering, reminders or prescription upload.
 - Free Render plan: the web service sleeps after about 15 minutes without visitors (the first load
-  then takes about a minute), and the free PostgreSQL database expires after 30 days.
+  then takes about a minute). The free Neon database has 0.5 GB of storage.
 - The project has no backup script; check what your Render database plan offers.
 
 ## Documentation

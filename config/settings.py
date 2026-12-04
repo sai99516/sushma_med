@@ -99,18 +99,27 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
+def database_from_url(url, sslmode=''):
+    """Database settings from a DATABASE_URL (e.g. Neon PostgreSQL).
+
+    For PostgreSQL, `sslmode` is added to the connection options unless the URL already
+    has its own `?sslmode=...` (the URL wins). Neon only accepts encrypted connections.
+    """
+    db = dj_database_url.parse(url, conn_max_age=600, conn_health_checks=True)
+    if sslmode and 'postgresql' in db['ENGINE']:
+        db.setdefault('OPTIONS', {}).setdefault('sslmode', sslmode)
+    return db
+
+
 # Database Configuration:
-# In production, uses DATABASE_URL (e.g. PostgreSQL on Render/Railway).
+# In production, uses DATABASE_URL (an external PostgreSQL such as Neon, see docs/DEPLOYMENT.md).
+# Without DEBUG, PostgreSQL connections require SSL (DATABASE_SSLMODE, default 'require';
+# set it to 'disable' only for a local PostgreSQL without SSL).
 # In local development, falls back safely to SQLite db.sqlite3.
-DATABASE_URL = os.environ.get('DATABASE_URL')
+DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
+DATABASE_SSLMODE = os.environ.get('DATABASE_SSLMODE', '' if DEBUG else 'require').strip()
 if DATABASE_URL:
-    DATABASES = {
-        'default': dj_database_url.config(
-            default=DATABASE_URL,
-            conn_max_age=600,
-            conn_health_checks=True,
-        )
-    }
+    DATABASES = {'default': database_from_url(DATABASE_URL, DATABASE_SSLMODE)}
 else:
     DATABASES = {
         'default': {
