@@ -54,7 +54,7 @@ tests on every push.
 | `test_pharmacy_dashboard.py` | 15 | Pharmacy dashboard, stock add/update/delete, answering requests, ownership |
 | `test_discovery.py` | 14 | Medicine search and filters |
 | `test_customer_dashboard.py` | 13 | Customer dashboard, my requests, notifications |
-| `test_deployment_config.py` | 9 | Neon `DATABASE_URL` parsing with `sslmode=require` (URL wins), no Render database in `render.yaml`, `build.sh` stops on Render without `DATABASE_URL` |
+| `test_deployment_config.py` | 9 | Neon `DATABASE_URL` parsing with `sslmode=require` (URL wins), no database block in `render.yaml`, `build.sh` stops on Render without `DATABASE_URL` |
 | `test_security.py` | 12 | Role access, isolation, POST-only actions, weak passwords, input limits |
 | `test_regressions_pass3.py` | 8 | Rate limiter, proxy IP, limits, pincode, ids, page 0 |
 | `test_regressions_fix_all.py` | 6 | Answered once, cancel vs answer, double approve, search order, duplicate request |
@@ -100,9 +100,9 @@ The sample test cases T1–T11 (search, requests, security) are in the report,
 | T26 | No internet, open a page | "You are offline" page with Retry; HTML pages are never cached | `e2e/test_improvements.py::test_offline_page_and_manifest`, `tests/test_improvements_shell.py::ServiceWorkerTests::test_content` | Pass |
 | T27 | Phone screen (375px) | Tables become labelled cards, filters fold away, no sideways scrolling, buttons at least 40px high | `e2e/test_improvements.py::test_phone_layout_cards_and_folding_filters` | Pass |
 
-## 4. Latest results (branch `feat/improvements`)
+## 4. Latest results (`main`, v2.1)
 
-All 264 unit tests and all 76 browser tests passed on 2026-12-04 (branch feat/improvements); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. One browser test (`test_admin_revoke_cancels_requests_and_notifies`) failed once by timing in the first run and passed on the re-run.
+All 273 unit tests and all 76 browser tests passed on 2026-12-04 (`main`, v2.1); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. One browser test (`test_search_reset_filters_and_no_results`) failed once because the Leaflet file could not be downloaded from the CDN (`unpkg.com`, network error) and passed on the re-run.
 
 - Not covered in the browser: real email delivery, Firefox/Safari, the 10-per-hour request limit and the
   20-per-IP login limit (both covered by unit tests), installing the app on a real phone, and production

@@ -6,7 +6,10 @@ happened; do not invent results.
 
 ## 1. Before the test
 
-- Use the online link (or a laptop on the same Wi-Fi) and a fresh demo database (`python scripts/setup.py --reset`).
+- Use the online link https://medifind-tzh7.onrender.com (open it a minute early, the free service
+  sleeps), or a laptop with a fresh demo database (`python scripts/setup.py --reset`). The online demo
+  data is reset on every deploy, except approvals (see [DEPLOYMENT.md](DEPLOYMENT.md#things-to-know-about-the-free-plan-and-the-demo-data)).
+  The logins in the tasks (`customer1`, `clocktower_owner`) use `password123`, locally and online.
 - Ask each person for consent: "I will note what you do and say, without your name, for my project report."
 - Use a phone if possible (most users will use one).
 - Do not help unless the person is stuck for more than 1 minute. Write down where they got stuck.

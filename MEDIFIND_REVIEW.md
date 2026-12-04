@@ -575,3 +575,29 @@ timing). After the fixes: unit 264/264, browser 76/76.
 
 **Still open:** diagram PNGs need re-rendering with mermaid-cli (sources updated); Gantt dates and user
 test results are `[TODO]` for the student; alerts are in-app only; Render free plan limits.
+
+## Final cleanup (deployed)
+
+2026-12-04, `main`, tag v2.1. Live at https://medifind-tzh7.onrender.com (Render free web service +
+Neon free PostgreSQL over SSL). No app logic, models or migrations changed; `db.sqlite3` untouched.
+
+- **Removed:** `MediFind Test and Demo Guide.pdf` (old cities and logins) and its `:Zone.Identifier`;
+  `implementation.txt` (moved to `docs/IMPROVEMENTS.md`: 31 built, 1 partly, 5 future work); old
+  failure screenshots and `server.log` in `e2e/screenshots/` (ignored test output).
+- **Regenerated:** screenshots (14 of 18 changed; 01, 04, 11 and 13 came out identical) and the backup
+  video with the current demo data (22 shops; the old ones showed 7 shops).
+- **Docs:** live link in README, DEPLOYMENT, presentation, report, user guide, architecture, user test
+  and docs index; login tables split into local and online (admin password private, all other demo
+  logins `password123` online, checked on the live site); the Render-database migration notes, the
+  "PNG pending / render first" notes (all 9 PNGs are current) and the "Render shell" step (free plan has
+  none) are gone; the presentation explains that an online approval is not reset by a redeploy (use
+  Maya Bazar as the fallback pending shop).
+- **Config:** `render.yaml` `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` set to the real host, so a
+  Blueprint sync cannot reset them to the placeholder.
+- **Numbers (checked):** 273 unit tests (21 files), 76 browser tests (8 files), 23 migrations, 9 models,
+  52 app URLs, 22 shops (20 approved, 2 pending) in 10 towns, 81 medicines, 613 stock rows, 10 requests,
+  30 example searches, 26 demo users.
+- **Results:** ruff, `check`, `makemigrations --check`, doc links clean; unit 273/273; browser 76/76
+  (one CDN download failure on the first run, passed on re-run).
+- **Left as is:** unit/e2e test fixtures still use made-up Hyderabad/Bengaluru addresses (test data
+  only, not demo data); `db.sqlite3.bak` (local, git-ignored backup) kept.

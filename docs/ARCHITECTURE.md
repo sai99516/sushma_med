@@ -1,26 +1,26 @@
 # Architecture
 
 How MediFind is built: the parts, the database, who may open what, and the security controls.
-Checked against the code on branch `feat/improvements` (2026-12-04).
+Checked against the code on `main` (v2.1, 2026-12-04). Running online at https://medifind-tzh7.onrender.com.
 
 ## 1. The big picture
 
 ![Architecture diagram](diagrams/architecture.png)
 
 Source: [diagrams/architecture.mmd](diagrams/architecture.mmd). Where it runs online:
-[diagrams/deployment.mmd](diagrams/deployment.mmd) (deployment diagram: phone browser, Render web
-service in the Singapore region, Neon PostgreSQL over SSL). Data flow: [diagrams/dfd_level0.mmd](diagrams/dfd_level0.mmd)
+[diagrams/deployment.png](diagrams/deployment.png) (source [deployment.mmd](diagrams/deployment.mmd):
+phone browser, Render web service in the Singapore region, Neon PostgreSQL over SSL). Data flow: [diagrams/dfd_level0.mmd](diagrams/dfd_level0.mmd)
 (context) and [diagrams/dfd_level1.mmd](diagrams/dfd_level1.mmd) (main processes and tables).
 
-**Diagram pictures.** The `.mmd` files are the source. The PNGs of the changed diagrams (architecture,
-use case, ER) and the new ones (DFD, deployment, Gantt) still have to be rendered. One command per
-diagram, for example:
+**Diagram pictures.** The `.mmd` files are the source; every diagram also has an up-to-date `.png`.
+After changing a `.mmd`, render its PNG again, for example:
 `npx -y @mermaid-js/mermaid-cli@11.4.2 -i docs/diagrams/er_diagram.mmd -o docs/diagrams/er_diagram.png -b white -s 2`.
 
 MediFind is one Django project (one program, one database) that renders HTML on the server.
 
 - **Back end:** Python 3.11, Django 5.2.19 (exact versions in `requirements.txt`).
-- **Database:** SQLite file `db.sqlite3` locally; PostgreSQL in production when `DATABASE_URL` is set.
+- **Database:** SQLite file `db.sqlite3` locally; PostgreSQL in production when `DATABASE_URL` is set
+  (online: Neon, with `sslmode=require`).
 - **Front end:** Django templates with Bootstrap 5.3.3, Bootstrap Icons, Leaflet 1.9.4 maps with
   OpenStreetMap tiles, and Chart.js 4.4.1, loaded from CDNs with SRI hashes (a checksum the browser
   verifies). Chart.js is loaded only on the dashboards. No React: every filter reloads the page. The
@@ -112,8 +112,7 @@ with `Count(..., filter=Q(...))`.
 
 ![ER diagram](diagrams/er_diagram.png)
 
-Source: [diagrams/er_diagram.mmd](diagrams/er_diagram.mmd) (the PNG above is the older picture until it
-is rendered again, see section 1). Nine models, 23 migrations, 15 named indexes. Django's ORM writes the SQL; there is no raw SQL. Times are stored in UTC and shown in
+Source: [diagrams/er_diagram.mmd](diagrams/er_diagram.mmd). Nine models, 23 migrations, 15 named indexes. Django's ORM writes the SQL; there is no raw SQL. Times are stored in UTC and shown in
 Asia/Kolkata time.
 
 | Model | Key fields and rules |

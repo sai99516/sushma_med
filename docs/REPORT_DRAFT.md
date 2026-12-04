@@ -8,6 +8,7 @@ and reference style.
 - Guide: [TODO guide name, designation]
 - Department / College / University: [TODO]
 - Academic year: [TODO]
+- Live application: https://medifind-tzh7.onrender.com
 
 ---
 
@@ -27,7 +28,8 @@ an in-app alert when a medicine is back in stock, and can be installed on a phon
 The system is built with Python and the Django web framework, uses SQLite locally and PostgreSQL in
 production, and shows pharmacies on OpenStreetMap maps with Leaflet. Distance is calculated with the
 Haversine formula inside the database. The application has three user roles, 9 database tables and 52
-pages, and is tested by 264 automated unit tests and 76 browser tests. [TODO: one sentence on what you
+pages, and is tested by 273 automated unit tests and 76 browser tests. It runs online on Render's free
+plan with a Neon PostgreSQL database. [TODO: one sentence on what you
 learned or the main result.]
 
 **Keywords:** medicine availability, pharmacy, Django, geolocation, Haversine, web application.
@@ -156,7 +158,7 @@ correct references. Do not add sources you have not read.]
 | Performance | Search, distance, sorting and pagination run in the database; dashboard counts use one query |
 | Reliability | Answers and cancellations cannot overwrite each other (conditional updates in transactions) |
 | Maintainability | Code split into six Django apps with a service layer; automatic tests and lint |
-| Portability | Runs locally with SQLite; production with PostgreSQL on a cloud host |
+| Portability | Runs locally with SQLite; production with PostgreSQL on a cloud host (online: Render + Neon) |
 
 ### 3.4 Hardware and software requirements
 - Development: any PC (Windows, Linux or Mac) with Python 3.11, a web browser and internet (for maps
@@ -169,23 +171,24 @@ correct references. Do not add sources you have not read.]
 
 ## Chapter 4. System design
 
-**Note on the diagram pictures.** Each diagram has a Mermaid source file (`.mmd`) in
-[docs/diagrams/](diagrams/). The use case, architecture and ER diagrams were changed, and the DFD,
-deployment and Gantt diagrams are new; their PNG files must be rendered before the report is printed,
-for example:
+**Note on the diagram pictures.** Each diagram has a Mermaid source file (`.mmd`) and an up-to-date
+picture (`.png`) in [docs/diagrams/](diagrams/). If you change a `.mmd` (for example the Gantt dates),
+render its PNG again:
 `npx -y @mermaid-js/mermaid-cli@11.4.2 -i docs/diagrams/X.mmd -o docs/diagrams/X.png -b white -s 2`
-(replace `X` with the diagram name). Until then, the pictures below may show the older version.
+(replace `X` with the diagram name).
 
 ### 4.1 Use case diagram
 ![Use case diagram](diagrams/use_case.png)
 
-Figure 4.1: Use cases of the four kinds of user. Source: [use_case.mmd](diagrams/use_case.mmd)
-[PNG: render first].
+Figure 4.1: Use cases of the four kinds of user. Source: [use_case.mmd](diagrams/use_case.mmd).
 
 ### 4.1a Data flow diagrams (DFD)
-- Level 0 (context diagram): [dfd_level0.mmd](diagrams/dfd_level0.mmd) [PNG: render first]. MediFind
+![DFD level 0](diagrams/dfd_level0.png)
+![DFD level 1](diagrams/dfd_level1.png)
+
+- Level 0 (context diagram, source [dfd_level0.mmd](diagrams/dfd_level0.mmd)): MediFind
   is one process; customers, pharmacy owners and the admin send data in and get data out.
-- Level 1: [dfd_level1.mmd](diagrams/dfd_level1.mmd) [PNG: render first]. Six processes (register and
+- Level 1 (source [dfd_level1.mmd](diagrams/dfd_level1.mmd)): six processes (register and
   log in, approve pharmacy, update stock, search medicine, handle requests, reports and statistics)
   and the tables they read and write.
 
@@ -208,21 +211,22 @@ loaded by the browser from CDNs and OpenStreetMap.
 | requests_app | Availability requests and notifications |
 | dashboard | Home page, the three dashboards, admin statistics and CSV exports |
 
-Source: [architecture.mmd](diagrams/architecture.mmd) [PNG: render first].
+Source: [architecture.mmd](diagrams/architecture.mmd).
 
 ### 4.2a Deployment diagram
-[deployment.mmd](diagrams/deployment.mmd) [PNG: render first]
+![Deployment diagram](diagrams/deployment.png)
 
 Figure 4.2a: Where each part runs. The user's browser (or the installed app with its service worker)
 talks over HTTPS to Gunicorn and Django on a Render web service in the Singapore region (closest to
 India), which uses an external Neon PostgreSQL database (also Singapore, connected over SSL). A push to GitHub runs `build.sh` (install,
 collectstatic, migrate, and demo data when `DEMO_SEED=True`). Google Maps and WhatsApp are only links.
+The live application is at https://medifind-tzh7.onrender.com. Source:
+[deployment.mmd](diagrams/deployment.mmd).
 
 ### 4.3 Database design
 ![ER diagram](diagrams/er_diagram.png)
 
-Figure 4.3: Entity-relationship diagram (9 tables). Source: [er_diagram.mmd](diagrams/er_diagram.mmd)
-[PNG: render first].
+Figure 4.3: Entity-relationship diagram (9 tables). Source: [er_diagram.mmd](diagrams/er_diagram.mmd).
 
 | Table | Purpose |
 |---|---|
@@ -253,10 +257,10 @@ Figure 4.5: Approval states of a pharmacy. Only approved pharmacies are public. 
 admin ticks three checks: licence, address and phone.
 
 ### 4.6 Project plan (Gantt chart)
-[gantt.mmd](diagrams/gantt.mmd) [PNG: render first]
+![Gantt chart](diagrams/gantt.png)
 
-Figure 4.6: Project plan from analysis to delivery. [TODO: replace the dates in `gantt.mmd` with your
-real schedule before rendering.]
+Figure 4.6: Project plan from analysis to delivery. Source: [gantt.mmd](diagrams/gantt.mmd). [TODO: the
+dates are examples; replace them in `gantt.mmd` with your real schedule and render the PNG again.]
 
 ---
 
@@ -267,13 +271,13 @@ real schedule before rendering.]
 |---|---|---|
 | Language | Python 3.11 | Readable, large ecosystem |
 | Web framework | Django 5.2 | Built-in login, admin, ORM, forms and security features |
-| Database | SQLite (local), PostgreSQL (production) | No setup locally; robust in production |
+| Database | SQLite (local), PostgreSQL on Neon (production, SSL) | No setup locally; robust in production; Neon's free plan does not expire |
 | Front end | Django templates, Bootstrap 5, Bootstrap Icons | Server-rendered pages that work on phones |
 | Installable app | Web app manifest and a service worker (PWA) | One code base for browser and phone app; offline page |
 | Maps | Leaflet with OpenStreetMap tiles | Free and open map data |
 | Charts | Chart.js (loaded only on the dashboards) | Simple charts on the dashboards |
 | Testing | Django test framework, Playwright with pytest | Unit tests and real browser tests |
-| Deployment | Gunicorn, WhiteNoise, Render (`render.yaml`, Singapore region) | Simple cloud deployment close to India |
+| Deployment | Gunicorn, WhiteNoise, Render free web service (`render.yaml`, Singapore region) | Simple free cloud deployment close to India |
 
 ### 5.2 Code structure
 Every app has `models.py` (tables), `urls.py` (addresses), `views.py` (request handling and role
@@ -371,7 +375,7 @@ in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
 ## Chapter 6. Testing
 
 ### 6.1 Approach
-- **Unit and integration tests** (264 tests in 20 files) use Django's test client to call pages and
+- **Unit and integration tests** (273 tests in 21 files) use Django's test client to call pages and
   check the responses and the database.
 - **Browser tests** (76 tests in 8 files) start the real application on a temporary database and use
   Playwright to click through it in Chromium like a user. A test fails on any browser console error or
@@ -413,9 +417,9 @@ Table 6.1: Sample test cases. The automated test behind each case T12–T27 (fil
 listed in [TESTING.md, section 3](TESTING.md#3-test-cases-for-the-new-features).
 
 ### 6.3 Results
-Test counts: 264 unit tests (20 files) and 76 browser tests (8 files).
+Test counts: 273 unit tests (21 files) and 76 browser tests (8 files).
 
-All 264 unit tests and all 76 browser tests passed on 2026-12-04 (branch feat/improvements); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. One browser test (`test_admin_revoke_cancels_requests_and_notifies`) failed once by timing in the first run and passed on the re-run.
+All 273 unit tests and all 76 browser tests passed on 2026-12-04 (`main`, v2.1); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. One browser test (`test_search_reset_filters_and_no_results`) failed once because the Leaflet file could not be downloaded from the CDN (`unpkg.com`, network error) and passed on the re-run.
 
 Earlier, manual testing found seven more issues (for example the map tiles were refused by
 OpenStreetMap and cancelled requests showed the wrong reason); all were fixed and covered by new tests.
@@ -478,7 +482,8 @@ sentences explaining what it shows.]
 
 ### 8.2 Future work
 Already done in this version (and so no longer future work): installable app, directions, and
-in-app back-in-stock alerts. Still to do:
+in-app back-in-stock alerts (the full list of 37 ideas with their status is in
+[IMPROVEMENTS.md](IMPROVEMENTS.md)). Still to do:
 - Telugu language for the main pages (most local users speak Telugu).
 - A native Android app (a second code base; the PWA covers most needs now).
 - SMS alerts to owners for new requests and to customers for answers and restocks.
@@ -510,5 +515,6 @@ a phone-friendly installable app, role-based security, and a large automated tes
   `runserver`; details in the project [README](../README.md).
 - B. User guide: [USER_GUIDE.md](USER_GUIDE.md).
 - C. Full test list: [TESTING.md](TESTING.md).
+- C2. Online deployment (Render + Neon) and the online logins: [DEPLOYMENT.md](DEPLOYMENT.md).
 - D. User test plan and results: [USER_TEST.md](USER_TEST.md).
 - E. Technical details (database, roles, security): [ARCHITECTURE.md](ARCHITECTURE.md).

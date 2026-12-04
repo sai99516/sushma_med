@@ -1,5 +1,9 @@
 # MediFind
 
+**Live demo: https://medifind-tzh7.onrender.com** (Render free web service + Neon free PostgreSQL;
+the first page can take about a minute while the free service wakes up). Demo logins: see
+[Demo logins](#demo-logins) below.
+
 MediFind is a Django web app that helps people find medicines at nearby pharmacies.
 
 - **Customers** search medicines by name, city, pincode or distance, see the
@@ -14,9 +18,10 @@ MediFind is a Django web app that helps people find medicines at nearby pharmaci
   optional reason), manage (and archive) the medicine catalogue, monitor requests, see simple
   statistics and download CSV lists.
 
-The demo data is local: 22 made-up "[DEMO]" pharmacies and 81 medicines across Bapatla district
-(Bapatla, Chirala, Vetapalem, Karlapalem, Ponnur, Repalle, Nizampatnam, Suryalanka, Pittalavanipalem,
-Parchur; Andhra Pradesh). It works well on a phone and can be installed as an app.
+The demo data is local to Bapatla district, Andhra Pradesh: 22 made-up "[DEMO]" pharmacies (20
+approved, 2 pending) in 10 towns (Bapatla, Chirala, Vetapalem, Karlapalem, Ponnur, Repalle,
+Nizampatnam, Suryalanka, Pittalavanipalem, Parchur), 81 medicines and 613 stock rows. The live demo
+has the same data. It works well on a phone and can be installed as an app.
 
 MediFind does not sell medicines. Stock shown is reported by pharmacies. It is not a reservation
 and not medical advice.
@@ -24,7 +29,7 @@ and not medical advice.
 ## Requirements
 
 - Python **3.11**
-- No database server needed locally (SQLite). Production uses PostgreSQL.
+- No database server needed locally (SQLite). Production uses PostgreSQL (Neon).
 
 ## Quick start
 
@@ -73,22 +78,22 @@ python manage.py runserver
 `DEBUG` defaults to **False**. Without `DEBUG=True` in `.env` the app requires a
 real `SECRET_KEY` and `ALLOWED_HOSTS` and will not start.
 
-### Demo logins (only after `seed_data`, only shown when DEBUG=True)
+### Demo logins
 
-| Role | Username | Password |
-|---|---|---|
-| Admin | `admin` | `admin123` |
-| Pharmacy owner (big shop, Bapatla) | `clocktower_owner` | `password123` |
-| Pharmacy owner (big shop, Repalle) | `repalletown_owner` | `password123` |
-| Pharmacy owner (village shop, Nizampatnam) | `harbourroad_owner` | `password123` |
-| Pending pharmacy owners (for the approval demo) | `patelnagar_owner`, `mayabazar_owner` | `password123` |
-| Customers | `customer1`, `customer2`, `customer3` | `password123` |
+`seed_data` creates 26 demo users: 1 admin, 3 customers and 22 pharmacy owners (one per shop).
+
+| Role | Username | Local (`seed_data`, DEBUG=True) | Online demo |
+|---|---|---|---|
+| Admin | `admin` | `admin123` | **private**: the `DEMO_ADMIN_PASSWORD` set in the Render dashboard; it is not in this repository |
+| Customers | `customer1`, `customer2`, `customer3` | `password123` | `password123` |
+| Pharmacy owner (big shop, Bapatla) | `clocktower_owner` | `password123` | `password123` |
+| Pharmacy owner (big shop, Repalle) | `repalletown_owner` | `password123` | `password123` |
+| Pharmacy owner (village shop, Nizampatnam) | `harbourroad_owner` | `password123` | `password123` |
+| Pending pharmacy owners (for the approval demo) | `patelnagar_owner`, `mayabazar_owner` | `password123` | `password123` |
 
 All 22 demo pharmacies have an owner login named after the shop (for example `kothapeta_owner`), all
-with `password123`.
-
-The online demo on Render uses the same logins, except the admin password, which is set by
-`DEMO_ADMIN_PASSWORD` (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+with `password123`, locally and online. Only the admin password differs. The login page lists the demo
+logins only when DEBUG=True, so the online login page does not show them.
 
 All demo logins are listed in [docs/USER_GUIDE.md](docs/USER_GUIDE.md#7-demo-data).
 Never run `seed_data` against a production database.
@@ -96,9 +101,9 @@ Never run `seed_data` against a production database.
 ## Running the tests
 
 ```bash
-python manage.py test tests            # 273 unit/integration tests
+python manage.py test tests            # 273 unit/integration tests (21 files)
 
-pip install -r requirements-dev.txt    # browser tests (76, Playwright + Chromium) and ruff
+pip install -r requirements-dev.txt    # browser tests (76 in 8 files, Playwright + Chromium) and ruff
 python -m playwright install chromium
 python -m pytest e2e                   # builds its own temporary database
 python -m ruff check .                 # lint
@@ -107,11 +112,12 @@ python -m ruff check .                 # lint
 GitHub Actions (`.github/workflows/ci.yml`) runs all of this on every push.
 Details: [docs/TESTING.md](docs/TESTING.md).
 
-## Deploying to Render
+## Deploying (Render + Neon)
 
-`render.yaml` is a Render Blueprint (free web service, Singapore region). The database is an external
-**Neon** PostgreSQL (free, does not expire; SSL required), whose connection string goes into the
-`DATABASE_URL` variable. `build.sh` runs on every deploy. With `DEMO_SEED=True` the build also adds the demo data.
+Live at https://medifind-tzh7.onrender.com. `render.yaml` is a Render Blueprint (free web service,
+Singapore region). The database is an external **Neon** PostgreSQL (free, does not expire; SSL
+required), whose connection string goes into the `DATABASE_URL` variable. `build.sh` runs on every
+deploy. With `DEMO_SEED=True` the build also adds the demo data.
 Step-by-step guide and every environment variable: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Known limitations
@@ -126,11 +132,12 @@ Step-by-step guide and every environment variable: [docs/DEPLOYMENT.md](docs/DEP
 - No native Android app, no billing-software link, no ordering, reminders or prescription upload.
 - Free Render plan: the web service sleeps after about 15 minutes without visitors (the first load
   then takes about a minute). The free Neon database has 0.5 GB of storage.
-- The project has no backup script; check what your Render database plan offers.
+- The project has no backup script; see the manual `pg_dump` commands in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#4-backups).
 
 ## Documentation
 
-Start at [docs/README.md](docs/README.md): user guide, architecture, testing, deployment, the report
-draft, the user-test plan, diagrams, screenshots and a backup demo video. Demo script and likely questions:
+Start at [docs/README.md](docs/README.md): user guide, architecture, testing, deployment, the
+improvements list (built and future work), the report draft, the user-test plan, diagrams, screenshots
+and a backup demo video. Demo script and likely questions:
 [MEDIFIND_PRESENTATION.md](MEDIFIND_PRESENTATION.md). History of every review finding and fix:
 [MEDIFIND_REVIEW.md](MEDIFIND_REVIEW.md).

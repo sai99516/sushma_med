@@ -1,8 +1,8 @@
 # How MediFind works (user guide and rules)
 
 What each kind of user can do in MediFind, and the rules the code enforces.
-Checked against the code on branch `feat/improvements` (2026-12-04). Screenshots are in
-[screenshots/](screenshots/).
+Checked against the code on `main` (v2.1, 2026-12-04). Screenshots are in [screenshots/](screenshots/).
+Try it online: https://medifind-tzh7.onrender.com (logins in [section 7](#7-demo-data)).
 
 MediFind helps people find out which nearby pharmacy **reports** having a medicine.
 Stock is typed in by the pharmacy itself ("pharmacy-reported"). The app does not check it,
@@ -259,7 +259,7 @@ password reset.
 
 `python manage.py seed_data` creates the demo data. It runs only when `DEBUG=True` (local), or on the
 online demo when `DEMO_SEED=True` and `DEMO_ADMIN_PASSWORD` (12+ characters) are set
-([DEPLOYMENT.md](DEPLOYMENT.md#2-deploy-to-render)). It creates:
+([DEPLOYMENT.md](DEPLOYMENT.md#2-deploy-to-render-web-app--neon-database)). It creates:
 
 - **22 made-up pharmacies** marked "[DEMO]" on real streets (OpenStreetMap) across Bapatla district,
   Andhra Pradesh, with real PIN codes (Suryalanka uses Bapatla's 522101, because OpenStreetMap has none
@@ -311,14 +311,18 @@ online demo when `DEMO_SEED=True` and `DEMO_ADMIN_PASSWORD` (12+ characters) are
   something to show. The searches are added only once.
 - These logins:
 
-| Role | Username | Password |
-|---|---|---|
-| Admin (superuser) | `admin` | `admin123` locally; online: the `DEMO_ADMIN_PASSWORD` value |
-| Customers (Ravi Teja, Lakshmi Prasanna, Srinivasa Rao) | `customer1`, `customer2`, `customer3` | `password123` |
-| Approved owners (20) | `clocktower_owner`, `srilakshmi_owner`, `busstand_owner`, `srinivasanagar_owner`, `collegeroad_owner`, `venkateswara_owner`, `churchroad_owner`, `kothapeta_owner`, `vetapalemmarket_owner`, `sairam_owner`, `karlapalem_owner`, `ponnurhealth_owner`, `itikampadu_owner`, `repalletown_owner`, `azadstreet_owner`, `harbourroad_owner`, `beachroad_owner`, `pittalavanipalem_owner`, `parchurmain_owner`, `annapurna_owner` | `password123` |
-| Pending owners | `patelnagar_owner`, `mayabazar_owner` | `password123` |
+26 users in all (1 admin, 3 customers, 22 owners):
 
-The login page, home page and footer show these logins only when `DEBUG=True`.
+| Role | Username | Local password | Online (https://medifind-tzh7.onrender.com) |
+|---|---|---|---|
+| Admin (superuser) | `admin` | `admin123` | private: the `DEMO_ADMIN_PASSWORD` set in the Render dashboard (not in the repository) |
+| Customers (Ravi Teja, Lakshmi Prasanna, Srinivasa Rao) | `customer1`, `customer2`, `customer3` | `password123` | `password123` |
+| Approved owners (20) | `clocktower_owner`, `srilakshmi_owner`, `busstand_owner`, `srinivasanagar_owner`, `collegeroad_owner`, `venkateswara_owner`, `churchroad_owner`, `kothapeta_owner`, `vetapalemmarket_owner`, `sairam_owner`, `karlapalem_owner`, `ponnurhealth_owner`, `itikampadu_owner`, `repalletown_owner`, `azadstreet_owner`, `harbourroad_owner`, `beachroad_owner`, `pittalavanipalem_owner`, `parchurmain_owner`, `annapurna_owner` | `password123` | `password123` |
+| Pending owners (2) | `patelnagar_owner`, `mayabazar_owner` | `password123` | `password123` |
+
+The login page, home page and footer show these logins only when `DEBUG=True`, so the online site does
+not list them. Everyone who has the link can use the `password123` logins online: never enter real data
+there.
 
 Running `seed_data` again does not make duplicates. It resets the demo passwords and sets the seeded
 stock rows back to their demo quantities.

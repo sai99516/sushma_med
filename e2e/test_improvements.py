@@ -1,4 +1,4 @@
-"""8. Improvements (implementation.txt): quick stock buttons, back-in-stock alert, CSV upload,
+"""8. Improvements (docs/IMPROVEMENTS.md): quick stock buttons, back-in-stock alert, CSV upload,
 phone layout, text size, offline page, install manifest, delete account."""
 import re
 

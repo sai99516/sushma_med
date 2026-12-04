@@ -1,8 +1,8 @@
 # Render Blueprint for MediFind Deployment
 # See https://render.com/docs/blueprint-spec for documentation
 #
-# The database is NOT on Render (Render's free PostgreSQL expires after 30 days).
-# It is an external Neon PostgreSQL (free plan, no expiry): see docs/DEPLOYMENT.md.
+# Live at https://medifind-tzh7.onrender.com.
+# The database is an external Neon PostgreSQL (free plan, no expiry): see docs/DEPLOYMENT.md.
 # Paste Neon's connection string into DATABASE_URL when Render asks for it.
 
 services:
@@ -18,11 +18,11 @@ services:
         value: "False"
       - key: SECRET_KEY
         generateValue: true
-      # Replace "medifind.onrender.com" with your real Render URL (no wildcards).
+      # The real Render address of this service (no wildcards). Change both for another service name.
       - key: ALLOWED_HOSTS
-        value: "medifind.onrender.com"
+        value: "medifind-tzh7.onrender.com"
       - key: CSRF_TRUSTED_ORIGINS
-        value: "https://medifind.onrender.com"
+        value: "https://medifind-tzh7.onrender.com"
       # Neon connection string, for example
       # postgresql://USER:PASSWORD@ep-xxx-123456.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
       # sync: false = Render asks for the value on the first Blueprint deploy; it is never stored in Git.

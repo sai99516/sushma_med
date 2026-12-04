@@ -2,8 +2,11 @@
 
 How to configure MediFind with environment variables and how to put it online for free: the web app on
 **Render** (free web service) and the database on **Neon** (free PostgreSQL, does not expire).
-For the local setup see the project [README](../README.md). Checked against the code on branch
-`feat/improvements` (2026-12-04); the app has not been deployed from this code yet.
+For the local setup see the project [README](../README.md).
+
+**Live demo: https://medifind-tzh7.onrender.com**, deployed from `main` (v2.1, 2026-12-04) with the
+steps in section 2: Render free web service `medifind` (Singapore) and a Neon free PostgreSQL project
+(AWS Singapore), connected over SSL.
 
 ## 1. Environment variables
 
@@ -40,8 +43,7 @@ logout → home; logs go to the console.
 
 ## 2. Deploy to Render (web app) + Neon (database)
 
-Render's free PostgreSQL database is deleted after 30 days, so MediFind does **not** use it. The
-database is an external **Neon** PostgreSQL on Neon's free plan, which does not expire. Render only
+The database is an external **Neon** PostgreSQL on Neon's free plan, which does not expire. Render only
 runs the web service and connects to Neon over SSL.
 
 | File | Job |
@@ -105,17 +107,21 @@ runs the web service and connects to Neon over SSL.
 8. Click **Apply** (or **Create**) and **wait for the build**. It takes a few minutes. The log shows
    `build.sh`: install, collect static files, migrate ("Applying ... OK" lines: the tables are now in
    Neon), "Adding demo data", "Build completed successfully!".
-9. **Fix the address.** Open the `medifind` service and copy its real address, for example
-   `https://medifind-ab12.onrender.com`. Under **Environment** set:
-   - `ALLOWED_HOSTS` = `medifind-ab12.onrender.com` (no `https://`, no `/`)
-   - `CSRF_TRUSTED_ORIGINS` = `https://medifind-ab12.onrender.com`
+9. **Check the address.** Open the `medifind` service and copy its real address. The live demo got
+   `https://medifind-tzh7.onrender.com`, and `render.yaml` already has these values:
+   - `ALLOWED_HOSTS` = `medifind-tzh7.onrender.com` (no `https://`, no `/`)
+   - `CSRF_TRUSTED_ORIGINS` = `https://medifind-tzh7.onrender.com`
 
-   Save. Render deploys again. A wrong host gives "400 Bad Request"; a wrong origin makes every form
-   (login too) fail with "403 CSRF verification failed". (If your service really got the name
-   `medifind.onrender.com`, the values in `render.yaml` are already right.)
-10. **Open the link** and log in: `admin` with your `DEMO_ADMIN_PASSWORD`, `clocktower_owner` or
-    `customer1` with `password123` (all demo logins: [USER_GUIDE.md](USER_GUIDE.md#7-demo-data)).
-    The login page does not list the demo logins online (DEBUG is False), so write them on your slides.
+   If your service got another name, set both under **Environment** (and in `render.yaml`) and save;
+   Render deploys again. A wrong host gives "400 Bad Request"; a wrong origin makes every form (login
+   too) fail with "403 CSRF verification failed".
+10. **Open the link** and log in. Online, the demo passwords are:
+    - `admin`: your `DEMO_ADMIN_PASSWORD` (private; never write it in the repository or on slides);
+    - all customers (`customer1`–`customer3`) and all 22 owners (for example `clocktower_owner`,
+      `patelnagar_owner`): `password123`, the same as locally.
+
+    All demo logins: [USER_GUIDE.md](USER_GUIDE.md#7-demo-data). The login page does not list them
+    online (DEBUG is False), so write the non-admin ones on your slides.
 11. **Check the data is in Neon (optional).** In the Neon dashboard open **Tables** (or the **SQL
     Editor** and run `SELECT count(*) FROM pharmacies_pharmacy;`). You should see the demo pharmacies.
 
@@ -131,23 +137,6 @@ settings, `TRUSTED_PROXY_COUNT=1`, `DEMO_SEED=True` and `PYTHON_VERSION`.
 | `SSL connection is required` / `connection is insecure` | `sslmode` is missing or `disable`. The URL should end with `?sslmode=require`, and `DATABASE_SSLMODE` must not be `disable` |
 | `could not translate host name` | Spaces, quotes or a cut-off host in `DATABASE_URL`. Paste the whole string again |
 | `Unknown scheme` (dj-database-url) | The string must start with `postgresql://` or `postgres://` |
-
-### Moving an existing Render deployment to Neon
-
-If the service was first created with the old `render.yaml` (with a Render database):
-
-1. Do Part A above (create the Neon project, copy the connection string).
-2. Optional, to keep your old data: before the Render database expires, copy it to Neon from your
-   computer (needs the PostgreSQL client tools, version 16 or newer):
-   ```bash
-   pg_dump "OLD_RENDER_EXTERNAL_DATABASE_URL" -F c --no-owner --no-acl -f medifind.dump
-   pg_restore -d "NEON_CONNECTION_STRING" --no-owner --no-acl medifind.dump
-   ```
-   Without this step `build.sh` simply creates empty tables in Neon and adds the demo data again.
-3. In the `medifind` service > **Environment**, replace `DATABASE_URL` with the Neon string and add
-   `DATABASE_SSLMODE` = `require`. Save; Render deploys again.
-4. When the site works, delete the old `medifind-postgres` database in the Render dashboard (Render
-   does not delete it when it disappears from `render.yaml`).
 
 ### Things to know about the free plan and the demo data
 
@@ -167,11 +156,22 @@ If the service was first created with the old `render.yaml` (with a Render datab
   `DEMO_ADMIN_PASSWORD`) and puts the stock quantities of the seeded rows back to the demo numbers.
   Your own new pharmacies, medicines and requests stay. If you do not want this, set `DEMO_SEED` to
   `False` in the dashboard after the first deploy.
+- **A redeploy does not undo the approval demo.** Once you approve "[DEMO] Patel Nagar Pharmacy" online,
+  it stays approved (and its new stock and requests stay), because `seed_data` does not change
+  existing pharmacies. Rehearse the approval step locally; online, use the second pending shop
+  ("[DEMO] Maya Bazar Pharmacy", `mayabazar_owner`) if Patel Nagar is already approved.
 
 ### Without demo data (a real deployment)
 
-Set `DEMO_SEED=False` (or delete it) before the first deploy. Then create the first admin with
-`python manage.py createsuperuser` in a Render shell and add pharmacies and medicines through the app.
+Set `DEMO_SEED=False` (or delete it) before the first deploy. Then create the first admin and add
+pharmacies and medicines through the app. The free Render plan has no shell, so run `createsuperuser`
+on your own computer against the Neon database (the project venv, the Neon string in quotes):
+
+```bash
+DEBUG=False SECRET_KEY=any-local-value ALLOWED_HOSTS=localhost \
+  DATABASE_URL="NEON_CONNECTION_STRING" python manage.py createsuperuser
+```
+
 `seed_data` refuses to run when DEBUG is False unless `DEMO_SEED=True` and a strong
 `DEMO_ADMIN_PASSWORD` are set.
 

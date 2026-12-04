@@ -1,9 +1,10 @@
 # MediFind – Presentation Pack
 
-Matches the code on branch `feat/improvements` (2026-12-04). The demo script below is also an automated
-browser test (`e2e/test_00_demo_script.py`). Test counts: 264 unit tests and 76 browser tests.
-Latest results: 264 unit tests and 76 browser tests passed on 2026-12-04. Run the tests yourself before quoting
-numbers (see section 6, Q11).
+Matches the code on `main` (v2.1, 2026-12-04). **Live demo: https://medifind-tzh7.onrender.com**
+(Render free web service + Neon free PostgreSQL). The demo script below is also an automated browser
+test (`e2e/test_00_demo_script.py`), and its pages and logins were checked on the live site.
+Test counts: 273 unit tests (21 files) and 76 browser tests (8 files).
+Latest results: all 273 unit tests and all 76 browser tests passed on 2026-12-04. Run the tests yourself before quoting numbers (see section 6, Q11).
 Diagrams for the slides: [docs/diagrams/](docs/diagrams/); screenshots: [docs/screenshots/](docs/screenshots/);
 backup video: [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm).
 
@@ -17,24 +18,25 @@ python scripts/setup.py                  # Windows: py scripts\setup.py
 ```
 
 Then open http://127.0.0.1:8000. Manual steps (Linux/Mac and Windows) are in the [README](README.md).
-The online demo runs on Render (Singapore region); how to set it up is in
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+The online demo runs at https://medifind-tzh7.onrender.com (Render web service and Neon database,
+both in Singapore) with the same demo data; how it was set up is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 For a clean demo, start from a fresh database with `python scripts/setup.py --reset` (it keeps a backup
 of the old one); otherwise "[DEMO] Patel Nagar Pharmacy" may already be approved from an earlier run.
 
-**Demo logins** (from `medicines/management/commands/seed_data.py`; shown on the page only when DEBUG=True):
+**Demo logins** (from `medicines/management/commands/seed_data.py`; listed on the login page only when
+DEBUG=True, so not on the live site). 26 users: 1 admin, 3 customers, 22 owners.
 
-| Role | Username | Password |
-|---|---|---|
-| Admin (superuser) | `admin` | `admin123` (online demo: the `DEMO_ADMIN_PASSWORD` set on Render) |
-| Customers | `customer1`, `customer2`, `customer3` | `password123` |
-| Pharmacy owners (approved, 20) | one per shop, named after it: e.g. `clocktower_owner` (big, Bapatla), `repalletown_owner` (big, Repalle), `harbourroad_owner` (village, Nizampatnam); full list in [docs/USER_GUIDE.md](docs/USER_GUIDE.md#7-demo-data) | `password123` |
-| Pharmacy owners (**pending**) | `patelnagar_owner` ("[DEMO] Patel Nagar Pharmacy", Bapatla), `mayabazar_owner` ("[DEMO] Maya Bazar Pharmacy", Repalle) | `password123` |
+| Role | Username | Local | Online |
+|---|---|---|---|
+| Admin (superuser) | `admin` | `admin123` | private `DEMO_ADMIN_PASSWORD` (set in the Render dashboard; not in the repository, not on slides) |
+| Customers | `customer1`, `customer2`, `customer3` | `password123` | `password123` |
+| Pharmacy owners (approved, 20) | one per shop, named after it: e.g. `clocktower_owner` (big, Bapatla), `repalletown_owner` (big, Repalle), `harbourroad_owner` (village, Nizampatnam); full list in [docs/USER_GUIDE.md](docs/USER_GUIDE.md#7-demo-data) | `password123` | `password123` |
+| Pharmacy owners (**pending**) | `patelnagar_owner` ("[DEMO] Patel Nagar Pharmacy", Bapatla), `mayabazar_owner` ("[DEMO] Maya Bazar Pharmacy", Repalle) | `password123` | `password123` |
 
-Seed data: 22 made-up pharmacies marked [DEMO] across Bapatla district (Bapatla, Chirala, Vetapalem,
-Karlapalem, Ponnur, Repalle, Nizampatnam, Suryalanka, Pittalavanipalem, Parchur; 20 approved, 2
-pending), 81 medicines, 613 stock rows with prices (some backdated to show the freshness badges), 10
+Seed data: 22 made-up pharmacies marked [DEMO] in 10 towns of Bapatla district (Bapatla, Chirala,
+Vetapalem, Karlapalem, Ponnur, Repalle, Nizampatnam, Suryalanka, Pittalavanipalem, Parchur; 20
+approved, 2 pending), 81 medicines, 613 stock rows with prices (some backdated to show the freshness badges), 10
 requests in every state and 30 example searches. Story data: Lantus Solostar is out of stock everywhere
 (for the back-in-stock alert); Dolo 650 is out at some shops while Calpol 650 and Pacimol 650, the same
 medicine, are in stock (for "other brands"); Levoflox 500 is only in Repalle and Vertin 16 only in
@@ -97,6 +99,12 @@ Ponnur (distance matters).
 
 ## 3. Demo script (about 5 minutes)
 
+Works the same locally (`http://127.0.0.1:8000`) and on the live site
+(`https://medifind-tzh7.onrender.com`); the URLs below are paths on either. Online, log in as `admin`
+with the private `DEMO_ADMIN_PASSWORD`. **Online, approving Patel Nagar is permanent** (a redeploy does
+not set it back to Pending): rehearse locally, or, if Patel Nagar is already approved online, do the
+same steps with `mayabazar_owner` ("[DEMO] Maya Bazar Pharmacy", Repalle).
+
 | Time | Who | Do this | URL |
 |---|---|---|---|
 | 0:00 | Visitor | Show the home page and the disclaimer banner at the top ("does not sell medicines", pharmacy-reported stock) | `/` |
@@ -142,17 +150,17 @@ Tips:
      last reported.
    - Customers ask the pharmacy to confirm before they travel, or get an alert when it is back in stock.
 3. **Tech stack**
-   - Python 3.11, Django 5.2, SQLite (local) / PostgreSQL (production).
+   - Python 3.11, Django 5.2, SQLite (local) / PostgreSQL on Neon (production, SSL).
    - Bootstrap 5, Leaflet maps (OpenStreetMap), Chart.js; server-rendered Django templates; installable
      web app (manifest + service worker).
-   - Gunicorn + WhiteNoise, deployed with a Render Blueprint (`render.yaml`, `build.sh`), Singapore region.
+   - Gunicorn + WhiteNoise, deployed with a Render Blueprint (`render.yaml`, `build.sh`), Singapore
+     region, free plan: https://medifind-tzh7.onrender.com.
 4. **Architecture**
    - Six Django apps: accounts, pharmacies, medicines, inventory, requests_app, dashboard.
    - URL → view (role check) → `services.py` (business rules) → template.
    - 9 models: User (role), Pharmacy, PharmacyApprovalLog, Medicine, SearchLog, Inventory,
      AvailabilityRequest, Notification, StockAlert (23 migrations). Show `docs/diagrams/architecture.png`,
-     `er_diagram.png` and the DFD and deployment diagrams (render the PNGs first, see
-     [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+     `er_diagram.png`, `dfd_level0.png`, `dfd_level1.png` and `deployment.png`.
 5. **Main features**
    - Search with filters, suggestions and distance (Haversine, computed in the database), with a map.
    - Pharmacy approval with a licence checklist and three states; only approved pharmacies are public.
@@ -161,7 +169,7 @@ Tips:
    - Phone layout, install as an app, offline page, larger text; prescription badge, Schedule X refused.
 6. **Demo** (section 3).
 7. **Testing and security**
-   - 264 unit/integration tests and 76 browser tests (Playwright); lint and CI on every push.
+   - 273 unit/integration tests and 76 browser tests (Playwright); lint and CI on every push.
      A test-case table is in the report (section 6.2).
    - Role checks plus owner-scoped queries (404 for other users' data), POST-only actions, CSRF,
      login rate limit, safe map popups, safe CSV upload and export, safe production defaults.
@@ -228,10 +236,11 @@ Tips:
     (`login_view`, `accounts/views.py:122`). Behind Render's proxy the real client IP is taken from
     `X-Forwarded-For` (`TRUSTED_PROXY_COUNT=1`).
 11. **How did you test it?**
-    264 Django tests (`python manage.py test tests`) and 76 Playwright browser tests (`python -m pytest e2e`)
+    273 Django tests (`python manage.py test tests`) and 76 Playwright browser tests (`python -m pytest e2e`)
     that fail on any console error. Details and the test-case table in `docs/TESTING.md`.
 12. **What database do you use?**
-    SQLite locally, PostgreSQL in production; `DATABASE_URL` decides.
+    SQLite locally, PostgreSQL in production (a free Neon database, connected with `sslmode=require`);
+    `DATABASE_URL` decides. Neon was chosen because its free plan does not expire.
 13. **What would you improve first?**
     Telugu pages, SMS alerts, and automatic stock sync with pharmacy billing software.
 14. **Why is there no Telugu version yet?**
@@ -260,8 +269,11 @@ Tips:
    pending again and Lantus is out of stock everywhere.
 3. Make sure `.env` has `DEBUG=True` (the demo logins and `seed_data` need it).
 4. Open two browsers (one normal, one private) before starting.
-5. If you use the online demo, open the Render link a minute early: the free plan sleeps and the first
-   page can take about a minute to load.
+5. If you use the online demo (https://medifind-tzh7.onrender.com), open it a minute early: the free
+   plan sleeps and the first page can take about a minute to load. Check that "[DEMO] Patel Nagar
+   Pharmacy" is still pending (it is not in the Nearby Pharmacies list); if not, use Maya Bazar (see
+   section 3). After an online rehearsal, a **Manual Deploy** in Render resets the demo passwords and
+   the seeded stock (Lantus out of stock again), but not approvals.
 6. Keep the backup video [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm)
    (silent, made with `python scripts/take_screenshots.py --video`) and the phone screenshots ready in
    case the internet fails.
