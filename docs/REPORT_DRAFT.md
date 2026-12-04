@@ -78,6 +78,27 @@ gives limitations, future work and the conclusion.
 **Gap:** there is no simple, local, free way to see which nearby, verified pharmacy reports having a
 specific medicine, together with how fresh that information is. MediFind addresses this gap.
 
+### 2.1 Comparison with well-known services
+
+[TODO: check every cell against the current apps before submitting; services change often. "–" means
+the service does not offer this as far as we know.]
+
+| Feature | MediFind | Jan Aushadhi Sugam app | Tata 1mg | Google Maps |
+|---|---|---|---|---|
+| Main purpose | Find which nearby shop reports a medicine | Find Jan Aushadhi Kendras and generic medicine prices | Order medicines online for delivery | Find places, directions |
+| Stock of a specific local shop | Yes (pharmacy-reported, with "updated X ago") | – | – (own delivery stock) | – |
+| Small-town shops can join for free | Yes, after admin approval | Only Jan Aushadhi Kendras | Partner shops only | Any business listing |
+| Distance from the user, map | Yes | Yes (Kendra locator) | – | Yes |
+| Directions and opening hours | Yes (opens Google Maps; "Open now") | Directions | – | Yes |
+| Ask the shop before going | Yes (availability request, answered once) | – | – | Phone/chat only |
+| Other brands of the same medicine | Yes | Generic alternatives | Yes (substitutes) | – |
+| Back-in-stock alert | Yes (in-app) | – | Yes (notify me) | – |
+| Sells medicines | **No** (finder only) | – (shows Kendras) | Yes | – |
+| Works on weak internet / installable | Yes (PWA, offline page) | Android app | Android app | Android app |
+
+**What is new in MediFind:** it combines the local view of a map service with the stock view of an
+online pharmacy, for the small shops in the user's own town, without selling anything.
+
 [TODO: if your university requires a literature survey, add real papers or articles you have read, with
 correct references. Do not add sources you have not read.]
 

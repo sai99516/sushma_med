@@ -8,7 +8,7 @@ from datetime import time, timedelta
 from django.db import transaction
 from django.utils import timezone
 from inventory.models import Inventory
-from medicines.models import Medicine
+from medicines.models import Medicine, SearchLog
 from pharmacies.models import Pharmacy
 from requests_app.models import AvailabilityRequest, Notification
 
@@ -428,5 +428,18 @@ class Command(BaseCommand):
                 user=approved_pharmacies[0].owner,
                 message="New urgent availability request received for Asthalin Inhaler from customer3."
             )
+
+            # 8. Example searches (items 21/25), so the "searched but not found" card and the
+            # admin statistics have something to show. Only added once.
+            if not SearchLog.objects.exists():
+                example_searches = [
+                    ('lantus', 'Bapatla', 0), ('lantus', '', 0), ('lantus', 'Chirala', 0),
+                    ('insulin', 'Bapatla', 0), ('ors', 'Karlapalem', 2), ('dolo', 'Bapatla', 3),
+                    ('dolo', '', 5), ('thyronorm', 'Bapatla', 0), ('thyronorm', 'Ponnur', 0),
+                    ('asthalin', 'Chirala', 0), ('paracetamol', 'Chirala', 4), ('cetzine', '', 2),
+                ]
+                for query, city, found in example_searches:
+                    SearchLog.objects.create(query=query, city=city, in_stock_results=found)
+                self.stdout.write(self.style.SUCCESS(f"[OK] {len(example_searches)} example searches logged."))
 
             self.stdout.write(self.style.SUCCESS("[OK] Demonstration dataset populated successfully!"))

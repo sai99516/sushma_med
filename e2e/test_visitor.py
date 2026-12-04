@@ -37,14 +37,14 @@ def test_home_counts_banner_and_search_box(page):
 def test_home_search_with_pincode(page):
     page.goto("/")
     page.get_by_placeholder(re.compile("Search medicine")).fill("Dolo")
-    page.get_by_placeholder("City or Pincode...").fill("500034")
+    page.get_by_placeholder("City or Pincode...").fill("522124")
     page.locator("button.btn-search-main").click()
     page.wait_for_url(re.compile(r"/medicines/search/"))
     addrs = page.locator("#resultsList p.small.text-muted.mb-1:has(.bi-geo-alt)").all_inner_texts()
     assert addrs, "pincode search returned nothing"
-    assert all("500034" in a for a in addrs)
+    assert all("522124" in a for a in addrs)
     # the pincode ended up in the pincode filter, not the city filter
-    expect(page.locator("input[name=pincode]")).to_have_value("500034")
+    expect(page.locator("input[name=pincode]")).to_have_value("522124")
 
 
 # ------------------------------------------------------------------ search page
@@ -93,13 +93,13 @@ def test_search_each_filter(page):
 
     # pincode
     page.locator("select[name=city]").select_option("")
-    page.get_by_placeholder("e.g. 500034").fill("110001")
+    page.get_by_placeholder("e.g. 522101").fill("523155")
     _apply(page)
     addrs = page.locator("#resultsList p:has(.bi-geo-alt)").all_inner_texts()
-    assert addrs and all("110001" in a for a in addrs)
+    assert addrs and all("523155" in a for a in addrs)
 
     # stock status
-    page.get_by_placeholder("e.g. 500034").fill("")
+    page.get_by_placeholder("e.g. 522101").fill("")
     for value, cls in (("IN_STOCK", "badge-in-stock"), ("LOW_STOCK", "badge-low-stock"),
                        ("OUT_OF_STOCK", "badge-out-stock")):
         page.locator("select[name=status]").select_option(value)

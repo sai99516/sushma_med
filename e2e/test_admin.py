@@ -3,7 +3,7 @@ import re
 
 from playwright.sync_api import expect
 
-from helpers import (login, make_customer, make_pharmacy, make_request, make_stock, uid,
+from helpers import (approve_row, login, make_customer, make_pharmacy, make_request, make_stock, uid,
                      url_path)
 
 ADMIN = ("admin", "admin123")
@@ -40,15 +40,17 @@ def test_admin_pending_queue_and_approve_double_click(page, new_context):
     page2.goto(f"/pharmacies/manage/list/?status=pending&q={p.registration_number}")
     expect(page2.locator("tr", has_text=p.pharmacy_name).get_by_role("button", name="Approve")).to_be_visible()
 
-    # Real double click on the dashboard Approve button
-    row.get_by_role("button", name="Approve").dblclick()
+    # The dashboard queue links to the admin list (item 26 checklist); real double click on Approve there
+    row.get_by_role("link", name="Review & approve").click()
+    page.wait_for_url(re.compile(r"/pharmacies/manage/list/"))
+    approve_row(page.locator("tr", has_text=p.pharmacy_name), dblclick=True)
     page.wait_for_load_state()
     expect(page.locator(".alert").first).to_contain_text(p.pharmacy_name)
     p.refresh_from_db()
     assert p.approval_status == "APPROVED" and p.is_approved
 
     # Click Approve again on the stale tab: still approved, no second change
-    page2.locator("tr", has_text=p.pharmacy_name).get_by_role("button", name="Approve").click()
+    approve_row(page2.locator("tr", has_text=p.pharmacy_name))
     page2.wait_for_load_state()
     expect(page2.locator(".alert-info.alert-dismissible")).to_contain_text("already approved")
     p.refresh_from_db()

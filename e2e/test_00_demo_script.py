@@ -6,7 +6,7 @@ import re
 
 from playwright.sync_api import expect
 
-from helpers import login, logout, url_path
+from helpers import approve_row, login, logout, url_path
 
 METRO = "[DEMO] Patel Nagar Pharmacy"
 
@@ -37,9 +37,9 @@ def test_demo_script(page):
     expect(page.locator("tr", has_text=METRO)).to_be_visible()
 
     # 1:30 Admin: approve Patel Nagar from /pharmacies/manage/list/?status=pending
-    page.get_by_role("link", name=re.compile("Manage All")).click()
+    page.locator("tr", has_text=METRO).get_by_role("link", name="Review & approve").click()
     page.wait_for_url(re.compile(r"/pharmacies/manage/list/\?status=pending"))
-    page.locator("tr", has_text=METRO).get_by_role("button", name="Approve").click()
+    approve_row(page.locator("tr", has_text=METRO))
     page.wait_for_load_state()
     expect(page.locator(".alert-success.alert-dismissible")).to_contain_text("has been approved")
 

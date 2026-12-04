@@ -110,3 +110,11 @@ def ranks(classes):
 
 def url_path(page):
     return re.sub(r"^https?://[^/]+", "", page.url)
+
+
+def approve_row(row, dblclick=False):
+    """Item 26: tick the three licence checks in an admin list row, then click Approve."""
+    for name in ("check_licence", "check_address", "check_phone"):
+        row.locator(f"input[name={name}]").check()
+    button = row.get_by_role("button", name="Approve")
+    button.dblclick() if dblclick else button.click()

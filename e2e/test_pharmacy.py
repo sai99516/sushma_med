@@ -3,7 +3,7 @@ import re
 
 from playwright.sync_api import expect
 
-from helpers import login, make_customer, make_pharmacy, make_request, make_stock, url_path
+from helpers import approve_row, login, make_customer, make_pharmacy, make_request, make_stock, url_path
 
 
 def owner_login(page, pharmacy):
@@ -42,7 +42,7 @@ def test_approval_notification(page, new_context):
     admin = new_context().new_page()
     login(admin, "admin", "admin123")
     admin.goto(f"/pharmacies/manage/list/?status=pending&q={p.registration_number}")
-    admin.locator("tr", has_text=p.pharmacy_name).get_by_role("button", name="Approve").click()
+    approve_row(admin.locator("tr", has_text=p.pharmacy_name))
     admin.wait_for_load_state()
     expect(admin.locator(".alert-success.alert-dismissible")).to_contain_text("has been approved")
 

@@ -19,6 +19,11 @@
         data-bs-target="#filters" aria-expanded="false" aria-controls="filters">
         <i class="bi bi-sliders me-1"></i> Search &amp; filters
       </button>
+      <!-- Item 6: on phones "Use my location" stays visible; it also opens the filters to show progress -->
+      <button type="button" class="btn btn-outline-info w-100 d-lg-none mb-2 fw-semibold" id="btnGeoLocationPhone"
+        data-bs-toggle="collapse" data-bs-target="#filters" onclick="detectUserLocation()">
+        <i class="bi bi-crosshair me-1"></i> Use my location
+      </button>
       <div class="collapse d-lg-block" id="filters">
       <form method="GET" action="{% url 'search_medicines' %}" id="searchFilterForm">
         <!-- Keyword -->
@@ -74,7 +79,7 @@
         <!-- Pincode Filter -->
         <div class="mb-3">
           <label class="form-label small fw-bold text-muted">Pincode</label>
-          <input type="text" name="pincode" value="{{ pincode }}" class="form-control" placeholder="e.g. 500034">
+          <input type="text" name="pincode" value="{{ pincode }}" class="form-control" placeholder="e.g. 522101">
         </div>
 
         <!-- Stock Status Filter -->

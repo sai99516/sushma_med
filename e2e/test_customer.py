@@ -46,7 +46,7 @@ def test_request_availability_valid_duplicate_and_bad_quantities(page):
     # search from the nav, then request
     page.locator("#navbarMain").get_by_role("link", name=re.compile("Find Medicine")).click()
     page.get_by_placeholder("Search by name...").fill("Dolo")
-    page.get_by_placeholder("e.g. 500034").fill(p.pincode)
+    page.get_by_placeholder("e.g. 522101").fill(p.pincode)
     page.get_by_role("button", name="Apply Filters").click()
     page.wait_for_load_state()
     page.locator("#resultsList .med-card", has_text=p.pharmacy_name).get_by_role(
