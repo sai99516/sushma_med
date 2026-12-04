@@ -10,13 +10,10 @@
   <div class="col-lg-4">
     <div class="med-card p-4">
       <div class="d-flex align-items-center justify-content-between mb-3">
-        {% if can_see_licence %}
+        <!-- Item 30: licence number shown to everyone on the shop page -->
         <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">
-          Reg: {{ pharmacy.registration_number }}
+          Licence no.: {{ pharmacy.registration_number }}
         </span>
-        {% else %}
-        <span></span>
-        {% endif %}
         {% if pharmacy.is_approved %}
           <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
             <i class="bi bi-patch-check-fill me-1"></i> Verified Partner
@@ -36,14 +33,42 @@
         {{ pharmacy.city }}, {{ pharmacy.state }} - {{ pharmacy.pincode }}
       </p>
 
+      {% if pharmacy.opens_at is not None and pharmacy.closes_at is not None %}
+        <!-- Item 15: opening hours and open now / closed now -->
+        <div class="border-top pt-3 mb-3" id="openingHours">
+          <label class="small text-muted fw-bold">Opening hours</label>
+          <p class="mb-1">
+            <i class="bi bi-clock me-1"></i>
+            {% if pharmacy.is_24_hours %}Open 24 hours{% else %}{{ pharmacy.opens_at|time:"g:i A" }} &ndash; {{ pharmacy.closes_at|time:"g:i A" }}{% endif %}
+          </p>
+          {% if pharmacy.is_open_now %}
+            <span class="badge bg-success">Open now</span>
+          {% else %}
+            <span class="badge bg-secondary">Closed now</span>
+          {% endif %}
+        </div>
+      {% endif %}
+
       <div class="border-top pt-3 mb-3">
         <label class="small text-muted fw-bold">Primary Contact</label>
         <p class="fs-5 fw-bold text-success mb-1">
           <i class="bi bi-telephone me-1"></i> {{ pharmacy.phone_number }}
         </p>
-        <a href="tel:{{ pharmacy.phone_number }}" class="btn btn-outline-success btn-sm w-100 mt-1">
+        <a href="tel:{{ pharmacy.phone_number }}" class="btn btn-outline-success w-100 mt-1">
           Call Pharmacy Now
         </a>
+        {% if pharmacy.whatsapp_number %}
+          <!-- Item 13 -->
+          <a href="https://wa.me/{{ pharmacy.whatsapp_number }}" target="_blank" rel="noopener" class="btn btn-outline-success w-100 mt-2">
+            <i class="bi bi-whatsapp me-1"></i> WhatsApp
+          </a>
+        {% endif %}
+        {% if map_pin %}
+          <!-- Item 12 -->
+          <a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ map_pin.lat }},{{ map_pin.lng }}" target="_blank" rel="noopener" class="btn btn-outline-primary w-100 mt-2">
+            <i class="bi bi-sign-turn-right me-1"></i> Directions
+          </a>
+        {% endif %}
       </div>
 
       {% if pharmacy.latitude and pharmacy.longitude %}
@@ -84,15 +109,18 @@
         <span><i class="bi bi-boxes text-primary me-2"></i>Reported Medicine Inventory</span>
         <span class="badge bg-light text-dark fs-6">{{ inventory_items.paginator.count }} Item{{ inventory_items.paginator.count|pluralize }}</span>
       </h4>
+      <!-- Item 32 -->
+      <p class="small text-muted mb-3">MediFind does not sell medicines. It shows pharmacy-reported stock; buy at the pharmacy.</p>
 
       {% if inventory_items %}
         <div class="table-responsive">
-          <table class="table table-hover align-middle">
+          <table class="table table-hover align-middle table-cards">
             <thead class="table-light">
               <tr>
                 <th>Medicine Formulation</th>
                 <th>Category</th>
                 <th>Reported Stock</th>
+                <th>MRP</th>
                 <th>Status</th>
                 <th class="text-end">Inquiry</th>
               </tr>
@@ -100,22 +128,27 @@
             <tbody>
               {% for item in inventory_items %}
                 <tr>
-                  <td>
+                  <td data-label="Medicine Formulation">
                     <strong>
                       <a href="{% url 'medicine_detail' item.medicine.id %}" class="text-dark text-decoration-none">
                         {{ item.medicine.medicine_name }}
                       </a>
                     </strong><br>
                     <span class="small text-muted">{{ item.medicine.generic_name }} ({{ item.medicine.strength }})</span>
+                    {% if item.medicine.needs_prescription %}
+                      <!-- Item 28 -->
+                      <br><span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-file-medical me-1"></i>Prescription needed</span>
+                    {% endif %}
                   </td>
-                  <td><span class="badge bg-secondary-subtle text-secondary small">{{ item.medicine.category }}</span></td>
-                  <td>
+                  <td data-label="Category"><span class="badge bg-secondary-subtle text-secondary small">{{ item.medicine.category }}</span></td>
+                  <td data-label="Reported Stock">
                     <strong>{{ item.quantity }}</strong> units
                     <div class="small text-muted" style="font-size: 0.75rem;">
                       {{ item.updated_at|timesince }} ago
                     </div>
                   </td>
-                  <td>
+                  <td data-label="MRP">{% if item.price is not None %}MRP &#8377;{{ item.price|floatformat:2 }}{% endif %}</td>
+                  <td data-label="Status">
                     {% if item.availability_status == 'IN_STOCK' %}
                       <span class="badge-in-stock">In Stock</span>
                     {% elif item.availability_status == 'LOW_STOCK' %}
@@ -124,7 +157,7 @@
                       <span class="badge-out-stock">Out of Stock</span>
                     {% endif %}
                   </td>
-                  <td class="text-end">
+                  <td class="text-end" data-label="Inquiry">
                     {% if user.is_authenticated and user.is_customer %}
                       <a href="{% url 'create_request' pharmacy.id item.medicine.id %}" class="btn btn-sm btn-med-primary">
                         Request
@@ -182,7 +215,8 @@
       .addTo(map)
       .bindPopup(buildPopup([
         { text: p.name, tag: 'strong', style: 'display: block;' },
-        { text: p.address }
+        { text: p.address },
+        directionsRow(p.lat, p.lng)
       ], 'min-width: 160px;'))
       .openPopup();
   });

@@ -20,8 +20,10 @@
           <label class="form-label small fw-bold text-muted">Medicine / Generic / Brand</label>
           <div class="input-group">
             <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-            <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search by name...">
+            <input type="text" name="q" value="{{ query }}" class="form-control border-start-0" placeholder="Search by name..." list="medicine-suggestions" autocomplete="off" id="searchQueryInput">
           </div>
+          <!-- Item 18: name suggestions, filled by a small fetch below -->
+          <datalist id="medicine-suggestions"></datalist>
         </div>
 
         <!-- Category Filter -->
@@ -195,6 +197,14 @@
                     <p class="small text-muted mb-2">
                       Generic: <strong>{{ item.medicine.generic_name }}</strong> ({{ item.medicine.strength }})
                     </p>
+                    {% if item.medicine.needs_prescription %}
+                      <!-- Item 28: prescription badge (Schedule H/H1) -->
+                      <p class="mb-2"><span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-file-medical me-1"></i>Prescription needed</span></p>
+                    {% endif %}
+                    {% if item.price is not None %}
+                      <!-- Item 5: pharmacy-reported MRP -->
+                      <p class="small fw-semibold text-dark mb-2">MRP &#8377;{{ item.price|floatformat:2 }}</p>
+                    {% endif %}
 
                     <!-- Stock Status Badge -->
                     <div>
@@ -261,6 +271,10 @@
                     </a>
 
                     {% if item.pharmacy.latitude is not None and item.pharmacy.longitude is not None %}
+                      <!-- Item 12: directions in Google Maps -->
+                      <a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ item.pharmacy.latitude }},{{ item.pharmacy.longitude }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm w-100 mb-2">
+                        <i class="bi bi-sign-turn-right me-1"></i> Directions
+                      </a>
                       <button type="button" class="btn btn-med-outline btn-sm w-100 js-show-on-map" data-lat="{{ item.pharmacy.latitude }}" data-lng="{{ item.pharmacy.longitude }}" data-name="{{ item.pharmacy.pharmacy_name }}" data-medicine="{{ item.medicine.medicine_name }}">
                         <i class="bi bi-pin-map me-1"></i> Pin on Map
                       </button>
@@ -328,6 +342,15 @@
           <p class="text-muted small mx-auto mb-3" style="max-width: 520px;">
             We couldn't find any participating pharmacies currently reporting stock matching your criteria.
           </p>
+          {% if suggestions %}
+            <!-- Item 18: "Did you mean ...?" -->
+            <p class="mb-3" id="didYouMean">
+              Did you mean
+              {% for name in suggestions %}
+                <a href="{% url 'search_medicines' %}?q={{ name|urlencode }}" class="fw-semibold">{{ name }}</a>{% if not forloop.last %}, {% endif %}
+              {% endfor %}?
+            </p>
+          {% endif %}
           <div class="alert alert-light border small text-start mx-auto mb-3" style="max-width: 520px;">
             <strong class="d-block mb-1 text-dark"><i class="bi bi-lightbulb text-warning me-1"></i>Search Suggestions:</strong>
             <ul class="mb-0 ps-3 text-secondary">
@@ -401,7 +424,8 @@
           { text: p.address, style: 'font-size: 0.82rem; color: #64748B; margin-top: 4px;' },
           { label: p.medicine, text: p.status, style: 'font-size: 0.82rem; color: #16A34A; margin-top: 2px;' },
           { text: p.freshness_label, style: 'font-size: 0.75rem; color: #64748B; margin-top: 2px;' },
-          { text: p.phone ? '📞 ' + p.phone : '', href: 'tel:' + (p.phone || ''), style: 'font-size: 0.82rem; color: #0EA5A4; text-decoration: none; font-weight: 600;' }
+          { text: p.phone ? '📞 ' + p.phone : '', href: 'tel:' + (p.phone || ''), style: 'font-size: 0.82rem; color: #0EA5A4; text-decoration: none; font-weight: 600;' },
+          directionsRow(p.lat, p.lng)
         ]);
         marker.bindPopup(popupContent);
         bounds.push([p.lat, p.lng]);
@@ -484,7 +508,8 @@
         .setLatLng([data.lat, data.lng])
         .setContent(buildPopup([
           { text: data.name, tag: 'strong', style: 'display: block;' },
-          { text: data.medicine, tag: 'span' }
+          { text: data.medicine, tag: 'span', style: 'display: block;' },
+          directionsRow(data.lat, data.lng)
         ]))
         .openOn(mapInstance);
     }
@@ -494,5 +519,32 @@
     const btn = ev.target.closest('.js-show-on-map');
     if (btn) showOnMap(popupDataFromButton(btn));
   });
+
+  // Item 18: fill the datalist with medicine names (waits 250 ms after typing stops).
+  (function () {
+    const input = document.getElementById('searchQueryInput');
+    const list = document.getElementById('medicine-suggestions');
+    if (!input || !list || !window.fetch) return;
+    const suggestUrl = "{% url 'medicine_suggest' %}";
+    let timer = null;
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 2) { list.replaceChildren(); return; }
+      timer = setTimeout(function () {
+        fetch(suggestUrl + '?' + new URLSearchParams({ q: q }).toString())
+          .then(function (resp) { return resp.ok ? resp.json() : { suggestions: [] }; })
+          .then(function (data) {
+            list.replaceChildren();
+            (data.suggestions || []).forEach(function (name) {
+              const option = document.createElement('option');
+              option.value = name;
+              list.appendChild(option);
+            });
+          })
+          .catch(function () { /* suggestions are optional */ });
+      }, 250);
+    });
+  })();
 </script>
 {% endblock %}

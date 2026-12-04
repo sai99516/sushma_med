@@ -20,6 +20,11 @@
 
       <h3 class="fw-bold text-dark mb-1">{{ medicine.medicine_name }}</h3>
       <p class="text-muted mb-3">Strength / Concentration: <strong>{{ medicine.strength }}</strong></p>
+      {% if medicine.needs_prescription %}
+        <!-- Item 28: Schedule H/H1, availability and this badge only -->
+        <p class="mb-2"><span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-file-medical me-1"></i>Prescription needed</span></p>
+        <p class="small text-muted mb-3" id="prescriptionNote">Prescription medicine: MediFind only shows pharmacy-reported availability. Ask your doctor; the pharmacist will need your prescription.</p>
+      {% endif %}
 
       <div class="border-top pt-3 mb-3">
         <label class="small text-muted fw-bold text-uppercase">Generic Active Ingredient</label>
@@ -57,6 +62,27 @@
         </a>
       </div>
     </div>
+
+    {% if other_brands %}
+    <!-- Item 14: same generic name and strength, other brands -->
+    <div class="med-card p-4 mt-4" id="otherBrands">
+      <h5 class="fw-bold mb-3"><i class="bi bi-capsule text-primary me-2"></i>Same medicine, other brands</h5>
+      <ul class="list-unstyled mb-0">
+        {% for other in other_brands %}
+          <li class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 {% if not forloop.last %}border-bottom{% endif %}">
+            <span>
+              <a href="{% url 'medicine_detail' other.id %}" class="fw-semibold text-decoration-none">{{ other.medicine_name }}</a>
+              <span class="small text-muted">{{ other.strength }} &middot; {{ other.dosage_form }}</span>
+              {% if other.needs_prescription %}
+                <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-file-medical me-1"></i>Prescription needed</span>
+              {% endif %}
+            </span>
+            <span class="small text-muted">{{ other.pharmacy_count }} pharmac{{ other.pharmacy_count|pluralize:"y,ies" }} report it in stock</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
   </div>
 
   <!-- Right Column: Pharmacies Carrying This Medicine -->
@@ -66,6 +92,30 @@
         <span><i class="bi bi-hospital text-primary me-2"></i>Pharmacies With Reported Stock</span>
         <span class="badge bg-light text-dark fs-6">{{ stock_records|length }} Location{{ stock_records|length|pluralize }}</span>
       </h4>
+      <!-- Item 32 -->
+      <p class="small text-muted mb-3">MediFind does not sell medicines. It shows pharmacy-reported stock; buy at the pharmacy.</p>
+
+      {% if not in_stock_anywhere %}
+        <!-- Item 16: back-in-stock alert -->
+        <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3" id="stockAlertBox">
+          <span class="small"><i class="bi bi-bell me-1 text-primary"></i>No pharmacy reports this medicine in stock right now.</span>
+          {% if user.is_authenticated and user.is_customer %}
+            {% if has_stock_alert %}
+              <form method="post" action="{% url 'stock_alert_remove' medicine.id %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary">Alert is on &mdash; Cancel alert</button>
+              </form>
+            {% else %}
+              <form method="post" action="{% url 'stock_alert_add' medicine.id %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-med-primary"><i class="bi bi-bell me-1"></i>Notify me when back in stock</button>
+              </form>
+            {% endif %}
+          {% elif not user.is_authenticated %}
+            <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-med-outline">Log in to get an alert</a>
+          {% endif %}
+        </div>
+      {% endif %}
 
       {% if stock_records %}
       <!-- Distance from the user's location (F3) -->
@@ -103,6 +153,18 @@
               <p class="small text-muted mb-2">
                 <i class="bi bi-telephone me-1 text-success"></i> {{ item.pharmacy.phone_number }}
               </p>
+              {% with open_now=item.pharmacy.is_open_now %}
+                <!-- Item 15: open now / closed now (nothing when hours are not set) -->
+                {% if open_now is True %}
+                  <p class="small mb-2"><span class="badge bg-success">Open now</span></p>
+                {% elif open_now is False %}
+                  <p class="small mb-2"><span class="badge bg-secondary">Closed now</span></p>
+                {% endif %}
+              {% endwith %}
+              {% if item.price is not None %}
+                <!-- Item 5 -->
+                <p class="small fw-semibold text-dark mb-2">MRP &#8377;{{ item.price|floatformat:2 }}</p>
+              {% endif %}
               {% if item.distance_km is not None %}
               <p class="small mb-2">
                 <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">
@@ -147,6 +209,20 @@
               <a href="tel:{{ item.pharmacy.phone_number }}" class="btn btn-outline-success btn-sm">
                 <i class="bi bi-telephone me-1"></i> Call Store
               </a>
+              {% if item.pharmacy.whatsapp_number %}
+                <!-- Item 13: WhatsApp with a prefilled question -->
+                {% with wa_text="Hi, is "|add:medicine.medicine_name|add:" available?" %}
+                <a href="https://wa.me/{{ item.pharmacy.whatsapp_number }}?text={{ wa_text|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline-success btn-sm">
+                  <i class="bi bi-whatsapp me-1"></i> WhatsApp
+                </a>
+                {% endwith %}
+              {% endif %}
+              {% if item.pharmacy.latitude is not None and item.pharmacy.longitude is not None %}
+                <!-- Item 12 -->
+                <a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ item.pharmacy.latitude }},{{ item.pharmacy.longitude }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm">
+                  <i class="bi bi-sign-turn-right me-1"></i> Directions
+                </a>
+              {% endif %}
             </div>
           </div>
         </div>
@@ -227,7 +303,8 @@
         { text: p.name, tag: 'strong', style: 'display: block;' },
         { text: p.address },
         { text: p.status, tag: 'strong', style: 'display: block;' },
-        { text: p.distance_km !== null && p.distance_km !== undefined ? p.distance_km + ' km away' : '' }
+        { text: p.distance_km !== null && p.distance_km !== undefined ? p.distance_km + ' km away' : '' },
+        directionsRow(p.lat, p.lng)
       ], 'min-width: 160px;'));
       bounds.push([p.lat, p.lng]);
     });

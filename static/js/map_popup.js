@@ -35,6 +35,7 @@
    *   tag   - element name, default 'div'
    *   style - inline CSS string (static, written by us)
    *   href  - optional link target; only tel:, / and https: are allowed
+   *   target - optional '_blank' (opens a new tab with rel=noopener)
    *   label - optional bold prefix rendered before text
    * Rows with empty text are skipped.
    */
@@ -57,6 +58,10 @@
       var el = doc.createElement(row.href ? 'a' : (row.tag || 'div'));
       if (row.href) {
         el.setAttribute('href', safeHref(row.href));
+        if (row.target === '_blank') {
+          el.setAttribute('target', '_blank');
+          el.setAttribute('rel', 'noopener');
+        }
       }
       if (row.style) {
         el.setAttribute('style', row.style);
@@ -80,6 +85,31 @@
   }
 
   /*
+   * Item 12: Google Maps directions link for a pharmacy. Returns '' unless
+   * lat/lng are real numbers in range, so no other text can reach the URL.
+   */
+  function directionsUrl(lat, lng) {
+    var la = Number(lat);
+    var ln = Number(lng);
+    if (lat === null || lng === null || lat === '' || lng === '' ||
+        !isFinite(la) || !isFinite(ln) || Math.abs(la) > 90 || Math.abs(ln) > 180) {
+      return '';
+    }
+    return 'https://www.google.com/maps/dir/?api=1&destination=' + la + ',' + ln;
+  }
+
+  /* Item 12: popup row for the directions link (skipped by buildPopup when the URL is empty). */
+  function directionsRow(lat, lng) {
+    var url = directionsUrl(lat, lng);
+    return {
+      text: url ? 'Directions \u2197' : '',
+      href: url,
+      target: '_blank',
+      style: 'font-size: 0.8rem; color: #0369A1; font-weight: 600; text-decoration: none;'
+    };
+  }
+
+  /*
    * Reads data-* attributes from a "Pin on Map" button so pharmacy values
    * never pass through an inline onclick string.
    */
@@ -99,7 +129,9 @@
   root.escapeHtml = escapeHtml;
   root.buildPopup = buildPopup;
   root.popupDataFromButton = popupDataFromButton;
+  root.directionsUrl = directionsUrl;
+  root.directionsRow = directionsRow;
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { escapeHtml: escapeHtml, buildPopup: buildPopup };
+    module.exports = { escapeHtml: escapeHtml, buildPopup: buildPopup, directionsUrl: directionsUrl };
   }
 })(typeof window !== 'undefined' ? window : this);
