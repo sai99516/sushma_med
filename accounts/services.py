@@ -73,6 +73,8 @@ def register_pharmacy(cleaned_data: Dict[str, Any]) -> Pharmacy:
             phone_number=cleaned_data.get('phone_number', ''),
             latitude=cleaned_data.get('latitude'),
             longitude=cleaned_data.get('longitude'),
+            opens_at=cleaned_data.get('opens_at'),  # Item 15
+            closes_at=cleaned_data.get('closes_at'),
             approval_status=Pharmacy.STATUS_PENDING
         )
 

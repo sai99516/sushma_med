@@ -2,17 +2,26 @@ import logging
 from django.contrib import messages
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db import IntegrityError, transaction
+from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
 from accounts.decorators import pharmacy_required
+from dashboard.exports import csv_response
 from pharmacies.services import get_pharmacy_for_user
 from requests_app.services import cancel_pending_requests_for_medicine
-from .forms import InventoryAddForm, InventoryEditForm
+from .forms import InventoryAddForm, InventoryEditForm, StockUploadForm
 from .models import Inventory
 from .services import (
+    CSV_COLUMNS,
+    QUICK_ACTIONS,
     add_or_update_inventory,
     delete_inventory_item,
     get_filtered_inventory,
     get_inventory_counts,
+    import_stock_csv,
+    quick_update_stock,
+    sample_csv_rows,
 )
 
 logger = logging.getLogger('medfind')
@@ -86,9 +95,10 @@ def inventory_add_view(request):
         if form.is_valid():
             medicine = form.cleaned_data['medicine']
             quantity = form.cleaned_data['quantity']
+            price = form.cleaned_data.get('price')  # Item 5
 
             try:
-                item, created = add_or_update_inventory(pharmacy, medicine, quantity)
+                item, created = add_or_update_inventory(pharmacy, medicine, quantity, price)
                 if not created:
                     messages.info(
                         request,
@@ -174,3 +184,75 @@ def inventory_delete_view(request, pk):
         'inventory_item': inventory_item,
         'pharmacy': pharmacy,
     })
+
+
+# Item 20: only these filter/sort keys are carried back to the list (no open redirect).
+LIST_QUERY_KEYS = ('q', 'status', 'sort', 'page')
+
+
+def _inventory_list_url(next_qs):
+    """Builds reverse('inventory_list') + '?' + the allowed list filters, never another URL."""
+    given = QueryDict(next_qs or '')
+    kept = QueryDict(mutable=True)
+    for key in LIST_QUERY_KEYS:
+        if given.get(key):
+            kept[key] = given.get(key)
+    url = reverse('inventory_list')
+    return url + '?' + kept.urlencode() if kept else url
+
+
+@pharmacy_required
+@require_POST
+def inventory_quick_update_view(request, pk):
+    """Item 20: the '-1', '+1' and 'Out of stock' buttons in the inventory list."""
+    pharmacy = get_pharmacy_for_user(request.user)
+    blocked = _revoked_redirect(request, pharmacy)
+    if blocked:
+        return blocked
+    action = request.POST.get('action', '')
+    if action not in QUICK_ACTIONS:
+        messages.error(request, "Unknown stock action.")
+        return redirect('inventory_list')
+    item = quick_update_stock(pharmacy, pk, action)
+    messages.success(
+        request,
+        f"{item.medicine.medicine_name}: stock set to {item.quantity} units ({item.get_availability_status_display()})."
+    )
+    return redirect(_inventory_list_url(request.POST.get('next_qs', '')))
+
+
+@pharmacy_required
+def inventory_upload_view(request):
+    """Item 22: upload a CSV stock file. All rows are imported, or none if any row has a problem."""
+    pharmacy = get_pharmacy_for_user(request.user)
+    if not pharmacy:
+        messages.error(request, "You must have a registered pharmacy to manage inventory.")
+        return redirect('dashboard')
+    blocked = _revoked_redirect(request, pharmacy)
+    if blocked:
+        return blocked
+
+    errors = []
+    if request.method == 'POST':
+        form = StockUploadForm(request.POST, request.FILES)
+        if form.is_valid():
+            created, updated, errors = import_stock_csv(pharmacy, form.cleaned_data['csv_file'])
+            if not errors:
+                messages.success(request, f"Imported {created + updated} rows ({created} new, {updated} updated).")
+                return redirect('inventory_list')
+            messages.error(request, "Nothing was imported. Fix the rows below and upload the file again.")
+    else:
+        form = StockUploadForm()
+
+    return render(request, 'inventory/upload.html', {
+        'form': form,
+        'pharmacy': pharmacy,
+        'errors': errors,
+        'columns': ','.join(CSV_COLUMNS),
+    })
+
+
+@pharmacy_required
+def inventory_upload_template_view(request):
+    """Item 22: a sample CSV with the header and two catalogue rows."""
+    return csv_response('medifind-stock-sample.csv', CSV_COLUMNS, sample_csv_rows())

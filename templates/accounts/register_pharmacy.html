@@ -122,6 +122,20 @@
             {{ form.longitude }}
             {{ form.longitude.errors }}
           </div>
+          {# Item 15: opening hours (optional) #}
+          <div class="col-md-4">
+            <label class="form-label fw-bold small text-muted" for="{{ form.opens_at.id_for_label }}">Opens at (optional)</label>
+            {{ form.opens_at }}
+            {{ form.opens_at.errors }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-bold small text-muted" for="{{ form.closes_at.id_for_label }}">Closes at (optional)</label>
+            {{ form.closes_at }}
+            {{ form.closes_at.errors }}
+          </div>
+          <div class="col-md-4 d-flex align-items-end">
+            <div class="form-text small">{{ form.opens_at.help_text }}</div>
+          </div>
         </div>
 
         <div class="alert alert-warning small mb-4 shadow-sm">

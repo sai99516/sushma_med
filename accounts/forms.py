@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model, password_validation
 from django.core.exceptions import ValidationError
+from pharmacies.forms import HOURS_HELP, check_hours_pair, time_widget
 from pharmacies.models import Pharmacy
 from .validators import validate_phone_number
 
@@ -120,7 +121,10 @@ class PharmacyRegistrationForm(forms.ModelForm):
             'phone_number',
             'latitude',
             'longitude',
+            'opens_at',
+            'closes_at',
         ]
+        help_texts = {'opens_at': HOURS_HELP}  # Item 15
         widgets = {
             'pharmacy_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. City Life Pharmacy'}),
             'registration_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. DL-PH-2024-9988'}),
@@ -129,8 +133,11 @@ class PharmacyRegistrationForm(forms.ModelForm):
             'state': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Andhra Pradesh'}),
             'pincode': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '522101'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Pharmacy phone'}),
-            'latitude': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '17.385044', 'step': '0.000001'}),
-            'longitude': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '78.486671', 'step': '0.000001'}),
+            # Item 15: Bapatla-area example coordinates.
+            'latitude': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '15.905554', 'step': '0.000001'}),
+            'longitude': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': '80.468750', 'step': '0.000001'}),
+            'opens_at': time_widget(),
+            'closes_at': time_widget(),
         }
 
     def clean_email(self):
@@ -169,6 +176,7 @@ class PharmacyRegistrationForm(forms.ModelForm):
             except ValidationError as e:
                 self.add_error('password', e)
 
+        check_hours_pair(self, cleaned_data)  # Item 15
         return cleaned_data
 
 

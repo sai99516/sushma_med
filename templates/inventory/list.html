@@ -76,9 +76,13 @@
           </h4>
           <p class="text-muted small mb-0">Keep your reported stock quantities up to date. Customers see when each item was last updated.</p>
         </div>
-        <div>
+        <div class="d-flex flex-wrap gap-2">
           <a href="{% url 'inventory_add' %}" class="btn btn-med-primary rounded-pill px-4 shadow-sm">
             <i class="bi bi-plus-circle me-1"></i> Add Medicine Stock
+          </a>
+          {# Item 22: upload many stock rows at once from a CSV file #}
+          <a href="{% url 'inventory_upload' %}" class="btn btn-med-outline rounded-pill px-4">
+            <i class="bi bi-upload me-1"></i> Upload stock file (CSV)
           </a>
         </div>
       </div>
@@ -117,13 +121,14 @@
 
       <!-- Inventory Table -->
       <div class="table-responsive">
-        <table class="table med-table align-middle">
+        <table class="table med-table align-middle table-cards">
           <thead>
             <tr>
               <th>Medicine / Formulation</th>
               <th>Category</th>
               <th>Dosage Form</th>
               <th>Stock Quantity</th>
+              <th>MRP (₹)</th>
               <th>Availability Status</th>
               <th>Last Updated</th>
               <th class="text-end">Actions</th>
@@ -132,18 +137,42 @@
           <tbody>
             {% for item in items %}
               <tr>
-                <td>
+                <td data-label="Medicine">
                   <strong class="text-dark">{{ item.medicine.medicine_name }}</strong><br>
                   <span class="small text-muted">{{ item.medicine.generic_name }} ({{ item.medicine.strength }})</span>
                 </td>
-                <td><span class="badge bg-light text-secondary border small">{{ item.medicine.category }}</span></td>
-                <td>{{ item.medicine.dosage_form }}</td>
-                <td>
+                <td data-label="Category"><span class="badge bg-light text-secondary border small">{{ item.medicine.category }}</span></td>
+                <td data-label="Dosage Form">{{ item.medicine.dosage_form }}</td>
+                <td data-label="Stock Quantity">
                   <span class="fs-6 fw-bold {% if item.quantity == 0 %}text-danger{% elif item.quantity <= 10 %}text-warning{% else %}text-success{% endif %}">
                     {{ item.quantity }} units
                   </span>
+                  {# Item 20: quick stock buttons (each is a small POST form) #}
+                  <div class="d-flex flex-wrap gap-1 mt-2">
+                    <form method="POST" action="{% url 'inventory_quick_update' item.id %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="minus">
+                      <input type="hidden" name="next_qs" value="{{ request.GET.urlencode }}">
+                      <button type="submit" class="btn btn-outline-secondary" aria-label="Remove one unit of {{ item.medicine.medicine_name }}"{% if item.quantity == 0 %} disabled{% endif %}>&minus;1</button>
+                    </form>
+                    <form method="POST" action="{% url 'inventory_quick_update' item.id %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="plus">
+                      <input type="hidden" name="next_qs" value="{{ request.GET.urlencode }}">
+                      <button type="submit" class="btn btn-outline-secondary" aria-label="Add one unit of {{ item.medicine.medicine_name }}">+1</button>
+                    </form>
+                    <form method="POST" action="{% url 'inventory_quick_update' item.id %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="out">
+                      <input type="hidden" name="next_qs" value="{{ request.GET.urlencode }}">
+                      <button type="submit" class="btn btn-outline-danger"{% if item.quantity == 0 %} disabled{% endif %}>Out of stock</button>
+                    </form>
+                  </div>
                 </td>
-                <td>
+                <td data-label="MRP (₹)">
+                  {% if item.price is not None %}₹{{ item.price }}{% else %}<span class="text-muted small">Not given</span>{% endif %}
+                </td>
+                <td data-label="Availability Status">
                   {% if item.availability_status == 'IN_STOCK' %}
                     <span class="badge-in-stock">In Stock</span>
                   {% elif item.availability_status == 'LOW_STOCK' %}
@@ -152,7 +181,7 @@
                     <span class="badge-out-stock">Out of Stock</span>
                   {% endif %}
                 </td>
-                <td class="small">
+                <td class="small" data-label="Last Updated">
                   <div class="text-dark">{{ item.updated_at|date:"M d, Y h:i A" }}</div>
                   {% if item.freshness_tier == 'FRESH' %}
                     <span class="badge bg-success-subtle text-success border border-success-subtle mt-1" style="font-size: 0.72rem;">
@@ -168,11 +197,11 @@
                     </span>
                   {% endif %}
                 </td>
-                <td class="text-end">
-                  <a href="{% url 'inventory_edit' item.id %}" class="btn btn-sm btn-med-outline me-1" title="Update Quantity">
+                <td class="text-end" data-label="Actions">
+                  <a href="{% url 'inventory_edit' item.id %}" class="btn btn-med-outline me-1" title="Update Quantity">
                     <i class="bi bi-pencil-square"></i> Update
                   </a>
-                  <a href="{% url 'inventory_delete' item.id %}" class="btn btn-sm btn-outline-danger" title="Remove Record">
+                  <a href="{% url 'inventory_delete' item.id %}" class="btn btn-outline-danger" title="Remove Record" aria-label="Remove {{ item.medicine.medicine_name }}">
                     <i class="bi bi-trash"></i>
                   </a>
                 </td>

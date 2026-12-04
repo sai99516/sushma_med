@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Stock File - MediFind{% endblock %}
+
+{% block content %}
+{# Item 22: upload a CSV stock file. All rows are imported, or none. #}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="med-card p-4 p-md-5">
+      <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom gap-2 flex-wrap">
+        <div>
+          <h3 class="fw-bold mb-1 text-dark">Upload Stock File (CSV)</h3>
+          <p class="text-muted small mb-0">{{ pharmacy.pharmacy_name }} &ndash; set many stock quantities at once</p>
+        </div>
+        <a href="{% url 'inventory_list' %}" class="btn btn-med-outline">
+          &larr; Back to Inventory
+        </a>
+      </div>
+
+      <div class="p-3 bg-light rounded-3 mb-4 border small">
+        <p class="mb-2">The first line of the file must be the header:</p>
+        <p class="mb-2"><code>{{ columns }}</code></p>
+        <ul class="mb-2">
+          <li><strong>medicine_name</strong> and <strong>strength</strong> must match a medicine in the MediFind catalogue. New medicines can only be added by the administrator.</li>
+          <li><strong>quantity</strong> is a whole number (0 or more). It <strong>replaces</strong> the current quantity.</li>
+          <li><strong>price</strong> (MRP per unit in ₹) is optional. An empty price removes the shown price.</li>
+          <li>At most 1000 rows and 1 MB. If any row has a problem, <strong>nothing</strong> is imported.</li>
+        </ul>
+        <a href="{% url 'inventory_upload_template' %}" class="btn btn-med-outline">
+          <i class="bi bi-download me-1"></i> Download a sample CSV
+        </a>
+      </div>
+
+      {% if errors %}
+        <div class="alert alert-danger small" role="alert">
+          <strong>Nothing was imported.</strong> Problems found:
+          <ul class="mb-0 mt-2">
+            {% for error in errors|slice:":50" %}
+              <li>{{ error }}</li>
+            {% endfor %}
+          </ul>
+          {% if errors|length > 50 %}
+            <div class="mt-2">&hellip; and {{ errors|length|add:"-50" }} more.</div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="mb-4">
+          <label class="form-label fw-bold small text-muted" for="{{ form.csv_file.id_for_label }}">{{ form.csv_file.label }} <span class="text-danger">*</span></label>
+          {{ form.csv_file }}
+          {{ form.csv_file.errors }}
+        </div>
+        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+          <a href="{% url 'inventory_list' %}" class="btn btn-med-outline">Cancel</a>
+          <button type="submit" class="btn btn-med-primary px-4 shadow-sm">
+            <i class="bi bi-upload me-1"></i> Upload and import
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

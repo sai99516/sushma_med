@@ -207,6 +207,43 @@
     </div>
   {% endif %}
 
+  <!-- Item 21: searched nearby but not found -->
+  <div class="col-12">
+    <div class="med-card p-4">
+      <div class="mb-3 pb-2 border-bottom">
+        <h5 class="fw-bold mb-0 text-dark">
+          <i class="bi bi-search text-primary me-2"></i>Searched nearby but not found (last 30 days)
+        </h5>
+        <span class="text-muted small">
+          Medicine searches in {{ pharmacy.city }} (or with no town given) where no pharmacy reported it in stock.
+          Searches are anonymous: no customer names are stored.
+        </span>
+      </div>
+      {% if not_found_searches %}
+        <div class="table-responsive">
+          <table class="table med-table align-middle mb-0 table-cards">
+            <thead>
+              <tr>
+                <th>Search text</th>
+                <th>Times searched</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in not_found_searches %}
+                <tr>
+                  <td data-label="Search text"><strong>{{ row.search }}</strong></td>
+                  <td data-label="Times searched">{{ row.count }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No data yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
   <!-- Stock Distribution Chart & Incoming Inquiries -->
   <div class="col-lg-5">
     <div class="med-card p-4 h-100">

@@ -67,6 +67,23 @@
             {{ form.longitude }}
             <span class="small text-muted">e.g. 80.468750</span>
           </div>
+
+          {# Item 15: opening hours. Not a sensitive field: no new approval needed. #}
+          <div class="col-md-6">
+            <label class="form-label fw-bold" for="{{ form.opens_at.id_for_label }}">Opens at</label>
+            {{ form.opens_at }}
+            {{ form.opens_at.errors }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-bold" for="{{ form.closes_at.id_for_label }}">Closes at</label>
+            {{ form.closes_at }}
+            {{ form.closes_at.errors }}
+          </div>
+
+          <div class="col-12">
+            <span class="small text-muted">{{ form.opens_at.help_text }} Leave both empty if you do not want to show hours.</span>
+          </div>
         </div>
 
         <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
