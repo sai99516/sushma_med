@@ -46,10 +46,9 @@
           <label class="form-label small fw-bold text-muted">Proximity Radius</label>
           <select name="radius" class="form-select" id="radiusSelect">
             <option value="" {% if not radius %}selected{% endif %}>Any Distance</option>
-            <option value="5" {% if radius == '5' %}selected{% endif %}>Within 5 km</option>
-            <option value="10" {% if radius == '10' %}selected{% endif %}>Within 10 km</option>
-            <option value="25" {% if radius == '25' %}selected{% endif %}>Within 25 km</option>
-            <option value="50" {% if radius == '50' %}selected{% endif %}>Within 50 km</option>
+            {% for km in distance_choices %}
+            <option value="{{ km }}" {% if radius == km|stringformat:"d" %}selected{% endif %}>Within {{ km }} km</option>
+            {% endfor %}
           </select>
           <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Radius requires active location coordinates.</small>
         </div>
@@ -268,6 +267,7 @@
 {% block extra_js %}
 {{ map_pins|json_script:"pharmacy-pins-data" }}
 {{ user_coords|json_script:"user-coords-data" }}
+{{ map_default|json_script:"map-default-data" }}
 <script>
   let mapInstance = null;
   let markersLayer = null;
@@ -275,10 +275,11 @@
   function initLeafletMap() {
     if (mapInstance !== null) return;
 
-    // Default center on Hyderabad region or user coordinates
+    // Center on user coordinates or the default town (settings.MAP_DEFAULT_CENTER, Bapatla)
     const userCoords = JSON.parse(document.getElementById('user-coords-data').textContent || 'null');
-    const defaultCenter = userCoords ? [userCoords.lat, userCoords.lng] : [17.415582, 78.435783];
-    const defaultZoom = userCoords ? 12 : 11;
+    const mapDefault = JSON.parse(document.getElementById('map-default-data').textContent);
+    const defaultCenter = userCoords ? [userCoords.lat, userCoords.lng] : [mapDefault.lat, mapDefault.lng];
+    const defaultZoom = userCoords ? 13 : mapDefault.zoom;
 
     mapInstance = L.map('map').setView(defaultCenter, defaultZoom);
 

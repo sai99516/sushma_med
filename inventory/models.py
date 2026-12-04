@@ -31,6 +31,12 @@ class Inventory(models.Model):
         default='OUT_OF_STOCK',
         db_index=True
     )
+    # Item 5: maximum retail price per unit, as reported by the pharmacy (optional).
+    price = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(0, message="Price cannot be negative.")],
+        verbose_name="MRP (Rs.)",
+    )
     updated_at = models.DateTimeField(auto_now=True, db_index=True)
 
     class Meta:

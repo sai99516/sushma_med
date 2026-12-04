@@ -54,6 +54,24 @@ class Medicine(models.Model):
         default='Other'
     )
     description = models.TextField(blank=True, help_text="Therapeutic purpose or instructions")
+    # Item 28/29: Indian drug schedule. H and H1 need a prescription (badge only, no promotion).
+    # Schedule X (strong narcotic/psychotropic drugs) is never listed: the catalogue form refuses it.
+    SCHEDULE_OTC = 'OTC'
+    SCHEDULE_H = 'H'
+    SCHEDULE_H1 = 'H1'
+    SCHEDULE_X = 'X'
+    SCHEDULE_CHOICES = (
+        (SCHEDULE_OTC, 'No prescription needed (OTC)'),
+        (SCHEDULE_H, 'Schedule H (prescription needed)'),
+        (SCHEDULE_H1, 'Schedule H1 (prescription needed)'),
+        (SCHEDULE_X, 'Schedule X (not allowed on MediFind)'),
+    )
+    schedule = models.CharField(
+        max_length=3,
+        choices=SCHEDULE_CHOICES,
+        default=SCHEDULE_OTC,
+        verbose_name="Drug schedule",
+    )
     # Archive flag: inactive medicines are hidden from public search and the add-stock form.
     is_active = models.BooleanField(
         default=True,
@@ -80,5 +98,23 @@ class Medicine(models.Model):
             ),
         ]
 
+    @property
+    def needs_prescription(self):
+        return self.schedule in (self.SCHEDULE_H, self.SCHEDULE_H1)
+
     def __str__(self):
         return f"{self.medicine_name} ({self.strength}) - {self.dosage_form}"
+
+
+class SearchLog(models.Model):
+    """Items 21/25: one row per medicine search. No user is stored (privacy)."""
+    query = models.CharField(max_length=200, db_index=True)
+    city = models.CharField(max_length=100, blank=True)
+    in_stock_results = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.query} ({self.city or 'any town'}): {self.in_stock_results} in stock"

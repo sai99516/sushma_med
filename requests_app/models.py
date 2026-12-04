@@ -120,3 +120,21 @@ class Notification(models.Model):
     def __str__(self):
         read_badge = "Read" if self.is_read else "Unread"
         return f"[{read_badge}] For {self.user.username}: {self.message[:40]}"
+
+
+class StockAlert(models.Model):
+    """Item 16: 'tell me when this medicine is back in stock' (at any approved pharmacy).
+    Sent once as an in-app notification, then deleted."""
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='stock_alerts'
+    )
+    medicine = models.ForeignKey(Medicine, on_delete=models.CASCADE, related_name='stock_alerts')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['customer', 'medicine'], name='unique_stock_alert'),
+        ]
+
+    def __str__(self):
+        return f"Alert: {self.medicine.medicine_name} for {self.customer.username}"

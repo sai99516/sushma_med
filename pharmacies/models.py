@@ -55,6 +55,10 @@ class Pharmacy(models.Model):
         validators=[MinValueValidator(-180), MaxValueValidator(180)],
         help_text="Longitude coordinate for map display (-180 to 180)"
     )
+    # Item 15: one opening time per day. closes_at before opens_at means open overnight;
+    # both equal means open 24 hours. Empty = hours not given.
+    opens_at = models.TimeField(null=True, blank=True, verbose_name="Opens at")
+    closes_at = models.TimeField(null=True, blank=True, verbose_name="Closes at")
     is_approved = models.BooleanField(
         default=False,
         db_index=True,
@@ -118,6 +122,33 @@ class Pharmacy(models.Model):
             kwargs['update_fields'] = set(update_fields) | {'is_approved', 'approval_status'}
         super().save(*args, **kwargs)
         self._loaded_approval = (self.is_approved, self.approval_status)
+
+    def is_open_at(self, time_of_day):
+        """True/False for a given time, or None when hours are not set."""
+        if self.opens_at is None or self.closes_at is None:
+            return None
+        if self.opens_at == self.closes_at:
+            return True  # open 24 hours
+        if self.opens_at < self.closes_at:
+            return self.opens_at <= time_of_day < self.closes_at
+        return time_of_day >= self.opens_at or time_of_day < self.closes_at  # overnight
+
+    @property
+    def is_open_now(self):
+        from django.utils import timezone
+        return self.is_open_at(timezone.localtime().time())
+
+    @property
+    def is_24_hours(self):
+        return self.opens_at is not None and self.opens_at == self.closes_at
+
+    @property
+    def whatsapp_number(self):
+        """Item 13: digits for a wa.me link (adds India code 91 to a 10-digit number)."""
+        digits = ''.join(ch for ch in self.phone_number if ch.isdigit())
+        if len(digits) == 10:
+            digits = '91' + digits
+        return digits if len(digits) == 12 and digits.startswith('91') else ''
 
     @property
     def is_revoked(self):

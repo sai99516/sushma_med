@@ -91,6 +91,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'accounts.context_processors.user_notifications_count',
                 'accounts.context_processors.demo_mode',
+                'accounts.context_processors.map_settings',
             ],
         },
     },
@@ -166,6 +167,11 @@ WHITENOISE_USE_FINDERS = not USE_MANIFEST_STATIC
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Items 1/2: maps open on Bapatla (Andhra Pradesh); distance choices suit small towns.
+MAP_DEFAULT_CENTER = (15.9053, 80.4681)
+MAP_DEFAULT_ZOOM = 11
+DISTANCE_CHOICES_KM = (1, 2, 5, 10, 25)
 
 # Authentication URLs
 LOGIN_URL = 'login'

@@ -22,3 +22,13 @@ def demo_mode(request):
     """Demo logins are shown only when DEBUG is on (review finding N2)."""
     from django.conf import settings
     return {'show_demo_logins': bool(settings.DEBUG)}
+
+
+def map_settings(request):
+    """Items 1/2: one place for the default map centre and the distance choices."""
+    from django.conf import settings
+    return {
+        'map_default': {'lat': settings.MAP_DEFAULT_CENTER[0], 'lng': settings.MAP_DEFAULT_CENTER[1],
+                        'zoom': settings.MAP_DEFAULT_ZOOM},
+        'distance_choices': settings.DISTANCE_CHOICES_KM,
+    }
