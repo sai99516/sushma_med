@@ -261,41 +261,70 @@ password reset.
 online demo when `DEMO_SEED=True` and `DEMO_ADMIN_PASSWORD` (12+ characters) are set
 ([DEPLOYMENT.md](DEPLOYMENT.md#2-deploy-to-render)). It creates:
 
-- **7 made-up pharmacies** marked "[DEMO]" on real streets (OpenStreetMap) in Andhra Pradesh. 6 are
-  approved, 1 is pending for the approval demo:
+- **22 made-up pharmacies** marked "[DEMO]" on real streets (OpenStreetMap) across Bapatla district,
+  Andhra Pradesh, with real PIN codes (Suryalanka uses Bapatla's 522101, because OpenStreetMap has none
+  for it). 20 are approved, 2 are pending for the approval demo. Big shops list 50–60 medicines,
+  village shops only about 10 basics:
 
-  | Pharmacy | Town | Hours | Owner login |
-  |---|---|---|---|
-  | [DEMO] Clock Tower Medicals | Bapatla | 8:00 AM – 10:00 PM | `clocktower_owner` |
-  | [DEMO] Sri Lakshmi Medical Hall | Bapatla | Open 24 hours | `srilakshmi_owner` |
-  | [DEMO] Venkateswara Medical Stores | Chirala | 7:30 AM – 9:30 PM | `venkateswara_owner` |
-  | [DEMO] Church Road Chemists | Chirala | 9:00 AM – 9:00 PM | `churchroad_owner` |
-  | [DEMO] Karlapalem Village Medicals | Karlapalem | 8:00 AM – 8:00 PM | `karlapalem_owner` |
-  | [DEMO] Ponnur Health Pharmacy | Ponnur | 8:30 AM – 11:00 PM | `ponnurhealth_owner` |
-  | [DEMO] Patel Nagar Pharmacy (**pending**) | Bapatla | 9:00 AM – 9:00 PM | `patelnagar_owner` |
+  | Pharmacy | Town | Hours | Size | Owner login |
+  |---|---|---|---|---|
+  | [DEMO] Clock Tower Medicals | Bapatla | 8:00 AM – 10:00 PM | big | `clocktower_owner` |
+  | [DEMO] Sri Lakshmi Medical Hall | Bapatla | Open 24 hours | medium | `srilakshmi_owner` |
+  | [DEMO] Bus Stand Medicals | Bapatla | 6:00 AM – 11:00 PM | medium | `busstand_owner` |
+  | [DEMO] Srinivasa Nagar Pharmacy | Bapatla | 9:00 AM – 9:00 PM | medium | `srinivasanagar_owner` |
+  | [DEMO] College Road Medical Hall | Bapatla | 8:00 AM – 8:30 PM | medium | `collegeroad_owner` |
+  | [DEMO] Venkateswara Medical Stores | Chirala | 7:30 AM – 9:30 PM | medium | `venkateswara_owner` |
+  | [DEMO] Church Road Chemists | Chirala | 9:00 AM – 9:00 PM | medium | `churchroad_owner` |
+  | [DEMO] Kothapeta Medicals | Chirala | Open 24 hours | big | `kothapeta_owner` |
+  | [DEMO] Vetapalem Market Medicals | Vetapalem | 8:00 AM – 9:00 PM | medium | `vetapalemmarket_owner` |
+  | [DEMO] Sai Ram Medical Stores | Vetapalem | 7:00 AM – 1:00 PM (closes early) | small | `sairam_owner` |
+  | [DEMO] Karlapalem Village Medicals | Karlapalem | 8:00 AM – 8:00 PM | small | `karlapalem_owner` |
+  | [DEMO] Ponnur Health Pharmacy | Ponnur | 8:30 AM – 11:00 PM | medium | `ponnurhealth_owner` |
+  | [DEMO] Itikampadu Road Medicals | Ponnur | 11:00 AM – 10:00 PM (opens late) | medium | `itikampadu_owner` |
+  | [DEMO] Repalle Town Pharmacy | Repalle | 8:00 AM – 10:30 PM | big | `repalletown_owner` |
+  | [DEMO] Azad Street Medicals | Repalle | 9:00 AM – 7:00 PM | medium | `azadstreet_owner` |
+  | [DEMO] Harbour Road Medicals | Nizampatnam | 7:00 AM – 7:00 PM | small | `harbourroad_owner` |
+  | [DEMO] Beach Road First Aid Pharmacy | Suryalanka | 10:00 AM – 6:00 PM | small | `beachroad_owner` |
+  | [DEMO] Pittalavanipalem Medicals | Pittalavanipalem | 8:00 AM – 8:00 PM | small | `pittalavanipalem_owner` |
+  | [DEMO] Parchur Main Road Pharmacy | Parchur | 8:00 AM – 9:00 PM | medium | `parchurmain_owner` |
+  | [DEMO] Annapurna Medical Hall | Parchur | Open 24 hours | medium | `annapurna_owner` |
+  | [DEMO] Patel Nagar Pharmacy (**pending**) | Bapatla | 9:00 AM – 9:00 PM | – | `patelnagar_owner` |
+  | [DEMO] Maya Bazar Pharmacy (**pending**) | Repalle | 9:00 AM – 9:00 PM | – | `mayabazar_owner` |
 
-- **34 medicines** with a drug schedule (OTC, H or H1), including common local needs like Electral ORS
-  Powder, and second brands such as Calpol 650 (same as Dolo 650) and Pantocid 40 (same as Pan 40).
-- **87 stock rows** with an example MRP. Some rows are backdated by 30, 60 and 72 hours to show the
-  freshness badges. Demo stories: **Lantus Solostar is out of stock everywhere** (try the back-in-stock
-  alert, then add stock as an owner); Dolo 650 is out at some shops while Calpol 650 is in stock (other
-  brands); ORS is in stock in every town.
-- **4 requests**, a few notifications, and **12 example searches** (for example "lantus" and
-  "thyronorm" with nothing found), so the "Searched nearby but not found" card and the admin statistics
-  have something to show. The searches are added only once.
+- **81 medicines** with a drug schedule (OTC, H or H1; never X): fever and pain, antibiotics, diabetes,
+  BP and heart, stomach, allergy, cough and cold, vitamins, skin, ORS and first aid, women's health and
+  children's syrups and drops. Many generics have several brands (for example Dolo 650, Calpol 650 and
+  Pacimol 650; Glycomet 500 and Glyciphage 500; Candid and Clocip cream), so "other brands" has
+  something to show.
+- **613 stock rows** with an example MRP: about 72% In Stock, 18% Low Stock and 10% Out of Stock. The
+  stock of most shops is picked by a fixed random seed, so every run makes the same data. Some rows are
+  backdated (30 hours to 4 days) to show the freshness badges. Demo stories:
+  - **Lantus Solostar is out of stock everywhere** (try the back-in-stock alert, then add stock as an
+    owner);
+  - some medicines are in only one or two shops, so distance matters: Levoflox 500 (Repalle), Vertin
+    16 (Ponnur), Clopilet 75 (Chirala), Permite Cream (Chirala), Istavel 100 (Bapatla, Repalle),
+    Regestrone 5mg (Bapatla, Parchur);
+  - ORS is in stock in every town.
+- **10 requests** in every state (pending, confirmed, partially available, unavailable, cancelled), a
+  few notifications, and **30 example searches** (for example "lantus", "thyronorm" and "vertin" with
+  nothing found nearby), so the "Searched nearby but not found" card and the admin statistics have
+  something to show. The searches are added only once.
 - These logins:
 
 | Role | Username | Password |
 |---|---|---|
 | Admin (superuser) | `admin` | `admin123` locally; online: the `DEMO_ADMIN_PASSWORD` value |
 | Customers (Ravi Teja, Lakshmi Prasanna, Srinivasa Rao) | `customer1`, `customer2`, `customer3` | `password123` |
-| Approved owners | `clocktower_owner`, `srilakshmi_owner`, `venkateswara_owner`, `churchroad_owner`, `karlapalem_owner`, `ponnurhealth_owner` | `password123` |
-| Pending owner | `patelnagar_owner` | `password123` |
+| Approved owners (20) | `clocktower_owner`, `srilakshmi_owner`, `busstand_owner`, `srinivasanagar_owner`, `collegeroad_owner`, `venkateswara_owner`, `churchroad_owner`, `kothapeta_owner`, `vetapalemmarket_owner`, `sairam_owner`, `karlapalem_owner`, `ponnurhealth_owner`, `itikampadu_owner`, `repalletown_owner`, `azadstreet_owner`, `harbourroad_owner`, `beachroad_owner`, `pittalavanipalem_owner`, `parchurmain_owner`, `annapurna_owner` | `password123` |
+| Pending owners | `patelnagar_owner`, `mayabazar_owner` | `password123` |
 
 The login page, home page and footer show these logins only when `DEBUG=True`.
 
 Running `seed_data` again does not make duplicates. It resets the demo passwords and sets the seeded
 stock rows back to their demo quantities.
+
+"Open now" uses India time (`TIME_ZONE = 'Asia/Kolkata'`). Each shop has one opening time for every
+day; closed days (for example Sunday) cannot be set.
 
 ## 8. Using MediFind on a phone
 

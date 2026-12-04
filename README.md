@@ -14,8 +14,9 @@ MediFind is a Django web app that helps people find medicines at nearby pharmaci
   optional reason), manage (and archive) the medicine catalogue, monitor requests, see simple
   statistics and download CSV lists.
 
-The demo data is local: made-up "[DEMO]" pharmacies in Bapatla, Chirala, Karlapalem and Ponnur
-(Andhra Pradesh). It works well on a phone and can be installed as an app.
+The demo data is local: 22 made-up "[DEMO]" pharmacies and 81 medicines across Bapatla district
+(Bapatla, Chirala, Vetapalem, Karlapalem, Ponnur, Repalle, Nizampatnam, Suryalanka, Pittalavanipalem,
+Parchur; Andhra Pradesh). It works well on a phone and can be installed as an app.
 
 MediFind does not sell medicines. Stock shown is reported by pharmacies. It is not a reservation
 and not medical advice.
@@ -77,9 +78,14 @@ real `SECRET_KEY` and `ALLOWED_HOSTS` and will not start.
 | Role | Username | Password |
 |---|---|---|
 | Admin | `admin` | `admin123` |
-| Pharmacy owner | `clocktower_owner` | `password123` |
-| Pending pharmacy owner (for the approval demo) | `patelnagar_owner` | `password123` |
-| Customer | `customer1` | `password123` |
+| Pharmacy owner (big shop, Bapatla) | `clocktower_owner` | `password123` |
+| Pharmacy owner (big shop, Repalle) | `repalletown_owner` | `password123` |
+| Pharmacy owner (village shop, Nizampatnam) | `harbourroad_owner` | `password123` |
+| Pending pharmacy owners (for the approval demo) | `patelnagar_owner`, `mayabazar_owner` | `password123` |
+| Customers | `customer1`, `customer2`, `customer3` | `password123` |
+
+All 22 demo pharmacies have an owner login named after the shop (for example `kothapeta_owner`), all
+with `password123`.
 
 The online demo on Render uses the same logins, except the admin password, which is set by
 `DEMO_ADMIN_PASSWORD` (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).

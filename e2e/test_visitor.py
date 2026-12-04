@@ -110,7 +110,8 @@ def test_search_each_filter(page):
 
 
 def test_search_sort_order_in_low_out_across_all_pages(page):
-    page.goto("/medicines/search/")
+    # One search term (about 9 pages) so the walk reaches the last page; the full list has 60+ pages.
+    page.goto("/medicines/search/?q=Paracetamol")
     seen = []
     for _ in range(30):
         seen += ranks(status_texts(page))

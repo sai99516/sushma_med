@@ -1,4 +1,5 @@
 import os
+import random
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -74,8 +75,9 @@ class Command(BaseCommand):
                 customers.append(c_user)
             self.stdout.write(self.style.SUCCESS(f"[OK] {len(customers)} Customer accounts created (password: password123)"))
 
-            # 3. Pharmacy Owners & Pharmacies (items 1-4): 6 approved + 1 pending in Bapatla,
-            # Chirala, Karlapalem and Ponnur. Names are made up and marked [DEMO]. Each shop sits
+            # 3. Pharmacy Owners & Pharmacies (items 1-4): 20 approved + 2 pending across Bapatla
+            # district (Bapatla, Chirala, Vetapalem, Karlapalem, Ponnur, Repalle, Nizampatnam,
+            # Suryalanka, Pittalavanipalem, Parchur). Names are made up and marked [DEMO]. Each shop sits
             # on a real street; coordinates are points of that street in OpenStreetMap (way id).
             pharmacies_specs = [
                 {
@@ -176,6 +178,219 @@ class Command(BaseCommand):
                     'hours': (time(9, 0), time(21, 0)),
                     'approved': False,  # For testing admin approval flow
                 },
+                # More shops across Bapatla district (demo-data expansion). Coordinates are
+                # points of the named street in OpenStreetMap (way id). Suryalanka has no PIN
+                # in OpenStreetMap; it uses Bapatla's 522101.
+                {
+                    'owner_username': 'busstand_owner',
+                    'email': 'busstand@medifind.test',
+                    'phone': '+91 9440100008',
+                    'name': '[DEMO] Bus Stand Medicals',
+                    'reg_no': 'DEMO-AP-BPT-108',
+                    'address': 'Guntur - Chirala Road, near RTC Bus Stand',  # OSM way 22831967
+                    'city': 'Bapatla',
+                    'pincode': '522101',
+                    'lat': 15.908246,
+                    'lng': 80.479067,
+                    'hours': (time(6, 0), time(23, 0)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'srinivasanagar_owner',
+                    'email': 'srinivasanagar@medifind.test',
+                    'phone': '+91 9440100009',
+                    'name': '[DEMO] Srinivasa Nagar Pharmacy',
+                    'reg_no': 'DEMO-AP-BPT-109',
+                    'address': 'Srinivasa Nagar 1st Line',  # OSM way 1119817449
+                    'city': 'Bapatla',
+                    'pincode': '522101',
+                    'lat': 15.906431,
+                    'lng': 80.482856,
+                    'hours': (time(9, 0), time(21, 0)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'collegeroad_owner',
+                    'email': 'collegeroad@medifind.test',
+                    'phone': '+91 9440100010',
+                    'name': '[DEMO] College Road Medical Hall',
+                    'reg_no': 'DEMO-AP-BPT-110',
+                    'address': 'Agricultural College Main Road',  # OSM way 678586776
+                    'city': 'Bapatla',
+                    'pincode': '522101',
+                    'lat': 15.899979,
+                    'lng': 80.470086,
+                    'hours': (time(8, 0), time(20, 30)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'kothapeta_owner',
+                    'email': 'kothapeta@medifind.test',
+                    'phone': '+91 9440100011',
+                    'name': '[DEMO] Kothapeta Medicals',
+                    'reg_no': 'DEMO-AP-CRL-111',
+                    'address': 'Kothapeta Main Road',  # OSM way 901376784
+                    'city': 'Chirala',
+                    'pincode': '523155',
+                    'lat': 15.823138,
+                    'lng': 80.362466,
+                    'hours': (time(0, 0), time(0, 0)),  # open 24 hours
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'vetapalemmarket_owner',
+                    'email': 'vetapalemmarket@medifind.test',
+                    'phone': '+91 9440100012',
+                    'name': '[DEMO] Vetapalem Market Medicals',
+                    'reg_no': 'DEMO-AP-VTP-112',
+                    'address': 'Market Road',  # OSM way 197939503
+                    'city': 'Vetapalem',
+                    'pincode': '523187',
+                    'lat': 15.779281,
+                    'lng': 80.308657,
+                    'hours': (time(8, 0), time(21, 0)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'sairam_owner',
+                    'email': 'sairam@medifind.test',
+                    'phone': '+91 9440100013',
+                    'name': '[DEMO] Sai Ram Medical Stores',
+                    'reg_no': 'DEMO-AP-VTP-113',
+                    'address': 'Ravuru Road',  # OSM way 206863411
+                    'city': 'Vetapalem',
+                    'pincode': '523187',
+                    'lat': 15.785251,
+                    'lng': 80.306977,
+                    'hours': (time(7, 0), time(13, 0)),  # closes early
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'itikampadu_owner',
+                    'email': 'itikampadu@medifind.test',
+                    'phone': '+91 9440100014',
+                    'name': '[DEMO] Itikampadu Road Medicals',
+                    'reg_no': 'DEMO-AP-PNR-114',
+                    'address': 'Itikampadu Main Road',  # OSM way 846355366
+                    'city': 'Ponnur',
+                    'pincode': '522124',
+                    'lat': 16.069184,
+                    'lng': 80.541826,
+                    'hours': (time(11, 0), time(22, 0)),  # opens late
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'repalletown_owner',
+                    'email': 'repalletown@medifind.test',
+                    'phone': '+91 9440100015',
+                    'name': '[DEMO] Repalle Town Pharmacy',
+                    'reg_no': 'DEMO-AP-RPL-115',
+                    'address': 'Municipal Office Road',  # OSM way 22832014
+                    'city': 'Repalle',
+                    'pincode': '522265',
+                    'lat': 16.017446,
+                    'lng': 80.824940,
+                    'hours': (time(8, 0), time(22, 30)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'azadstreet_owner',
+                    'email': 'azadstreet@medifind.test',
+                    'phone': '+91 9440100016',
+                    'name': '[DEMO] Azad Street Medicals',
+                    'reg_no': 'DEMO-AP-RPL-116',
+                    'address': 'Azad Vari Street',  # OSM way 548343028
+                    'city': 'Repalle',
+                    'pincode': '522265',
+                    'lat': 16.023086,
+                    'lng': 80.835674,
+                    'hours': (time(9, 0), time(19, 0)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'harbourroad_owner',
+                    'email': 'harbourroad@medifind.test',
+                    'phone': '+91 9440100017',
+                    'name': '[DEMO] Harbour Road Medicals',
+                    'reg_no': 'DEMO-AP-NZP-117',
+                    'address': 'Machavaram - Alluru - Nizampatnam Road',  # OSM way 680579180
+                    'city': 'Nizampatnam',
+                    'pincode': '522314',
+                    'lat': 15.902032,
+                    'lng': 80.662477,
+                    'hours': (time(7, 0), time(19, 0)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'beachroad_owner',
+                    'email': 'beachroad@medifind.test',
+                    'phone': '+91 9440100018',
+                    'name': '[DEMO] Beach Road First Aid Pharmacy',
+                    'reg_no': 'DEMO-AP-SRL-118',
+                    'address': 'Bapatla - Suryalanka Road',  # OSM way 396477720
+                    'city': 'Suryalanka',
+                    'pincode': '522101',
+                    'lat': 15.848392,
+                    'lng': 80.504668,
+                    'hours': (time(10, 0), time(18, 0)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'pittalavanipalem_owner',
+                    'email': 'pittalavanipalem@medifind.test',
+                    'phone': '+91 9440100019',
+                    'name': '[DEMO] Pittalavanipalem Medicals',
+                    'reg_no': 'DEMO-AP-PTV-119',
+                    'address': 'Repalle - Pittalavanipalem Road',  # OSM way 665299086
+                    'city': 'Pittalavanipalem',
+                    'pincode': '522329',
+                    'lat': 15.980416,
+                    'lng': 80.630599,
+                    'hours': (time(8, 0), time(20, 0)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'parchurmain_owner',
+                    'email': 'parchurmain@medifind.test',
+                    'phone': '+91 9440100020',
+                    'name': '[DEMO] Parchur Main Road Pharmacy',
+                    'reg_no': 'DEMO-AP-PCR-120',
+                    'address': 'Parchuru Main Road',  # OSM way 1490494902
+                    'city': 'Parchur',
+                    'pincode': '523169',
+                    'lat': 15.963471,
+                    'lng': 80.278746,
+                    'hours': (time(8, 0), time(21, 0)),
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'annapurna_owner',
+                    'email': 'annapurna@medifind.test',
+                    'phone': '+91 9440100021',
+                    'name': '[DEMO] Annapurna Medical Hall',
+                    'reg_no': 'DEMO-AP-PCR-121',
+                    'address': 'Bapatla - Paruchuru Road',  # OSM way 642788838
+                    'city': 'Parchur',
+                    'pincode': '523169',
+                    'lat': 15.957182,
+                    'lng': 80.281389,
+                    'hours': (time(0, 0), time(0, 0)),  # open 24 hours
+                    'approved': True,
+                },
+                {
+                    'owner_username': 'mayabazar_owner',
+                    'email': 'mayabazar@medifind.test',
+                    'phone': '+91 9440100022',
+                    'name': '[DEMO] Maya Bazar Pharmacy',
+                    'reg_no': 'DEMO-AP-RPL-122',
+                    'address': 'Maya Bazar',  # OSM way 548342844
+                    'city': 'Repalle',
+                    'pincode': '522265',
+                    'lat': 16.025374,
+                    'lng': 80.838730,
+                    'hours': (time(9, 0), time(21, 0)),
+                    'approved': False,  # second pending shop
+                },
             ]
 
             pharmacies = []
@@ -264,6 +479,68 @@ class Command(BaseCommand):
                 ('Electral ORS Powder', 'Oral Rehydration Salts (WHO formula)', '21.8g sachet', 'Powder', 'Gastrointestinal', 'Oral rehydration salts for dehydration from diarrhoea or heat.', 'OTC', 22),
                 ('Calpol 650', 'Paracetamol', '650mg', 'Tablet', 'Antipyretic', 'Fever reducer and pain relief tablet.', 'OTC', 30),
                 ('Pantocid 40', 'Pantoprazole Sodium', '40mg', 'Tablet', 'Gastrointestinal', 'Proton pump inhibitor for acidity.', 'H', 160),
+
+                # Demo-data expansion: more common Indian brands. Several brands share a generic
+                # and strength, so "Same medicine, other brands" has something to show.
+                # Fever / pain
+                ('Pacimol 650', 'Paracetamol', '650mg', 'Tablet', 'Antipyretic', 'Fever and pain relief tablet.', 'OTC', 30),
+                ('Meftal-Spas', 'Mefenamic Acid + Dicyclomine', '250mg/10mg', 'Tablet', 'Analgesics & Pain Relief', 'Relief of stomach and period cramps.', 'H', 48),
+                ('Ibugesic 400', 'Ibuprofen', '400mg', 'Tablet', 'Analgesics & Pain Relief', 'Non-steroidal anti-inflammatory drug (NSAID).', 'H', 20),
+                ('Omnigel', 'Diclofenac Diethylamine', '30g', 'Ointment', 'Analgesics & Pain Relief', 'Topical gel for muscle and joint pain.', 'OTC', 125),
+                # Children
+                ('Calpol 120 Suspension', 'Paracetamol', '120mg/5ml', 'Syrup', 'Antipyretic', 'Paracetamol syrup for children.', 'OTC', 35),
+                ('Crocin 120 Suspension', 'Paracetamol', '120mg/5ml', 'Syrup', 'Antipyretic', 'Paracetamol syrup for children.', 'OTC', 38),
+                ('Zincovit Drops', 'Multivitamins + Zinc', '15ml', 'Drops', 'Vitamins & Supplements', 'Multivitamin drops for children.', 'OTC', 95),
+                ('Colicaid Drops', 'Dicyclomine + Simethicone', '10mg/40mg per ml', 'Drops', 'Gastrointestinal', 'Drops for colic and gas in infants.', 'H', 65),
+                # Antibiotics
+                ('Novamox 500', 'Amoxicillin Trihydrate', '500mg', 'Capsule', 'Antibiotics', 'Penicillin antibiotic for bacterial infections.', 'H', 90),
+                ('Azithral 500', 'Azithromycin Dihydrate', '500mg', 'Tablet', 'Antibiotics', 'Macrolide antibiotic.', 'H', 115),
+                ('Ciplox 500', 'Ciprofloxacin Hydrochloride', '500mg', 'Tablet', 'Antibiotics', 'Fluoroquinolone antibiotic.', 'H', 40),
+                ('Taxim-O 200', 'Cefixime Trihydrate', '200mg', 'Tablet', 'Antibiotics', 'Third-generation cephalosporin antibiotic.', 'H1', 105),
+                ('Levoflox 500', 'Levofloxacin', '500mg', 'Tablet', 'Antibiotics', 'Fluoroquinolone antibiotic.', 'H1', 80),
+                ('Moxikind-CV 625', 'Amoxicillin + Clavulanic Acid', '625mg', 'Tablet', 'Antibiotics', 'Penicillin antibiotic with beta-lactamase inhibitor.', 'H', 190),
+                ('Metrogyl 400', 'Metronidazole', '400mg', 'Tablet', 'Antibiotics', 'Antibiotic for stomach and dental infections.', 'H', 25),
+                # Diabetes
+                ('Glyciphage 500', 'Metformin Hydrochloride', '500mg', 'Tablet', 'Antidiabetic', 'Medication for Type 2 diabetes.', 'H', 30),
+                ('Gluconorm-G1', 'Glimepiride + Metformin', '1mg/500mg', 'Tablet', 'Antidiabetic', 'Combination tablet for Type 2 diabetes.', 'H', 95),
+                ('Istavel 100', 'Sitagliptin Phosphate', '100mg', 'Tablet', 'Antidiabetic', 'DPP-4 inhibitor for glycemic control.', 'H', 420),
+                # BP / heart
+                ('Telmikind 40', 'Telmisartan', '40mg', 'Tablet', 'Cardiovascular', 'Medicine for high blood pressure.', 'H', 95),
+                ('Amlong 5', 'Amlodipine Besylate', '5mg', 'Tablet', 'Cardiovascular', 'Calcium channel blocker for high blood pressure.', 'H', 35),
+                ('Storvas 10', 'Atorvastatin Calcium', '10mg', 'Tablet', 'Cardiovascular', 'Statin to lower cholesterol.', 'H', 90),
+                ('Losar 50', 'Losartan Potassium', '50mg', 'Tablet', 'Cardiovascular', 'Medicine for high blood pressure.', 'H', 60),
+                ('Clopilet 75', 'Clopidogrel', '75mg', 'Tablet', 'Cardiovascular', 'Blood thinner used after heart problems.', 'H', 75),
+                # Stomach
+                ('Pantop 40', 'Pantoprazole Sodium', '40mg', 'Tablet', 'Gastrointestinal', 'Proton pump inhibitor for acidity.', 'H', 140),
+                ('Rablet 20', 'Rabeprazole Sodium', '20mg', 'Tablet', 'Gastrointestinal', 'Proton pump inhibitor for acidity.', 'H', 120),
+                ('Gelusil MPS', 'Magnesium Hydroxide + Aluminium Hydroxide + Simethicone', '200ml', 'Syrup', 'Gastrointestinal', 'Antacid liquid for acidity and gas.', 'OTC', 130),
+                ('Domstal 10', 'Domperidone', '10mg', 'Tablet', 'Gastrointestinal', 'Medicine for nausea and bloating.', 'H', 35),
+                ('Ondem 4', 'Ondansetron', '4mg', 'Tablet', 'Gastrointestinal', 'Prevents nausea and vomiting.', 'H', 55),
+                ('Sporlac', 'Lactic Acid Bacillus', '60 million spores', 'Tablet', 'Gastrointestinal', 'Probiotic for loose motions.', 'OTC', 70),
+                # Allergy, cough and cold
+                ('Okacet 10', 'Cetirizine Hydrochloride', '10mg', 'Tablet', 'Respiratory & Anti-Allergic', 'Antihistamine for allergies and sneezing.', 'OTC', 18),
+                ('Montek-LC', 'Levocetirizine + Montelukast', '5mg/10mg', 'Tablet', 'Respiratory & Anti-Allergic', 'Combination treatment for allergic rhinitis.', 'H', 180),
+                ('Ascoril LS Syrup', 'Ambroxol + Levosalbutamol + Guaiphenesin', '100ml', 'Syrup', 'Respiratory & Anti-Allergic', 'Cough syrup for wet cough.', 'H', 115),
+                ('Benadryl Cough Syrup', 'Diphenhydramine + Ammonium Chloride', '150ml', 'Syrup', 'Respiratory & Anti-Allergic', 'Cough syrup.', 'OTC', 125),
+                ('Sinarest', 'Paracetamol + Phenylephrine + Chlorpheniramine', '500mg/10mg/2mg', 'Tablet', 'Respiratory & Anti-Allergic', 'Tablet for cold and blocked nose.', 'OTC', 55),
+                ('Otrivin Nasal Drops', 'Xylometazoline', '0.1%', 'Drops', 'Respiratory & Anti-Allergic', 'Nasal drops for a blocked nose.', 'OTC', 110),
+                # Vitamins
+                ('Becosules', 'Vitamin B Complex + Vitamin C', 'Capsule', 'Capsule', 'Vitamins & Supplements', 'Vitamin B complex and C supplement.', 'OTC', 50),
+                ('Neurobion Forte', 'Vitamin B1 + B6 + B12', 'Tablet', 'Tablet', 'Vitamins & Supplements', 'Vitamin B supplement.', 'OTC', 40),
+                ('Celin 500', 'Ascorbic Acid (Vitamin C)', '500mg', 'Tablet', 'Vitamins & Supplements', 'Vitamin C supplement.', 'OTC', 22),
+                ('Uprise-D3 60K', 'Cholecalciferol (Vitamin D3)', '60000 IU', 'Capsule', 'Vitamins & Supplements', 'Weekly vitamin D3 supplement.', 'OTC', 120),
+                # Skin
+                ('Candid Cream', 'Clotrimazole', '1% (20g)', 'Ointment', 'Dermatology', 'Antifungal cream.', 'OTC', 110),
+                ('Clocip Cream', 'Clotrimazole', '1% (20g)', 'Ointment', 'Dermatology', 'Antifungal cream.', 'OTC', 90),
+                ('Betnovate-N', 'Betamethasone + Neomycin', '20g', 'Ointment', 'Dermatology', 'Steroid and antibiotic skin cream.', 'H', 40),
+                ('Permite Cream', 'Permethrin', '5% (30g)', 'Ointment', 'Dermatology', 'Cream for scabies.', 'H', 110),
+                # First aid
+                ('Betadine Ointment', 'Povidone-Iodine', '5% (20g)', 'Ointment', 'Other', 'Antiseptic for cuts and wounds.', 'OTC', 120),
+                # Women's health
+                ('Folvite 5mg', 'Folic Acid', '5mg', 'Tablet', 'Vitamins & Supplements', 'Folic acid supplement (pregnancy, anaemia).', 'OTC', 40),
+                ('Regestrone 5mg', 'Norethisterone', '5mg', 'Tablet', 'Other', 'Hormone tablet for period problems.', 'H', 95),
+                # Neurology
+                ('Vertin 16', 'Betahistine', '16mg', 'Tablet', 'Neurology & Psychiatry', 'Medicine for vertigo (giddiness).', 'H', 190),
             ]
 
             saved_medicines = []
@@ -329,7 +606,6 @@ class Command(BaseCommand):
                 ]),
             ]
 
-            total_inventory_items = 0
             for pharmacy, items in stock_patterns:
                 for med, qty in items:
                     inv, created = Inventory.objects.get_or_create(
@@ -341,7 +617,77 @@ class Command(BaseCommand):
                         inv.quantity = qty
                         inv.price = inv.price or mrp[med.pk]
                         inv.save()
-                    total_inventory_items += 1
+
+            # 5b. Stock for every approved shop (demo-data expansion). A fixed random seed makes
+            # the same data on every run. Big shops list many medicines, village shops only the
+            # basics. Rows already set above are kept as they are.
+            rng = random.Random(2026)
+            shop_by_owner = {p.owner.username: p for p in pharmacies}
+            by_name = {med.medicine_name: med for med in saved_medicines}
+            stock_size = {
+                'clocktower_owner': 55, 'srilakshmi_owner': 40, 'venkateswara_owner': 40,
+                'churchroad_owner': 35, 'karlapalem_owner': 12, 'ponnurhealth_owner': 40,
+                'busstand_owner': 45, 'srinivasanagar_owner': 25, 'collegeroad_owner': 20,
+                'kothapeta_owner': 50, 'vetapalemmarket_owner': 30, 'sairam_owner': 15,
+                'itikampadu_owner': 25, 'repalletown_owner': 60, 'azadstreet_owner': 20,
+                'harbourroad_owner': 10, 'beachroad_owner': 8, 'pittalavanipalem_owner': 10,
+                'parchurmain_owner': 35, 'annapurna_owner': 30,
+            }
+            village_shops = {'karlapalem_owner', 'sairam_owner', 'harbourroad_owner',
+                             'beachroad_owner', 'pittalavanipalem_owner'}
+            basics = [
+                'Dolo 650', 'Calpol 650', 'Crocin Advance 500', 'Combiflam', 'Electral ORS Powder',
+                'Cetzine 10mg', 'Digene Gel Mint', 'Gelusil MPS', 'Betadine Ointment', 'Volini Gel',
+                'Benadryl Cough Syrup', 'Sinarest', 'Calpol 120 Suspension', 'Okacet 10', 'Sporlac',
+                'Otrivin Nasal Drops', 'Candid Cream', 'Becosules', 'Pan 40', 'Zincovit Drops',
+            ]
+            # Medicines kept in only one or two shops, so distance matters when searching them.
+            rare = {
+                'Levoflox 500': ['repalletown_owner'],
+                'Istavel 100': ['clocktower_owner', 'repalletown_owner'],
+                'Clopilet 75': ['churchroad_owner'],
+                'Permite Cream': ['kothapeta_owner'],
+                'Regestrone 5mg': ['srilakshmi_owner', 'parchurmain_owner'],
+                'Vertin 16': ['ponnurhealth_owner'],
+            }
+            never_in_stock = {'Lantus Solostar'}  # out of stock everywhere: back-in-stock alert demo
+            excluded = set(rare) | never_in_stock
+
+            def random_quantity():
+                roll = rng.random()
+                if roll < 0.12:
+                    return 0                     # out of stock
+                if roll < 0.30:
+                    return rng.randint(1, 10)    # low stock
+                return rng.randint(11, 120)      # in stock
+
+            for pharmacy in approved_pharmacies:
+                owner = pharmacy.owner.username
+                listed = {med.pk for pat_pharmacy, items in stock_patterns if pat_pharmacy == pharmacy
+                          for med, _ in items}
+                if owner in village_shops:
+                    pool = [by_name[name] for name in basics]
+                else:
+                    pool = [med for med in saved_medicines if med.medicine_name not in excluded]
+                pool = [med for med in pool if med.pk not in listed]
+                extra = max(0, stock_size.get(owner, 20) - len(listed))
+                chosen = rng.sample(pool, min(extra, len(pool)))
+                rows = [(med, random_quantity()) for med in chosen]
+                rows += [(by_name[name], rng.randint(2, 30)) for name, owners in rare.items() if owner in owners]
+                stock_patterns.append((pharmacy, rows))
+
+            for pharmacy, items in stock_patterns[6:]:
+                for med, qty in items:
+                    inv, created = Inventory.objects.get_or_create(
+                        pharmacy=pharmacy,
+                        medicine=med,
+                        defaults={'quantity': qty, 'price': mrp[med.pk]}
+                    )
+                    if not created and (inv.quantity != qty or inv.price is None):
+                        inv.quantity = qty
+                        inv.price = inv.price or mrp[med.pk]
+                        inv.save()
+            total_inventory_items = Inventory.objects.filter(pharmacy__in=approved_pharmacies).count()
 
             # Review N34: backdate a few rows so the "updated 24-48h ago" and
             # "over 48h ago" freshness badges can be demonstrated.
@@ -350,6 +696,8 @@ class Command(BaseCommand):
                 (approved_pharmacies[0], timedelta(hours=30)),
                 (approved_pharmacies[1], timedelta(hours=60)),
                 (approved_pharmacies[2], timedelta(hours=72)),
+                (shop_by_owner['sairam_owner'], timedelta(hours=40)),       # small shop
+                (shop_by_owner['harbourroad_owner'], timedelta(hours=96)),  # village shop
             ]
             for pharmacy, age in backdate_plan:
                 ids = list(
@@ -398,6 +746,63 @@ class Command(BaseCommand):
                     'status': 'CONFIRMED',
                     'resp': "Confirmed available! Ready for pickup anytime before 10 PM.",
                 },
+                # Demo-data expansion: one request in each remaining state.
+                {
+                    'customer': customers[1],
+                    'pharmacy': approved_pharmacies[2],
+                    'medicine': saved_medicines[1],  # Azithromycin 500mg at Venkateswara
+                    'qty': 4,
+                    'msg': "Need 4 strips of Azithromycin as per doctor's prescription.",
+                    'status': 'PARTIAL',
+                    'available': 2,
+                    'resp': "Only 2 strips now; more stock expected on Thursday.",
+                },
+                {
+                    'customer': customers[0],
+                    'pharmacy': approved_pharmacies[5],
+                    'medicine': saved_medicines[23],  # Asthalin Inhaler at Ponnur Health
+                    'qty': 3,
+                    'msg': "Can you keep 3 Asthalin inhalers?",
+                    'status': 'UNAVAILABLE',
+                    'resp': "Sorry, the last inhalers are kept for regular patients. Please try Clock Tower Medicals.",
+                },
+                {
+                    'customer': customers[2],
+                    'pharmacy': approved_pharmacies[3],
+                    'medicine': saved_medicines[12],  # Glycomet 500 at Church Road
+                    'qty': 2,
+                    'msg': "Will come in the evening for 2 strips.",
+                    'status': 'PENDING',
+                    'resp': "",
+                },
+                {
+                    'customer': customers[1],
+                    'pharmacy': approved_pharmacies[4],
+                    'medicine': saved_medicines[31],  # Electral ORS at Karlapalem
+                    'qty': 10,
+                    'msg': "10 ORS sachets for a family function.",
+                    'status': 'CANCELLED',
+                    'cancel_reason': AvailabilityRequest.CANCEL_CUSTOMER,
+                    'resp': "",
+                },
+                {
+                    'customer': customers[2],
+                    'pharmacy': approved_pharmacies[0],
+                    'medicine': saved_medicines[25],  # Pan 40 at Clock Tower
+                    'qty': 1,
+                    'msg': "",
+                    'status': 'CONFIRMED',
+                    'resp': "Kept at the counter.",
+                },
+                {
+                    'customer': customers[0],
+                    'pharmacy': shop_by_owner['repalletown_owner'],
+                    'medicine': by_name['Levoflox 500'],  # only stocked in Repalle
+                    'qty': 1,
+                    'msg': "Is Levoflox 500 available? Doctor prescribed it.",
+                    'status': 'PENDING',
+                    'resp': "",
+                },
             ]
 
             for s_req in sample_requests:
@@ -409,6 +814,8 @@ class Command(BaseCommand):
                         'quantity_requested': s_req['qty'],
                         'request_message': s_req['msg'],
                         'status': s_req['status'],
+                        'available_quantity': s_req.get('available'),
+                        'cancel_reason': s_req.get('cancel_reason', ''),
                         'pharmacy_response': s_req['resp'],
                     }
                 )
@@ -437,6 +844,12 @@ class Command(BaseCommand):
                     ('insulin', 'Bapatla', 0), ('ors', 'Karlapalem', 2), ('dolo', 'Bapatla', 3),
                     ('dolo', '', 5), ('thyronorm', 'Bapatla', 0), ('thyronorm', 'Ponnur', 0),
                     ('asthalin', 'Chirala', 0), ('paracetamol', 'Chirala', 4), ('cetzine', '', 2),
+                    ('levoflox', 'Bapatla', 0), ('levoflox', 'Repalle', 1), ('vertin', 'Chirala', 0),
+                    ('vertin', '', 1), ('permite', 'Parchur', 0), ('clopilet', 'Repalle', 0),
+                    ('thyronorm', 'Repalle', 0), ('thyronorm', 'Chirala', 0), ('insulin', 'Ponnur', 0),
+                    ('ors', 'Suryalanka', 1), ('ors', 'Nizampatnam', 1), ('calpol syrup', 'Vetapalem', 1),
+                    ('azithromycin', 'Parchur', 2), ('dolo', 'Repalle', 2), ('montair', 'Vetapalem', 0),
+                    ('regestrone', 'Ponnur', 0), ('istavel', 'Chirala', 0), ('crocin', '', 6),
                 ]
                 for query, city, found in example_searches:
                     SearchLog.objects.create(query=query, city=city, in_stock_results=found)

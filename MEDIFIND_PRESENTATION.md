@@ -29,14 +29,16 @@ of the old one); otherwise "[DEMO] Patel Nagar Pharmacy" may already be approved
 |---|---|---|
 | Admin (superuser) | `admin` | `admin123` (online demo: the `DEMO_ADMIN_PASSWORD` set on Render) |
 | Customers | `customer1`, `customer2`, `customer3` | `password123` |
-| Pharmacy owners (approved) | `clocktower_owner`, `srilakshmi_owner` (Bapatla), `venkateswara_owner`, `churchroad_owner` (Chirala), `karlapalem_owner` (Karlapalem), `ponnurhealth_owner` (Ponnur) | `password123` |
-| Pharmacy owner (**pending**) | `patelnagar_owner` ("[DEMO] Patel Nagar Pharmacy", Bapatla) | `password123` |
+| Pharmacy owners (approved, 20) | one per shop, named after it: e.g. `clocktower_owner` (big, Bapatla), `repalletown_owner` (big, Repalle), `harbourroad_owner` (village, Nizampatnam); full list in [docs/USER_GUIDE.md](docs/USER_GUIDE.md#7-demo-data) | `password123` |
+| Pharmacy owners (**pending**) | `patelnagar_owner` ("[DEMO] Patel Nagar Pharmacy", Bapatla), `mayabazar_owner` ("[DEMO] Maya Bazar Pharmacy", Repalle) | `password123` |
 
-Seed data: 7 made-up pharmacies marked [DEMO] in Bapatla, Chirala, Karlapalem and Ponnur (6 approved,
-1 pending), 34 medicines, 87 stock rows with prices (some backdated 30h, 60h and 72h to show the
-freshness badges), 4 requests and 12 example searches. Story data: Lantus Solostar is out of stock
-everywhere (for the back-in-stock alert); Dolo 650 is out at some shops while Calpol 650, the same
-medicine, is in stock (for "other brands").
+Seed data: 22 made-up pharmacies marked [DEMO] across Bapatla district (Bapatla, Chirala, Vetapalem,
+Karlapalem, Ponnur, Repalle, Nizampatnam, Suryalanka, Pittalavanipalem, Parchur; 20 approved, 2
+pending), 81 medicines, 613 stock rows with prices (some backdated to show the freshness badges), 10
+requests in every state and 30 example searches. Story data: Lantus Solostar is out of stock everywhere
+(for the back-in-stock alert); Dolo 650 is out at some shops while Calpol 650 and Pacimol 650, the same
+medicine, are in stock (for "other brands"); Levoflox 500 is only in Repalle and Vertin 16 only in
+Ponnur (distance matters).
 
 ## 2. Features by role
 

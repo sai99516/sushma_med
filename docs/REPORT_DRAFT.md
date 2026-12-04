@@ -20,7 +20,7 @@ reports having it, how much, and how old that report is. Customers can send an a
 and the pharmacy answers once: available, partially available (with the number of units) or
 unavailable. An administrator approves pharmacies, after a short licence checklist, before they
 become public and keeps a history of every approval change. The demo data is set in the Bapatla area
-of Andhra Pradesh (Bapatla, Chirala, Karlapalem, Ponnur), where small shops are rarely online.
+of Andhra Pradesh (22 demo pharmacies in 10 towns of Bapatla district), where small shops are rarely online.
 MediFind also shows the price, opening hours, directions and other brands of the same medicine, sends
 an in-app alert when a medicine is back in stock, and can be installed on a phone as an app.
 
