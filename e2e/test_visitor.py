@@ -291,7 +291,7 @@ def test_pharmacy_directory_map_and_detail(page):
 
     # directory search + Pin button
     page.goto("/pharmacies/")
-    page.get_by_placeholder(re.compile("Clock Tower|Apollo")).fill("Clock Tower")
+    page.get_by_placeholder(re.compile("Clock Tower")).fill("Clock Tower")
     page.get_by_role("button", name="Apply Filters").click()
     page.wait_for_load_state()
     expect(cards).to_have_count(1)
