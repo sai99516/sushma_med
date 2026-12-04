@@ -12,10 +12,12 @@ from pharmacies.services import get_pharmacy_for_user
 from .forms import AvailabilityRequestCreateForm, PharmacyResponseForm
 from .models import AvailabilityRequest
 from .services import (
+    add_stock_alert,
     cancel_availability_inquiry,
     create_availability_inquiry,
     get_pharmacy_inbox_counts,
     mark_request_notifications_read,
+    remove_stock_alert,
     respond_to_availability_inquiry,
 )
 
@@ -30,7 +32,8 @@ def create_request_view(request, pharmacy_id, medicine_id):
         messages.error(request, "Only customer accounts can send availability requests.")
         return redirect('dashboard')
     pharmacy = get_object_or_404(Pharmacy.objects.select_related('owner'), pk=pharmacy_id, is_approved=True)
-    medicine = get_object_or_404(Medicine, pk=medicine_id, is_active=True)
+    # Item 29: Schedule X medicines are never requestable.
+    medicine = get_object_or_404(Medicine.objects.exclude(schedule=Medicine.SCHEDULE_X), pk=medicine_id, is_active=True)
 
     # Pharmacy owners cannot send requests to their own pharmacy
     if request.user == pharmacy.owner:
@@ -232,3 +235,38 @@ def cancel_request_view(request, pk):
     else:
         messages.error(request, msg)
     return redirect('customer_requests')
+
+
+def _alert_medicine_or_redirect(request, medicine_id):
+    """Item 16: shared checks for the alert views. Returns (medicine, redirect_response)."""
+    medicine = get_object_or_404(
+        Medicine.objects.exclude(schedule=Medicine.SCHEDULE_X), pk=medicine_id, is_active=True
+    )
+    if not request.user.is_customer:  # admins pass customer_required but do not get alerts
+        messages.error(request, "Only customer accounts can set stock alerts.")
+        return medicine, redirect('medicine_detail', pk=medicine.pk)
+    return medicine, None
+
+
+@customer_required
+@require_POST
+def stock_alert_add_view(request, medicine_id):
+    """Item 16: 'Notify me when back in stock'."""
+    medicine, blocked = _alert_medicine_or_redirect(request, medicine_id)
+    if blocked:
+        return blocked
+    add_stock_alert(request.user, medicine)
+    messages.success(request, f"Alert is on: we will notify you when {medicine.medicine_name} is back in stock.")
+    return redirect('medicine_detail', pk=medicine.pk)
+
+
+@customer_required
+@require_POST
+def stock_alert_remove_view(request, medicine_id):
+    """Item 16: cancel the back-in-stock alert."""
+    medicine, blocked = _alert_medicine_or_redirect(request, medicine_id)
+    if blocked:
+        return blocked
+    remove_stock_alert(request.user, medicine)
+    messages.success(request, f"Alert for {medicine.medicine_name} cancelled.")
+    return redirect('medicine_detail', pk=medicine.pk)

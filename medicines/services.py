@@ -1,7 +1,8 @@
+import difflib
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 from django.core.paginator import Page
-from django.db.models import Case, F, IntegerField, Q, Value, When
+from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404
 from inventory.models import Inventory
 from pharmacies.services import (
@@ -12,11 +13,19 @@ from pharmacies.services import (
     paginate,
     parse_radius,
 )
-from .models import Medicine
+from .models import Medicine, SearchLog
 
 logger = logging.getLogger('medfind')
 
 MAX_MAP_PINS = 100
+
+# Statuses that count as "has it" for search logging and other brands.
+AVAILABLE_STATUSES = ('IN_STOCK', 'LOW_STOCK')
+
+
+def public_medicines():
+    """Item 29: medicines the public may see (active, never Schedule X)."""
+    return Medicine.objects.filter(is_active=True).exclude(schedule=Medicine.SCHEDULE_X)
 
 # Review known #3: sort by an explicit rank, not by the status text.
 STOCK_RANK = Case(
@@ -41,6 +50,7 @@ def search_medicine_inventory(
     sort_by: str = '',
     page: int = 1,
     per_page: int = 10,
+    log_search: bool = False,
 ) -> Tuple[Page, bool, List[Dict[str, Any]], int, Optional[Dict[str, float]]]:
     """
     Searches inventory records for approved pharmacies matching search filters.
@@ -51,7 +61,7 @@ def search_medicine_inventory(
     inventory_qs = Inventory.objects.filter(
         pharmacy__is_approved=True,
         medicine__is_active=True,
-    ).select_related('medicine', 'pharmacy')
+    ).exclude(medicine__schedule=Medicine.SCHEDULE_X).select_related('medicine', 'pharmacy')  # Item 29
 
     if query:
         inventory_qs = inventory_qs.filter(
@@ -110,6 +120,14 @@ def search_medicine_inventory(
         )
     else:
         inventory_qs = inventory_qs.order_by('stock_rank', '-updated_at', 'pk')
+
+    # Items 21/25: log the first page of a keyword search (no user stored, one COUNT query).
+    if log_search and query and page == 1:
+        SearchLog.objects.create(
+            query=query.strip().lower()[:200],
+            city=city.strip()[:100],
+            in_stock_results=inventory_qs.filter(availability_status__in=AVAILABLE_STATUSES).count(),
+        )
 
     page_obj = paginate(inventory_qs, page, per_page)
     total_results = page_obj.paginator.count
@@ -174,7 +192,7 @@ def get_medicine_detail_data(medicine_id: int, user_lat: Optional[Any] = None, u
     With a valid user location (F3) each row gets distance_km, and sort_by='distance'
     puts the nearest pharmacy first. Returns (medicine, stock_records, map_pins, user_coords).
     """
-    medicine = get_object_or_404(Medicine, pk=medicine_id, is_active=True)
+    medicine = get_object_or_404(public_medicines(), pk=medicine_id)  # Item 29: Schedule X is a 404
     stock_qs = Inventory.objects.filter(
         medicine=medicine,
         pharmacy__is_approved=True
@@ -214,3 +232,48 @@ def get_medicine_detail_data(medicine_id: int, user_lat: Optional[Any] = None, u
             })
 
     return medicine, stock_records, map_pins, user_coords
+
+
+def get_other_brands(medicine: Medicine):
+    """Item 14: other public medicines with the same generic name and strength, with the number
+    of approved pharmacies reporting them In Stock or Low Stock."""
+    return (
+        public_medicines()
+        .filter(generic_name__iexact=medicine.generic_name, strength__iexact=medicine.strength)
+        .exclude(pk=medicine.pk)
+        .annotate(pharmacy_count=Count(
+            'pharmacy_inventories__pharmacy',
+            filter=Q(pharmacy_inventories__pharmacy__is_approved=True,
+                     pharmacy_inventories__availability_status__in=AVAILABLE_STATUSES),
+            distinct=True,
+        ))
+        .order_by('medicine_name')
+    )
+
+
+def suggest_medicine_names(query: str, limit: int = 8) -> List[str]:
+    """Item 18: up to `limit` medicine names for the search box (needs at least 2 characters)."""
+    query = (query or '').strip()
+    if len(query) < 2:
+        return []
+    names = (
+        public_medicines()
+        .filter(Q(medicine_name__icontains=query) | Q(generic_name__icontains=query))
+        .order_by('medicine_name')
+        .values_list('medicine_name', flat=True)
+        .distinct()
+    )
+    return list(names[:limit])
+
+
+def did_you_mean(query: str) -> List[str]:
+    """Item 18: close spellings for a search with no results (difflib, no extra library)."""
+    query = (query or '').strip().lower()
+    if not query:
+        return []
+    names = set()
+    for brand, generic in public_medicines().values_list('medicine_name', 'generic_name'):
+        names.add(brand.lower())
+        names.add(generic.lower())
+    names.discard(query)
+    return difflib.get_close_matches(query, sorted(names), n=3, cutoff=0.6)

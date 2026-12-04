@@ -392,7 +392,7 @@ def get_pharmacy_detail_data(pharmacy_id: int, user) -> Tuple[Optional[Pharmacy]
 
     inventory_items = Inventory.objects.filter(
         pharmacy=pharmacy, medicine__is_active=True
-    ).select_related('medicine').order_by('-updated_at', 'pk')
+    ).exclude(medicine__schedule='X').select_related('medicine').order_by('-updated_at', 'pk')  # Item 29
 
     map_pin = None
     if is_valid_coordinate(pharmacy.latitude, pharmacy.longitude):  # review N8: keeps 0.0

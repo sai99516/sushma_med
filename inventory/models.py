@@ -64,7 +64,15 @@ class Inventory(models.Model):
         else:
             self.availability_status = 'OUT_OF_STOCK'
         self.full_clean()
+        # Item 16: was this row empty (0 units or new) before this save?
+        old_quantity = None
+        if self.pk:
+            old_quantity = Inventory.objects.filter(pk=self.pk).values_list('quantity', flat=True).first()
+        was_empty = not old_quantity  # None (new row) or 0
         super().save(*args, **kwargs)
+        if was_empty and self.quantity > 0:
+            from requests_app.services import send_back_in_stock_alerts  # local import: avoids a circular import
+            send_back_in_stock_alerts(self)
 
     def __str__(self):
         return f"{self.medicine.medicine_name} at {self.pharmacy.pharmacy_name}: {self.quantity} ({self.get_availability_status_display()})"

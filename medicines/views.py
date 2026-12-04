@@ -2,11 +2,21 @@ import logging
 from django.contrib import messages
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET
 from accounts.decorators import admin_required
+from requests_app.services import has_stock_alert
 from .forms import MedicineForm
 from .models import Medicine
-from .services import get_medicine_detail_data, get_search_filter_options, search_medicine_inventory
+from .services import (
+    did_you_mean,
+    get_medicine_detail_data,
+    get_other_brands,
+    get_search_filter_options,
+    search_medicine_inventory,
+    suggest_medicine_names,
+)
 
 logger = logging.getLogger('medfind')
 
@@ -43,7 +53,8 @@ def search_medicines_view(request):
         user_lng=user_lng,
         sort_by=sort_by,
         page=int(page) if page.isdigit() else 1,
-        per_page=10
+        per_page=10,
+        log_search=True,  # Items 21/25
     )
 
     categories, cities, dosage_forms = get_search_filter_options()
@@ -75,8 +86,16 @@ def search_medicines_view(request):
         'sort_by': sort_by,
         'has_user_coords': has_user_coords,
         'query_string': query_string,
+        # Item 18: "Did you mean ...?" only when a keyword search found nothing.
+        'suggestions': did_you_mean(query) if query and total_results == 0 else [],
     }
     return render(request, 'medicines/search.html', context)
+
+
+@require_GET
+def medicine_suggest_view(request):
+    """Item 18: JSON list of medicine names for the search box datalist."""
+    return JsonResponse({'suggestions': suggest_medicine_names(request.GET.get('q', ''))})
 
 
 def medicine_detail_view(request, pk):
@@ -96,6 +115,10 @@ def medicine_detail_view(request, pk):
         'user_coords': user_coords,
         'has_user_coords': user_coords is not None,
         'sort_by': sort_by if user_coords else '',
+        'other_brands': get_other_brands(medicine),  # Item 14
+        # Item 16: the alert button shows only when no approved pharmacy has any units.
+        'in_stock_anywhere': any(item.quantity > 0 for item in stock_records),
+        'has_stock_alert': has_stock_alert(request.user, medicine),
     }
     return render(request, 'medicines/detail.html', context)
 

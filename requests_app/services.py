@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from medicines.models import Medicine
 from pharmacies.models import Pharmacy
-from .models import AvailabilityRequest, Notification
+from .models import AvailabilityRequest, Notification, StockAlert
 
 # Answers a pharmacy can give (manual testing M3 added PARTIAL).
 ANSWER_STATUSES = ('CONFIRMED', 'PARTIAL', 'UNAVAILABLE')
@@ -240,3 +240,50 @@ def cancel_pending_requests_for_medicine(pharmacy: Pharmacy, medicine: Medicine)
     logger.info("Cancelled %d pending request(s) after stock removal: pharmacy='%s', medicine='%s'",
                 len(pending), pharmacy.pharmacy_name, medicine.medicine_name)
     return len(pending)
+
+
+# ---------------------------------------------------------------------------
+# Item 16: back-in-stock alerts
+# ---------------------------------------------------------------------------
+
+def has_stock_alert(user, medicine: Medicine) -> bool:
+    """Item 16: True when this logged-in customer already has an alert for the medicine."""
+    if not (user.is_authenticated and user.is_customer):
+        return False
+    return StockAlert.objects.filter(customer=user, medicine=medicine).exists()
+
+
+def add_stock_alert(customer, medicine: Medicine) -> bool:
+    """Item 16: turns the alert on. Returns True if a new alert was created."""
+    _, created = StockAlert.objects.get_or_create(customer=customer, medicine=medicine)
+    return created
+
+
+def remove_stock_alert(customer, medicine: Medicine) -> bool:
+    """Item 16: turns the alert off. Returns True if an alert was deleted."""
+    deleted, _ = StockAlert.objects.filter(customer=customer, medicine=medicine).delete()
+    return deleted > 0
+
+
+def send_back_in_stock_alerts(inventory) -> int:
+    """Item 16: called by Inventory.save() when a row goes from 0 to more than 0 units.
+    Sends one in-app notification per alert for the medicine, then deletes those alerts.
+    Returns the number of notifications sent."""
+    medicine = inventory.medicine
+    pharmacy = inventory.pharmacy
+    if not (medicine.is_active and medicine.schedule != Medicine.SCHEDULE_X and pharmacy.is_approved):
+        return 0
+    with transaction.atomic():
+        alerts = list(StockAlert.objects.filter(medicine=medicine).select_for_update())
+        if not alerts:
+            return 0
+        message = (
+            f"{medicine.medicine_name} is back in stock at {pharmacy.pharmacy_name}, "
+            f"{pharmacy.city} (pharmacy-reported)."
+        )
+        Notification.objects.bulk_create(
+            [Notification(user_id=alert.customer_id, message=message) for alert in alerts]
+        )
+        StockAlert.objects.filter(pk__in=[alert.pk for alert in alerts]).delete()
+    logger.info("Back-in-stock alerts sent: medicine id=%d, count=%d", medicine.id, len(alerts))
+    return len(alerts)

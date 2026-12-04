@@ -88,7 +88,8 @@ def pharmacy_detail_view(request, pk):
         messages.warning(request, "This pharmacy is pending administrative verification.")
         return redirect('search_medicines')
 
-    # Review N26: licence number only for the owner and admins.
+    # Item 30: the licence number is shown to everyone on this page (still hidden in search
+    # and discovery). can_see_licence now only controls the approval history.
     can_see_licence = request.user.is_authenticated and (
         request.user == pharmacy.owner or request.user.is_admin_user
     )
