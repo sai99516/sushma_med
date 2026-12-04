@@ -5,6 +5,7 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
+from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -268,3 +269,31 @@ def mark_all_notifications_read_view(request):
     count = mark_all_notifications_as_read(request.user)
     messages.success(request, f"Marked {count} notification{'s' if count != 1 else ''} as read.")
     return redirect('notifications')
+
+
+@login_required
+def delete_account_view(request):
+    """
+    Item 31: a customer deletes their own account (DPDP Act 2023, right to erasure).
+    POST only deletes, and only after the current password is typed again.
+    Requests, stock alerts and notifications are deleted with the user (CASCADE).
+    Pharmacy owners and admins are closed by the admin instead (pharmacy records are PROTECTed).
+    """
+    user = request.user
+    if not user.is_customer or user.is_admin_user:
+        messages.error(request, "To close a pharmacy or admin account, contact the admin.")
+        return redirect('profile')
+
+    error = None
+    if request.method == 'POST':
+        if user.check_password(request.POST.get('password', '')):
+            username = user.username
+            with transaction.atomic():
+                user.delete()
+            logout(request)
+            logger.info("Customer account deleted by its owner: %s", username)
+            messages.success(request, "Your account and your data were deleted.")
+            return redirect('home')
+        error = "Wrong password. Your account was not deleted."
+
+    return render(request, 'accounts/delete_account.html', {'error': error}, status=400 if error else 200)

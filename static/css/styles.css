@@ -570,3 +570,162 @@ h1, h2, h3, h4, h5, h6 {
   margin-top: 2.5rem;
   font-size: 0.82rem;
 }
+
+/* ==========================================================================
+   Item 10: bigger text
+   The "A+" button in the navbar adds class "large-text" to <html>.
+   Bootstrap sizes use rem, so the whole page grows with this one line.
+   ========================================================================== */
+html.large-text {
+  font-size: 18px;
+}
+
+.btn-text-size {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: var(--med-radius-sm);
+  font-weight: 700;
+  min-width: 44px;
+  min-height: 40px;
+  line-height: 1;
+}
+
+.btn-text-size:hover,
+.btn-text-size:focus,
+.btn-text-size[aria-pressed="true"] {
+  color: var(--med-primary);
+  background-color: #ffffff;
+  border-color: #ffffff;
+}
+
+/* ==========================================================================
+   Item 9: offline page (templates/offline.html, shown by the service worker)
+   No Bootstrap here: the CDN is not reachable when offline.
+   ========================================================================== */
+.offline-page {
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.offline-box {
+  flex: 0 0 auto;
+  max-width: 420px;
+  text-align: center;
+  background: var(--med-surface);
+  border: 1px solid var(--med-border);
+  border-radius: var(--med-radius-lg);
+  padding: 2rem 1.5rem;
+  box-shadow: var(--med-shadow-sm);
+}
+
+.offline-box h1 {
+  font-size: 1.5rem;
+  margin: 1rem 0 0.75rem;
+}
+
+.offline-retry {
+  min-height: 44px;
+  padding: 0.5rem 2rem;
+  border: none;
+  border-radius: var(--med-radius-sm);
+  background-color: var(--med-primary);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+/* ==========================================================================
+   Item 6: phone layout
+   ========================================================================== */
+
+/* Item 6: table -> cards on small phones.
+   Usage: <table class="table med-table table-cards"> and give every cell a label:
+   <td data-label="Medicine">...</td>. Use data-label="" for cells that need no label
+   (for example a row of buttons). Below 576px each row becomes a card. */
+@media (max-width: 575.98px) {
+  table.table-cards thead {
+    display: none;
+  }
+
+  table.table-cards,
+  table.table-cards tbody,
+  table.table-cards tr,
+  table.table-cards td {
+    display: block;
+    width: 100%;
+  }
+
+  table.table-cards tr {
+    background: var(--med-surface);
+    border: 1px solid var(--med-border);
+    border-radius: var(--med-radius-md);
+    margin-bottom: 0.75rem;
+    padding: 0.6rem 0.9rem;
+  }
+
+  table.table-cards tbody td {
+    border: none;
+    padding: 0.3rem 0;
+    text-align: left;
+  }
+
+  table.table-cards td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--med-text-secondary);
+  }
+
+  /* Cards stack, so the scroll wrapper must not force sideways scrolling. */
+  .table-responsive:has(> table.table-cards) {
+    overflow-x: visible;
+  }
+}
+
+/* Item 6: folding filters (no extra CSS needed, Bootstrap does it).
+   Markup convention for the lead to apply on list pages:
+     <button class="btn btn-med-outline d-md-none mb-2" type="button" data-bs-toggle="collapse"
+             data-bs-target="#filters" aria-expanded="false" aria-controls="filters">
+       <i class="bi bi-funnel me-1"></i> Filters
+     </button>
+     <div class="collapse d-md-block" id="filters"> ...filter form... </div>
+   On phones the filters are folded behind the button; from 768px they are always shown. */
+
+/* Item 6: bigger touch targets on phones (at least 44px, small buttons 40px). */
+@media (max-width: 767.98px) {
+  .btn,
+  .form-control,
+  .form-select,
+  .nav-link,
+  .page-link,
+  .dropdown-item {
+    min-height: 44px;
+  }
+
+  /* Keep the button text in the middle of the taller button.
+     In a flex box the space between an icon and the text is dropped, so "gap" puts it back. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3em;
+  }
+
+  .btn-sm {
+    min-height: 40px;
+  }
+
+  /* Footer: more room between links so they are easy to tap. */
+  .medifind-footer {
+    margin-top: 3rem;
+    padding-bottom: 2rem;
+  }
+
+  .medifind-footer li {
+    margin-bottom: 0.75rem !important;
+  }
+}

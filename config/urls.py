@@ -1,10 +1,16 @@
 from django.contrib import admin
 from django.urls import include, path
 from dashboard.views import home_view
+from . import views as shell_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', home_view, name='home'),
+    # Items 7, 9, 31: app shell pages (install as app, offline support, privacy)
+    path('manifest.webmanifest', shell_views.manifest_view, name='manifest'),
+    path('sw.js', shell_views.service_worker_view, name='service_worker'),
+    path('offline/', shell_views.offline_view, name='offline'),
+    path('privacy/', shell_views.privacy_view, name='privacy'),
     path('accounts/', include('accounts.urls')),
     path('medicines/', include('medicines.urls')),
     path('pharmacies/', include('pharmacies.urls')),

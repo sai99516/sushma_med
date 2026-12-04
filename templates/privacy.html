@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Privacy - MediFind{% endblock %}
+
+{% block content %}
+{# Item 31: privacy notice in plain words (India Digital Personal Data Protection Act, 2023). #}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="med-card p-4 p-md-5 privacy-page">
+      <h1 class="h3 fw-bold mb-2"><i class="bi bi-shield-lock me-2"></i>Privacy</h1>
+      <p class="text-muted">
+        MediFind is an academic demo project (final-year student project). This page explains, in plain words,
+        what data it keeps about you and what you can do about it.
+      </p>
+
+      <h2 class="h5 fw-bold mt-4">What we store</h2>
+      <ul>
+        <li><strong>Your account:</strong> username, name, email and phone number (and your password, stored only as a secure hash).</li>
+        <li><strong>Pharmacy details</strong> (pharmacy owners only): pharmacy name, address, phone, licence number, location and stock.</li>
+        <li><strong>Your requests:</strong> the availability requests you send to pharmacies and their replies.</li>
+        <li><strong>Stock alerts</strong> you set and <strong>in-app notifications</strong> you receive.</li>
+        <li><strong>Search words:</strong> the medicine name you searched and the town, for statistics.
+          These are anonymous: no user is linked to them.</li>
+        <li><strong>Your location</strong> from "Use my location" is only put in the address (URL) of that one search
+          to sort pharmacies by distance. It is <strong>not stored</strong>.</li>
+      </ul>
+
+      <h2 class="h5 fw-bold mt-4">Why</h2>
+      <p>To let you find medicines, send requests to pharmacies and get their replies, and to let pharmacies
+        keep their stock up to date. Anonymous search words show which medicines people look for.</p>
+
+      <h2 class="h5 fw-bold mt-4">Who sees it</h2>
+      <ul>
+        <li>When you send a request, that <strong>pharmacy</strong> sees your username, name and phone number with the request (so it can reply or call you).</li>
+        <li>MediFind <strong>admins</strong> can see accounts and pharmacy details to approve pharmacies and keep the site safe.</li>
+        <li>We do not sell or share your data with anyone else.</li>
+      </ul>
+
+      <h2 class="h5 fw-bold mt-4">How long</h2>
+      <p>Your data is kept until your account is deleted.</p>
+
+      <h2 class="h5 fw-bold mt-4">Your rights</h2>
+      <ul>
+        <li><strong>See your data:</strong> on your <a href="{% url 'profile' %}">profile</a> page, your dashboard and your requests.</li>
+        <li><strong>Correct your data:</strong> edit your details on your <a href="{% url 'profile' %}">profile</a> page.</li>
+        <li><strong>Delete your data:</strong> customers can use "Delete my account" on the profile page. This deletes your
+          account, your requests, your stock alerts and your notifications. Pharmacy accounts are closed by the admin
+          (pharmacy records are kept because customers' request history points to them).</li>
+      </ul>
+
+      <h2 class="h5 fw-bold mt-4">Contact</h2>
+      <p>For any privacy question or complaint, contact the MediFind admin: [TODO: contact email].</p>
+
+      <p class="small text-muted mt-4 mb-0">
+        MediFind does not sell medicines. It shows pharmacy-reported stock, which is not a guaranteed reservation
+        &mdash; call the pharmacy before you go.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

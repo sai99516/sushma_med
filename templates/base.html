@@ -7,6 +7,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}MediFind - Healthcare Intelligence & Pharmacy Inventory Platform{% endblock %}</title>
 
+  <script>
+    // Item 10: apply the saved "bigger text" choice before the page is drawn (no flash).
+    try {
+      if (localStorage.getItem('medifind-text-size') === 'large') {
+        document.documentElement.classList.add('large-text');
+      }
+    } catch (e) { /* storage blocked: normal text */ }
+  </script>
+
+  <!-- Item 7: install as an app (web app manifest + phone colours) -->
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <meta name="theme-color" content="#102A43">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="MediFind">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <!-- Item 9: open the CDN connections early (faster on slow internet) -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://unpkg.com" crossorigin>
+
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,14 +61,13 @@
 
 <body>
 
-  <!-- Medical Safety & Demonstration Notice Banner -->
+  <!-- Item 32: "we don't sell" notice -->
   <aside class="disclaimer-banner d-flex justify-content-between align-items-center"
-    aria-label="Academic Demonstration Notice">
+    aria-label="Important notice">
     <div class="container text-center">
       <i class="bi bi-info-circle-fill me-1 text-warning"></i>
-      <strong>Academic Demonstration Platform:</strong> MediFind displays pharmacy-reported stock updates. Availability
-      is not a guaranteed reservation; verify prior to arrival. Not intended for emergency triage or prescription
-      issuance.
+      MediFind does not sell medicines. It shows pharmacy-reported stock, which is not a guaranteed reservation
+      &mdash; call the pharmacy before you go.
     </div>
   </aside>
 
@@ -60,10 +80,17 @@
           <span class="fw-bold tracking-tight text-white fs-4">Medi<span style="color: #00D2D3;">Find</span></span>
         </a>
 
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain"
-          aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
-        </button>
+        <!-- Item 10: bigger text button (visible on phones without opening the menu) -->
+        <div class="d-flex align-items-center gap-1 order-lg-last ms-auto ms-lg-2">
+          <button type="button" class="btn btn-sm btn-text-size js-text-size-toggle" aria-pressed="false"
+            aria-label="Larger text" title="Larger text">
+            <span class="text-size-label">A+</span>
+          </button>
+          <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain"
+            aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+        </div>
 
         <div class="collapse navbar-collapse" id="navbarMain">
           <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
@@ -217,12 +244,17 @@
       <div class="row g-4">
         <div class="col-lg-4 col-md-6">
           <div class="navbar-brand-logo mb-3 text-white d-flex align-items-center gap-2">
-            <img src="{% static 'images/medifind-icon.svg' %}" alt="MediFind Logo" width="28" height="28" class="rounded-1">
+            <img src="{% static 'images/medifind-icon.svg' %}" alt="MediFind Logo" width="28" height="28" class="rounded-1" loading="lazy">
             <span class="fw-bold tracking-tight text-white fs-5">Medi<span style="color: #00D2D3;">Find</span></span>
           </div>
           <p class="small text-light opacity-75">
             A location-based medicine availability and pharmacy inventory intelligence platform. Eliminating physical
             store-to-store fatigue and connecting patients with verified local pharmacies transparently.
+          </p>
+          <!-- Item 32: same "we don't sell" sentence as the top banner -->
+          <p class="small text-warning footer-no-sale">
+            MediFind does not sell medicines. It shows pharmacy-reported stock, which is not a guaranteed reservation
+            &mdash; call the pharmacy before you go.
           </p>
           <div class="d-flex gap-3 fs-6 mt-3 text-info">
             <span><i class="bi bi-geo-alt me-1"></i> Location-Aware</span>
@@ -239,6 +271,7 @@
             <li class="mb-2"><a href="{% url 'pharmacy_discovery' %}">Store Inventory Directory</a></li>
             <li class="mb-2"><a href="{% url 'register_customer' %}">Patient Sign Up</a></li>
             <li class="mb-2"><a href="{% url 'register_pharmacy' %}">Pharmacy Onboarding</a></li>
+            <li class="mb-2"><a href="{% url 'privacy' %}">Privacy</a></li>
           </ul>
         </div>
 
@@ -278,6 +311,9 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
     integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 
+  <!-- MediFind app shell: service worker (Item 9) and bigger text button (Item 10) -->
+  <script src="{% static 'js/app.js' %}" defer></script>
+
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -285,9 +321,12 @@
   <!-- MediFind map helpers (DOM-built popups, review N1) -->
   <script src="{% static 'js/map_popup.js' %}"></script>
 
+  {# Item 9: dashboards load Chart.js; other pages do not #}
+  {% block chartjs %}
   <!-- Chart.js (pinned to 4.4.1 with SRI, review N38) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
     integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+  {% endblock %}
 
   {% block extra_js %}{% endblock %}
 </body>

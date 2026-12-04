@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete my account - MediFind{% endblock %}
+
+{% block content %}
+{# Item 31: customer deletes their own account (DPDP Act 2023: right to erasure). #}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="med-card p-4 p-md-5">
+      <h1 class="h4 fw-bold text-danger mb-3"><i class="bi bi-trash3 me-2"></i>Delete my account</h1>
+      <p>This deletes, for ever:</p>
+      <ul>
+        <li>your account ({{ user.username }}) and your contact details,</li>
+        <li>all your availability requests,</li>
+        <li>your stock alerts and your notifications.</li>
+      </ul>
+      <p class="fw-semibold">This cannot be undone.</p>
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label for="id_password" class="form-label">Type your current password to confirm</label>
+          <input type="password" name="password" id="id_password" class="form-control{% if error %} is-invalid{% endif %}"
+            autocomplete="current-password" required>
+          {% if error %}<div class="invalid-feedback d-block">{{ error }}</div>{% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-danger"><i class="bi bi-trash3 me-1"></i> Delete my account</button>
+          <a href="{% url 'profile' %}" class="btn btn-med-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% load static %}<!DOCTYPE html>
+{# Item 9: offline page. Standalone on purpose: no navbar, no user name, no messages, #}
+{# so the service worker can save it once and show it to anyone. #}
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102A43">
+  <title>You are offline - MediFind</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+
+<body class="offline-page">
+  <main class="offline-box">
+    <img src="{% static 'images/medifind-icon.svg' %}" alt="" width="64" height="64">
+    <h1>You are offline</h1>
+    <p>MediFind needs the internet to show pharmacy-reported stock. Check your connection and try again.</p>
+    <button type="button" class="offline-retry" onclick="window.location.reload()">Retry</button>
+  </main>
+</body>
+
+</html>
