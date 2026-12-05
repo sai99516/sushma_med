@@ -9,6 +9,7 @@ urlpatterns = [
     # Items 7, 9, 31: app shell pages (install as app, offline support, privacy)
     path('manifest.webmanifest', shell_views.manifest_view, name='manifest'),
     path('sw.js', shell_views.service_worker_view, name='service_worker'),
+    path('.well-known/assetlinks.json', shell_views.assetlinks_view, name='assetlinks'),  # v3 Android app
     path('offline/', shell_views.offline_view, name='offline'),
     path('privacy/', shell_views.privacy_view, name='privacy'),
     path('accounts/', include('accounts.urls')),

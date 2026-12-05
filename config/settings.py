@@ -182,6 +182,16 @@ MAP_DEFAULT_CENTER = (15.9053, 80.4681)
 MAP_DEFAULT_ZOOM = 11
 DISTANCE_CHOICES_KM = (1, 2, 5, 10, 25)
 
+# v3: Android app (Trusted Web Activity made with PWABuilder). /.well-known/assetlinks.json lists
+# this package and the SHA-256 fingerprint(s) of its signing key(s), so the app opens without a
+# browser bar. Several fingerprints are comma-separated (e.g. your upload key and Play's key).
+ANDROID_PACKAGE_NAME = os.environ.get('ANDROID_PACKAGE_NAME', 'app.medifind.twa').strip()
+ANDROID_SHA256_FINGERPRINTS = [
+    fp.strip().upper()
+    for fp in os.environ.get('ANDROID_SHA256_FINGERPRINTS', '').split(',')
+    if fp.strip()
+]
+
 # Authentication URLs
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'

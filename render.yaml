@@ -45,6 +45,12 @@ services:
         value: "True"
       - key: DEMO_ADMIN_PASSWORD
         sync: false
+      # v3 Android app (docs/ANDROID_APK.md): served in /.well-known/assetlinks.json.
+      # The fingerprint is the SHA-256 of the APK signing key (comma-separate several).
+      - key: ANDROID_PACKAGE_NAME
+        value: "app.medifind.twa"
+      - key: ANDROID_SHA256_FINGERPRINTS
+        sync: false
       - key: PYTHON_VERSION
         value: "3.11.9"
       # Email for password reset (review N6). Fill these in the Render dashboard.

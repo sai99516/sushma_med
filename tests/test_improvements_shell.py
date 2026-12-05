@@ -63,7 +63,7 @@ class ServiceWorkerTests(TestCase):
     def test_content(self):
         body = self.response.content.decode()
         self.assertIn("var OFFLINE_URL = '/offline/'", body)
-        self.assertIn('medifind-v1', body)
+        self.assertIn('medifind-v2', body)
         self.assertIn('/static/css/styles.css', body)
         self.assertIn('/static/js/app.js', body)
         # Navigations go to the network only; the only cache.put is in the static branch.

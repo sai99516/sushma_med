@@ -3,7 +3,10 @@ App shell views: install as an app (Item 7), weak internet (Item 9) and privacy 
 
 These pages need no login and no database.
 """
+import re
+
 from django.conf import settings
+from django.http import JsonResponse
 from django.shortcuts import render
 from django.templatetags.static import static
 from django.urls import reverse
@@ -11,7 +14,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET
 
 # Item 9: bump this when sw.js itself changes, so old caches are deleted.
-SW_CACHE_VERSION = 'medifind-v1'
+SW_CACHE_VERSION = 'medifind-v2'
 
 # Item 9: static files saved on install, so the offline page always looks right.
 PRECACHE_STATIC_FILES = [
@@ -22,7 +25,11 @@ PRECACHE_STATIC_FILES = [
     'images/favicon.svg',
     'images/favicon-192x192.png',
     'images/icon-512.png',
+    'images/icon-maskable-192.png',
 ]
+
+# v3: a SHA-256 certificate fingerprint as keytool prints it (32 hex bytes with colons).
+FINGERPRINT_RE = re.compile(r'^([0-9A-F]{2}:){31}[0-9A-F]{2}$')
 
 
 @require_GET
@@ -57,3 +64,25 @@ def offline_view(request):
 def privacy_view(request):
     """Item 31: privacy notice in plain words (India DPDP Act 2023)."""
     return render(request, 'privacy.html')
+
+
+@require_GET
+@cache_control(max_age=3600, public=True)
+def assetlinks_view(request):
+    """
+    v3: Digital Asset Links for the Android app (docs/ANDROID_APK.md). Lists the package from
+    ANDROID_PACKAGE_NAME and the valid fingerprints from ANDROID_SHA256_FINGERPRINTS.
+    With no valid fingerprint it returns [] (the app then shows a browser bar).
+    """
+    fingerprints = [fp for fp in settings.ANDROID_SHA256_FINGERPRINTS if FINGERPRINT_RE.match(fp)]
+    statements = []
+    if settings.ANDROID_PACKAGE_NAME and fingerprints:
+        statements.append({
+            'relation': ['delegate_permission/common.handle_all_urls'],
+            'target': {
+                'namespace': 'android_app',
+                'package_name': settings.ANDROID_PACKAGE_NAME,
+                'sha256_cert_fingerprints': fingerprints,
+            },
+        })
+    return JsonResponse(statements, safe=False)
