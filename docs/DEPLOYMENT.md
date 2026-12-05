@@ -37,6 +37,8 @@ variables win over `.env`. Yes/no values accept `true`, `1`, `yes` or `on`.
 | `PYTHON_VERSION` | `3.11.9` in `render.yaml` | Render only: which Python to install |
 | `DEMO_SEED` | unset (`True` in `render.yaml`) | `True`: `build.sh` runs `seed_data` on every deploy, and `seed_data` may run with DEBUG=False (online demo only) |
 | `DEMO_ADMIN_PASSWORD` | none (you type it in the Render dashboard) | Password of the demo `admin` user online. Needs at least 12 characters, or `seed_data` stops |
+| `ANDROID_PACKAGE_NAME` | `app.medifind.twa` (also in `render.yaml`) | v3: package name of the Android app, listed in `/.well-known/assetlinks.json` ([ANDROID_APK.md](ANDROID_APK.md)) |
+| `ANDROID_SHA256_FINGERPRINTS` | empty (`sync: false` in `render.yaml`) | v3: SHA-256 fingerprint(s) of the APK signing key, comma-separated (`AB:CD:...`, 32 pairs). Empty: `assetlinks.json` is `[]` and the app shows a browser bar |
 
 Fixed settings: `TIME_ZONE = 'Asia/Kolkata'` with `USE_TZ = True`; after login → dashboard, after
 logout → home; logs go to the console.
@@ -49,7 +51,7 @@ runs the web service and connects to Neon over SSL.
 | File | Job |
 |---|---|
 | `render.yaml` | Render Blueprint: one free web service `medifind` (start command `gunicorn config.wsgi:application`) in the **Singapore** region (closest to India), with the variables above. No database: `DATABASE_URL` has `sync: false`, so Render asks you for the Neon connection string |
-| `build.sh` | Runs on every deploy: stops with an error if `DATABASE_URL` is missing on Render, then `pip install -r requirements.txt`, `collectstatic`, `migrate` (23 migrations, creates the tables in Neon), and `seed_data` when `DEMO_SEED=True` |
+| `build.sh` | Runs on every deploy: stops with an error if `DATABASE_URL` is missing on Render, then `pip install -r requirements.txt`, `collectstatic`, `migrate` (26 migrations, creates the tables in Neon), and, when `DEMO_SEED=True`, `seed_data` and then `fill_demo_extras` (v3 demo fields) |
 | `config/settings.py` | Reads `DATABASE_URL` and makes PostgreSQL connections use `sslmode=require` when DEBUG is False |
 | `.github/workflows/ci.yml` | GitHub Actions: lint, checks and both test suites on every push |
 
@@ -156,6 +158,23 @@ settings, `TRUSTED_PROXY_COUNT=1`, `DEMO_SEED=True` and `PYTHON_VERSION`.
   `DEMO_ADMIN_PASSWORD`) and puts the stock quantities of the seeded rows back to the demo numbers.
   Your own new pharmacies, medicines and requests stay. If you do not want this, set `DEMO_SEED` to
   `False` in the dashboard after the first deploy.
+- **v3 demo fields** (home delivery, minimum stock, expiry dates): the v3 database migrations add these columns
+  empty. `build.sh` then runs `python manage.py fill_demo_extras` (only when `DEMO_SEED=True`), which
+  fills **only** those fields, **only** for pharmacies whose name starts with `[DEMO]` and their stock
+  rows, and **only** where the field is still empty. It deletes nothing and does not change quantities,
+  prices or "updated" times, so it is safe on every deploy (the second run fills nothing). See what it
+  would do first, from your own computer against Neon:
+
+  ```bash
+  DEBUG=False SECRET_KEY=any-local-value ALLOWED_HOSTS=localhost DEMO_SEED=True     DATABASE_URL="NEON_CONNECTION_STRING" python manage.py fill_demo_extras --dry-run
+  ```
+
+  An owner's own delivery setting, minimum or expiry date is never overwritten. Expiry dates are counted
+  from the day they were filled, so over the months more demo rows become "expired" (hidden), like real
+  stock.
+- **Prescription photos are stored in Neon** (Render's free disk is wiped on every deploy). Each photo is
+  about 100–300 KB after compression, so the 0.5 GB limit allows a few thousand; photos are deleted
+  30 days after their request is closed.
 - **A redeploy does not undo the approval demo.** Once you approve "[DEMO] Patel Nagar Pharmacy" online,
   it stays approved (and its new stock and requests stay), because `seed_data` does not change
   existing pharmacies. Rehearse the approval step locally; online, use the second pending shop
@@ -190,6 +209,10 @@ gunicorn config.wsgi:application
 
 ## 4. Backups
 
+**Before merging v3 into `main`** (which deploys and runs the new migrations on Neon), take a backup:
+in the Neon dashboard create a **branch** of the main branch (an instant copy you can switch back to),
+or run the `pg_dump` command below.
+
 There is no backup script. Neon keeps a short restore window on the free plan (you can restore a branch to
 an earlier point in time in the Neon dashboard), but take your own copy before a demo. Manual options:
 
@@ -208,5 +231,7 @@ backup).
 - Free Render plan: the service sleeps after about 15 minutes idle. The free Neon database does not
   expire, but has 0.5 GB of storage and sleeps after about 5 minutes idle (see section 2).
 - The service worker (offline page) works only over HTTPS or on `localhost`. Render gives HTTPS.
+- Uploads: Django checks the 2 MB photo limit after the file has arrived; there is no upload limit in
+  front of the app on the free plan.
 - `static/admin/js/admin/RelatedObjectLookups.js` patches a Django admin file; delete it after
   upgrading to Django 6.x.

@@ -1,7 +1,7 @@
 # Architecture
 
 How MediFind is built: the parts, the database, who may open what, and the security controls.
-Checked against the code on `main` (v2.1, 2026-12-04). Running online at https://medifind-tzh7.onrender.com.
+Checked against the code on `main` (v2.1, 2026-12-04), updated for the v3 features (branch `feat/v3`, 2026-12-05). Running online at https://medifind-tzh7.onrender.com.
 
 ## 1. The big picture
 
@@ -28,7 +28,9 @@ MediFind is one Django project (one program, one database) that renders HTML on 
   (text size button, "Use my location", service worker registration).
 - **Installable app (PWA):** `/manifest.webmanifest` (name, icons, full screen) and a service worker
   `/sw.js` (`templates/pwa/sw.js`). The service worker keeps the static files and one offline page;
-  it never stores HTML pages. The same code runs in the browser and as the installed app.
+  it never stores HTML pages. The same code runs in the browser and as the installed app. The Android
+  APK (v3) is the same site in a Trusted Web Activity made with PWABuilder; `/.well-known/assetlinks.json`
+  lets it open without a browser bar ([ANDROID_APK.md](ANDROID_APK.md)).
 - **Phone layout:** on screens narrower than 576px, tables with the class `table-cards` turn into
   labelled cards (`static/css/styles.css`), the search filters fold behind a "Search & filters"
   button, and buttons are at least 40px high. An "A+" button makes all text larger and is remembered
@@ -112,24 +114,27 @@ with `Count(..., filter=Q(...))`.
 
 ![ER diagram](diagrams/er_diagram.png)
 
-Source: [diagrams/er_diagram.mmd](diagrams/er_diagram.mmd). Nine models, 23 migrations, 15 named indexes. Django's ORM writes the SQL; there is no raw SQL. Times are stored in UTC and shown in
+Source: [diagrams/er_diagram.mmd](diagrams/er_diagram.mmd). Twelve models, 26 migrations, 15 named indexes. Django's ORM writes the SQL; there is no raw SQL. Times are stored in UTC and shown in
 Asia/Kolkata time.
 
 | Model | Key fields and rules |
 |---|---|
 | **User** (`accounts`) | Django's user plus `email` (unique), `role` (`CUSTOMER` / `PHARMACY` / `ADMIN`), `phone_number` |
-| **Pharmacy** | `owner` one-to-one to User; `registration_number` unique; `city`, `pincode` (6 digits, not starting with 0); optional `latitude`/`longitude`; optional `opens_at`/`closes_at` (equal = open 24 hours, closes before it opens = open overnight); `approval_status` (`PENDING` / `APPROVED` / `REVOKED`); `is_approved` kept in sync by `save()`. Properties `is_open_now` (Asia/Kolkata time) and `whatsapp_number` |
+| **Pharmacy** | `owner` one-to-one to User; `registration_number` unique; `city`, `pincode` (6 digits, not starting with 0); optional `latitude`/`longitude`; optional `opens_at`/`closes_at` (equal = open 24 hours, closes before it opens = open overnight); `closed_on` (the "Closed today" date; only today's date counts); `delivers` + `delivery_radius_km` (1–50, measured in a straight line from the shop's coordinates); `approval_status` (`PENDING` / `APPROVED` / `REVOKED`); `is_approved` kept in sync by `save()`. Properties `is_open_now` (Asia/Kolkata time, False when closed today), `offers_delivery`, `delivers_to(lat, lng)` and `whatsapp_number`. `open_now_q()` is the same "open now" rule as a database filter |
+| **FavouritePharmacy** | customer + pharmacy (unique together), `created_at`. The customer's saved shops |
 | **PharmacyApprovalLog** | one row per approval change: pharmacy, from/to status, `changed_by` (SET_NULL), optional `reason` (max 500), time |
 | **Medicine** | name, generic name, strength, dosage form, category, `schedule` (`OTC` / `H` / `H1` / `X`, default OTC), `is_active` (False = archived). Name + strength (ignoring case) + form are unique. Property `needs_prescription` (H or H1) |
 | **SearchLog** | one row per keyword search (first page only): `query`, `city`, `in_stock_results`, `created_at`. **No user is stored.** Feeds the owner's "searched but not found" card and the admin statistics |
-| **Inventory** | pharmacy + medicine (unique together), `quantity`, optional `price` (MRP in rupees, not negative), `availability_status` computed in `save()` (>10 In Stock, 1–10 Low, 0 Out), `updated_at` (drives freshness). `save()` also starts the back-in-stock alerts (below) |
-| **AvailabilityRequest** | customer, pharmacy and medicine (pharmacy and medicine are PROTECT, so history is kept); `quantity_requested` (1–1000); `status` (`PENDING` / `CONFIRMED` / `PARTIAL` / `UNAVAILABLE` / `CANCELLED`); `available_quantity` (only for PARTIAL, 1 to requested − 1); `cancel_reason` (`CUSTOMER` / `STOCK_REMOVED` / `PHARMACY_REVOKED`); messages up to 1000 characters |
+| **Inventory** | pharmacy + medicine (unique together), `quantity`, optional `price` (MRP in rupees, not negative), `availability_status` computed in `save()` (>10 In Stock, 1–10 Low, 0 Out), `updated_at` (drives freshness); optional `min_quantity` (owner's minimum) and `expiry_date` (one date per row; expired = hidden from the public by `Inventory.objects.not_expired()` / `not_expired_q()`). `save()` also starts the back-in-stock alerts (below) |
+| **StockReport** | a customer's "wrong stock" report: inventory row, reporter, `reason`, `note` (max 300), `is_resolved`, `resolved_by`, times |
+| **AvailabilityRequest** | customer, pharmacy and medicine (pharmacy and medicine are PROTECT, so history is kept); `quantity_requested` (1–1000); `status` (`PENDING` / `CONFIRMED` / `PARTIAL` / `UNAVAILABLE` / `CANCELLED` / `OUT_FOR_DELIVERY` / `DELIVERED`); `is_delivery`, `delivery_address`, `delivery_phone`, `delivery_lat`/`delivery_lng` (home delivery); `available_quantity` (only for PARTIAL, 1 to requested − 1); `cancel_reason` (`CUSTOMER` / `STOCK_REMOVED` / `PHARMACY_REVOKED`); messages up to 1000 characters |
 | **Notification** | user, message, `is_read`, optional `request` link (so the owner's "new request" notification is marked read when the request is opened or answered) |
 | **StockAlert** | customer + medicine (unique together), `created_at`. "Tell me when this medicine is back in stock" at any approved pharmacy. Sent once, then deleted |
+| **PrescriptionImage** | one-to-one with a request: `image` (binary JPEG, at most 1600 px, no EXIF), `size_bytes`, width, height. In its own table so request lists never load the bytes. Stored in the database because Render's free plan has no lasting disk; deleted 30 days after the request is closed |
 
 **Back-in-stock trigger.** `Inventory.save()` reads the old quantity first. If the row was new or had
 0 units and now has more than 0, it calls `requests_app.services.send_back_in_stock_alerts()`. That
-function (only for an approved pharmacy, an active medicine, never Schedule X) creates one in-app
+function (only for an approved pharmacy, an active medicine, a row that is not expired, never Schedule X) creates one in-app
 notification per alert ("… is back in stock at …, (pharmacy-reported)") and deletes those alerts, in one
 transaction. It works the same for the stock form, the quick buttons and the CSV upload.
 
@@ -147,9 +152,13 @@ and Django admin refuse them, and public pages, requests and alerts exclude them
   first change wins. Creating a request locks the customer row, so two quick submits cannot both pass
   the duplicate and rate-limit checks.
 
-**Migrations (23):** `accounts` 0001–0003, `inventory` 0001–0004, `medicines` 0001–0004, `pharmacies`
-0001–0007, `requests_app` 0001–0005. The four new ones (`*_improvements`) add `Inventory.price`,
-`Medicine.schedule` and `SearchLog`, `Pharmacy.opens_at`/`closes_at`, and `StockAlert`. Apply with `python manage.py migrate`; check with
+**Migrations (26):** `accounts` 0001–0003, `inventory` 0001–0005, `medicines` 0001–0004, `pharmacies`
+0001–0008, `requests_app` 0001–0006. The four `*_improvements` ones add `Inventory.price`,
+`Medicine.schedule` and `SearchLog`, `Pharmacy.opens_at`/`closes_at`, and `StockAlert`. The three
+`*_v3_features` ones add delivery, "Closed today" and `FavouritePharmacy` (pharmacies), minimum,
+expiry and `StockReport` (inventory), and the delivery fields and `PrescriptionImage` (requests_app).
+New columns have a database default (`db_default`), so the old code keeps working while a deploy
+switches over. Apply with `python manage.py migrate`; check with
 `python manage.py makemigrations --check`.
 
 ## 6. Roles and permissions
@@ -169,14 +178,15 @@ Every query for private data also includes the owner (for example
 
 | Area | URLs | Who |
 |---|---|---|
-| Public | `/`, `/medicines/search/`, `/medicines/suggest/`, `/medicines/<id>/`, `/pharmacies/`, `/pharmacies/<id>/`, `/privacy/`, `/offline/`, `/manifest.webmanifest`, `/sw.js` | everyone; a non-approved pharmacy only for its owner and admins; the licence number is shown on the shop page, the approval history only to owner and admins; a Schedule X medicine gives 404 |
+| Public | `/`, `/medicines/search/`, `/medicines/suggest/`, `/medicines/<id>/`, `/pharmacies/`, `/pharmacies/<id>/`, `/privacy/`, `/offline/`, `/manifest.webmanifest`, `/sw.js`, `/.well-known/assetlinks.json` | everyone; a non-approved pharmacy only for its owner and admins; the licence number is shown on the shop page, the approval history only to owner and admins; a Schedule X medicine gives 404 |
 | Accounts | register, login (visitors); logout (POST); profile, notifications, password change; password reset; `/accounts/delete/` (customers only, POST with the password) | logged-in users, except register/login/reset |
-| Customer | `/requests/create/<pharmacy>/<medicine>/` (customers only), `/requests/my-requests/`, `/requests/<id>/cancel/` (POST, PENDING only), `/requests/alerts/<medicine>/add/` and `/remove/` (POST, customers only) | customers (admins can view the list) |
-| Pharmacy | `/inventory/` (+ add, edit, delete, `<id>/quick/` (POST: +1, −1, out of stock), `upload/`, `upload/sample.csv`), `/requests/pharmacy-inbox/`, `/requests/<id>/respond/`, `/pharmacies/profile/edit/` | pharmacy owners; a revoked pharmacy cannot change stock or answer |
-| Admin | `/dashboard/admin-portal/` (with statistics), `/dashboard/admin-portal/export/<pharmacies/users/requests>.csv`, `/pharmacies/manage/list/`, `/pharmacies/manage/<id>/toggle-approval/` (POST; approve needs the three checklist ticks: licence, address, phone), `/pharmacies/manage/users/`, `/pharmacies/manage/requests/`, `/medicines/manage/` (+ add, edit) | admins |
+| Customer | `/requests/create/<pharmacy>/<medicine>/` (customers only), `/requests/my-requests/`, `/requests/<id>/cancel/` (POST, PENDING only), `/requests/alerts/<medicine>/add/` and `/remove/` (POST, customers only), `/pharmacies/<id>/favourite/` (POST), `/inventory/<id>/report/` (customers only) | customers (admins can view the list) |
+| Request details | `/requests/<id>/` and `/requests/<id>/prescription/` (the photo) | **only** the request's customer and the owner of its pharmacy (anyone else, admins too, gets 404) |
+| Pharmacy | `/inventory/` (+ add, edit, delete, `<id>/quick/` (POST: +1, −1, out of stock), `upload/`, `upload/sample.csv`), `/requests/pharmacy-inbox/`, `/requests/<id>/respond/`, `/requests/<id>/delivery/` (POST: out for delivery, delivered), `/pharmacies/profile/edit/`, `/pharmacies/profile/closed-today/` (POST) | pharmacy owners; a revoked pharmacy cannot change stock or answer |
+| Admin | `/dashboard/admin-portal/` (with statistics), `/dashboard/admin-portal/export/<pharmacies/users/requests>.csv`, `/pharmacies/manage/list/`, `/pharmacies/manage/<id>/toggle-approval/` (POST; approve needs the three checklist ticks: licence, address, phone), `/pharmacies/manage/users/`, `/pharmacies/manage/requests/`, `/medicines/manage/` (+ add, edit), `/inventory/reports/` (+ `<id>/resolve/`, POST) | admins |
 | Django admin | `/admin/` | `is_staff` users |
 
-There are 52 app URLs; anything else shows the 404 page.
+There are 61 app URLs; anything else shows the 404 page.
 
 ## 7. Security
 
@@ -205,6 +215,15 @@ No external penetration test has been done. The controls in the code:
 - **Service worker:** never caches HTML pages (they can hold private data and stock that must not go
   stale); it caches only same-site `/static/` files and the offline page. POST and other sites are not
   touched.
+- **Prescription photos:** JPG/PNG only, at most 2 MB, checked by Pillow (real image, not more than 40
+  million pixels, so an "image bomb" is refused before decoding), turned upright and saved again as a
+  JPEG of at most 1600 px; saving again drops EXIF (camera, date, GPS). Served only to the request's
+  customer and pharmacy owner, with `Cache-Control: private, no-store` and `nosniff`; not in Django admin.
+  Deleted 30 days after the request is closed (`purge_old_prescriptions()`, run when a request is sent).
+- **Delivery details:** address, phone and location are shown only to the customer and that pharmacy's
+  owner (hidden in Django admin and the admin request monitor). The radius check runs on the server.
+- **Android app:** `/.well-known/assetlinks.json` lists only the package from `ANDROID_PACKAGE_NAME` and
+  fingerprints from `ANDROID_SHA256_FINGERPRINTS` that have the right format ([ANDROID_APK.md](ANDROID_APK.md)).
 - **Delete account:** only for customers, only on POST and only after typing the current password again;
   a GET deletes nothing. Requests, alerts and notifications are deleted with the user.
 - **Privacy:** `SearchLog` stores no user; the privacy page (`/privacy/`) says what is stored.
@@ -215,7 +234,8 @@ No external penetration test has been done. The controls in the code:
   finding N26 by the student's decision. It is still not searchable and not shown in search results or
   the directory, and it is unique, so one licence cannot be used for a second pharmacy. The approval
   history is still only for owner and admins.
-- **Known gaps:** per-process rate limit, no Content-Security-Policy header, no two-factor login, and
+- **Known gaps:** a large upload is received before its size is checked (no upload limit in front of
+  Django on the free plan; gunicorn's timeout still applies), per-process rate limit, no Content-Security-Policy header, no two-factor login, and
   stock is pharmacy-reported (self-reported).
 
 ## 8. Where do I find …?
@@ -237,4 +257,9 @@ No external penetration test has been done. The controls in the code:
 | "Answered once" and partial answers | `respond_to_availability_inquiry()`, `requests_app/services.py:114` |
 | Cancel when stock is deleted | `inventory_delete_view()`, `inventory/views.py:160` |
 | Settings and their defaults | `config/settings.py` and [DEPLOYMENT.md](DEPLOYMENT.md) |
-| Demo data | `medicines/management/commands/seed_data.py` |
+| Demo data | `medicines/management/commands/seed_data.py`; v3 fields: `medicines/demo_extras.py` and `fill_demo_extras` |
+| v3: delivery request and steps | `create_availability_inquiry()`, `update_delivery_status()` in `requests_app/services.py`; `DeliveryRequestForm` in `requests_app/forms.py` |
+| v3: "Open now" filter, "Closed today", favourites | `open_now_q()`, `pharmacies/models.py`; `set_closed_today()`, `toggle_favourite()` in `pharmacies/services.py` |
+| v3: expiry, minimum, wrong-stock reports | `not_expired_q()`, `inventory/models.py`; `get_stock_alerts()`, `report_wrong_stock()` in `inventory/services.py` |
+| v3: prescription photos | `requests_app/images.py`; `prescription_image_view()`, `requests_app/views.py` |
+| v3: Android app | `assetlinks_view()`, `config/views.py`; [ANDROID_APK.md](ANDROID_APK.md) |

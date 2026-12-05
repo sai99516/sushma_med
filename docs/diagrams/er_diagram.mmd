@@ -11,6 +11,11 @@ erDiagram
     USER |o--o{ PHARMACY_APPROVAL_LOG : "made the change"
     USER ||--o{ STOCK_ALERT : "asks to be told (as customer)"
     MEDICINE ||--o{ STOCK_ALERT : "is watched in"
+    USER ||--o{ FAVOURITE_PHARMACY : "saves (as customer)"
+    PHARMACY ||--o{ FAVOURITE_PHARMACY : "is saved in"
+    INVENTORY ||--o{ STOCK_REPORT : "is reported in"
+    USER ||--o{ STOCK_REPORT : "reports (as customer)"
+    AVAILABILITY_REQUEST ||--o| PRESCRIPTION_IMAGE : "has photo"
 
     USER {
         int id PK
@@ -30,6 +35,9 @@ erDiagram
         decimal longitude
         time opens_at "optional"
         time closes_at "optional"
+        date closed_on "Closed today switch"
+        bool delivers "home delivery"
+        int delivery_radius_km "optional"
         string approval_status "PENDING / APPROVED / REVOKED"
         bool is_approved
     }
@@ -58,6 +66,8 @@ erDiagram
         int medicine_id FK
         int quantity
         decimal price "MRP, optional"
+        int min_quantity "owner's minimum, optional"
+        date expiry_date "optional; expired = hidden"
         string availability_status "IN_STOCK / LOW_STOCK / OUT_OF_STOCK"
         datetime updated_at
     }
@@ -67,7 +77,12 @@ erDiagram
         int pharmacy_id FK
         int medicine_id FK
         int quantity_requested
-        string status "PENDING / CONFIRMED / PARTIAL / UNAVAILABLE / CANCELLED"
+        string status "PENDING / CONFIRMED / PARTIAL / UNAVAILABLE / CANCELLED / OUT_FOR_DELIVERY / DELIVERED"
+        bool is_delivery
+        string delivery_address
+        string delivery_phone
+        decimal delivery_lat
+        decimal delivery_lng
         int available_quantity
         string cancel_reason
         string pharmacy_response
@@ -91,5 +106,28 @@ erDiagram
         string query
         string city
         int in_stock_results
+        datetime created_at
+    }
+    FAVOURITE_PHARMACY {
+        int id PK
+        int customer_id FK
+        int pharmacy_id FK "unique with customer"
+        datetime created_at
+    }
+    STOCK_REPORT {
+        int id PK
+        int inventory_id FK
+        int reporter_id FK
+        string reason
+        string note
+        bool is_resolved
+        int resolved_by_id FK
+        datetime created_at
+    }
+    PRESCRIPTION_IMAGE {
+        int id PK
+        int request_id FK "one-to-one"
+        binary image "JPEG, max 1600 px, no EXIF"
+        int size_bytes
         datetime created_at
     }

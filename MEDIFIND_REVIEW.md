@@ -601,3 +601,33 @@ Neon free PostgreSQL over SSL). No app logic, models or migrations changed; `db.
   (one CDN download failure on the first run, passed on re-run).
 - **Left as is:** unit/e2e test fixtures still use made-up Hyderabad/Bengaluru addresses (test data
   only, not demo data); `db.sqlite3.bak` (local, git-ignored backup) kept.
+
+## v3 features (branch `feat/v3`, 2026-12-05)
+
+Ten new features plus the Android APK preparation. Not merged yet; `main` is still v2.1.
+
+- **Built:** (1) delivery badge (owner sets delivers + radius 1–50 km); (2) home-delivery request
+  (address, phone, browser location checked server-side with Haversine against the radius; cash on
+  delivery by the pharmacy itself; statuses Out for delivery → Delivered with conditional updates;
+  prescription medicines say "show the prescription at delivery"); (3) "Open now only" filter on
+  medicine search and `/pharmacies/` (overnight and 24-hour shops handled in the query); (4) "Closed
+  today" switch; (5) "Report wrong stock" (one open report per customer, row and day; owner notified
+  without the reporter's name; admin Stock Reports page); (6) minimum quantity per row with dashboard
+  list; (7) expiry date: expired rows hidden everywhere a customer looks (search, medicine, shop, home
+  count, other brands, requests, back-in-stock alerts), owner sees "expiring in 30 days"; (8) favourite
+  shops; (9) Share on WhatsApp (shop and medicine pages); (10) prescription photo stored compressed in
+  the database (`PrescriptionImage`, separate table), JPG/PNG up to 2 MB, re-encoded without EXIF,
+  visible only to the customer and that shop's owner (404 for everyone else, admin included), never
+  cached, deleted 30 days after the request is closed.
+- **Android:** manifest completed for PWABuilder (id, maskable icons 192/512, screenshots, shortcuts),
+  `/.well-known/assetlinks.json` from `ANDROID_PACKAGE_NAME` (`app.medifind.twa`) and
+  `ANDROID_SHA256_FINGERPRINTS` (invalid values ignored; `[]` without one). Steps in
+  `docs/ANDROID_APK.md`.
+- **Demo data:** `fill_demo_extras` fills only empty v3 fields of `[DEMO]` shops (12 shops deliver,
+  minimum and expiry dates on stock rows; Clock Tower gets one expired, two expiring, two below minimum)
+  with conditional updates; deletes nothing, keeps quantities and "updated" times; run by `seed_data`
+  and by `build.sh` when `DEMO_SEED=True`. A second run fills nothing.
+- **Deploy safety:** all new columns have `db_default`, so the old code keeps running during the
+  switch-over; 3 new migrations (26 in total), 3 new models (12 in total). Back up Neon before merging.
+- **Tests:** `tests/test_v3_features.py` (46 tests) and `e2e/test_v3.py` (3 tests); two older tests
+  adjusted for the new share link and note text. Results are in `docs/TESTING.md`, section 4.

@@ -1,10 +1,10 @@
 # MediFind – Presentation Pack
 
-Matches the code on `main` (v2.1, 2026-12-04). **Live demo: https://medifind-tzh7.onrender.com**
+Matches the code on branch `feat/v3` (v3, 2026-12-05; `main` is v2.1 until it is merged). **Live demo: https://medifind-tzh7.onrender.com**
 (Render free web service + Neon free PostgreSQL). The demo script below is also an automated browser
 test (`e2e/test_00_demo_script.py`), and its pages and logins were checked on the live site.
-Test counts: 273 unit tests (21 files) and 76 browser tests (8 files).
-Latest results: all 273 unit tests and all 76 browser tests passed on 2026-12-04. Run the tests yourself before quoting numbers (see section 6, Q11).
+Test counts: 319 unit tests (22 files) and 79 browser tests (9 files).
+Latest results: see [docs/TESTING.md](docs/TESTING.md#4-latest-results). Run the tests yourself before quoting numbers (see section 6, Q11).
 Diagrams for the slides: [docs/diagrams/](docs/diagrams/); screenshots: [docs/screenshots/](docs/screenshots/);
 backup video: [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm).
 
@@ -60,6 +60,10 @@ Ponnur (distance matters).
   always "pharmacy-reported". A note says MediFind does not sell medicines.
 - Works on phones (cards instead of wide tables, folding filters), can be installed as an app, shows an
   offline page without internet, "A+" button for larger text, privacy page.
+- **v3:** "Open now only" filter on medicine search and on `/pharmacies/`; "Home delivery up to N km"
+  badge on shop pages and results; "Closed today" badge; **Share on WhatsApp** on shop and medicine
+  pages. Expired stock is never shown as available.
+- An Android app (APK) can be made from the site with PWABuilder ([docs/ANDROID_APK.md](docs/ANDROID_APK.md)).
 
 **Customer**
 - Register, log in, Sign Out (button), edit profile, change or reset password, delete my account (needs
@@ -71,6 +75,15 @@ Ponnur (distance matters).
 - "My Requests" with status tabs (including Partially Available, e.g. "60 of 100 available"); cancel while
   pending. Cancelled requests say why (by the customer, medicine removed, pharmacy no longer approved).
   Notifications page and dashboard.
+- **v3:** **Home delivery**: tick "Home delivery" on a request to a shop that delivers, add address,
+  phone and location (must be inside the shop's radius). Cash on delivery; the pharmacy delivers
+  itself. Statuses Out for delivery → Delivered. Prescription medicines: "show the prescription at
+  delivery".
+- **v3:** **Prescription photo** (JPG/PNG, up to 2 MB) with a request. It is compressed and stored in
+  the database (not on disk); only the customer and that shop's owner can open it (not even the admin).
+  Deleted 30 days after the request is closed.
+- **v3:** **Favourite shops** (save on the shop page, listed on the dashboard) and **Report wrong
+  stock** on a stock row (the owner gets a notification without the customer's name).
 
 **Pharmacy owner**
 - Register the pharmacy (licence number, 6-digit pincode, opening hours, optional map coordinates). It
@@ -85,6 +98,10 @@ Ponnur (distance matters).
 - Dashboard with a stock chart and "Searched but not found nearby" (what people looked for in the
   town and did not find). Changing name, address or location sends the pharmacy back to Pending;
   changing only the hours does not.
+- **v3:** Delivery settings in the profile (delivers yes/no, radius 1–50 km); **Closed today** switch on
+  the dashboard (hidden from "Open now" until midnight); delivery steps on the request page.
+- **v3:** Per stock row an optional **minimum** and **expiry date**. The dashboard lists items below the
+  minimum, expired and "expiring in 30 days"; expired rows are hidden from customers.
 
 **Admin**
 - Admin dashboard: counts, pending approvals with a "Review & approve" link, recent requests,
@@ -96,6 +113,7 @@ Ponnur (distance matters).
 - Medicine catalogue: add, edit, archive (no delete), with the drug schedule (OTC, H, H1; Schedule X is
   refused). Users list and all-requests monitor (with a Partially Available filter). Django admin at
   `/admin/`.
+- **v3:** **Stock Reports** page: wrong-stock reports from customers, marked resolved by the admin.
 
 ## 3. Demo script (about 5 minutes)
 
@@ -129,6 +147,18 @@ same steps with `mayabazar_owner` ("[DEMO] Maya Bazar Pharmacy", Repalle).
 5. Back as `customer1`: the notification "Lantus Solostar is back in stock at [DEMO] Clock Tower
    Medicals, Bapatla (pharmacy-reported)." is there.
 
+**Optional: v3 features (about 2 minutes)**
+1. Open now: search "Dolo", tick **Open now only**; the same on `/pharmacies/`.
+2. Delivery: open "[DEMO] Clock Tower Medicals" (badge "Home delivery up to 5 km"). As `customer1`,
+   request Telma 40 there, tick **Home delivery**, "Use my location" (or allow a Bapatla location),
+   address, phone and a prescription photo. As `clocktower_owner`, open the request: address and photo
+   are shown; confirm, then **Mark out for delivery** and **Mark delivered**. The customer sees each step.
+3. Closed today: as `clocktower_owner`, click **Closed today** on the dashboard; the shop gets the
+   badge and drops out of "Open now". Click **Open again today** to undo.
+4. Stock alerts: the same dashboard lists items below the minimum, one expired and two expiring soon.
+5. As `customer1`: **Save to favourites**, **Share on WhatsApp**, and **Report wrong stock** on a row;
+   as `admin`, open **Stock Reports** and resolve it.
+
 Tips:
 - Use two browsers (or one private window) to avoid logging out and in.
 - Optional extra: as `admin`, open Patel Nagar's pharmacy page and show the approval history (with the
@@ -158,8 +188,9 @@ Tips:
 4. **Architecture**
    - Six Django apps: accounts, pharmacies, medicines, inventory, requests_app, dashboard.
    - URL → view (role check) → `services.py` (business rules) → template.
-   - 9 models: User (role), Pharmacy, PharmacyApprovalLog, Medicine, SearchLog, Inventory,
-     AvailabilityRequest, Notification, StockAlert (23 migrations). Show `docs/diagrams/architecture.png`,
+   - 12 models: User (role), Pharmacy, PharmacyApprovalLog, FavouritePharmacy, Medicine, SearchLog,
+     Inventory, StockReport, AvailabilityRequest, PrescriptionImage, Notification, StockAlert
+     (26 migrations). Show `docs/diagrams/architecture.png`,
      `er_diagram.png`, `dfd_level0.png`, `dfd_level1.png` and `deployment.png`.
 5. **Main features**
    - Search with filters, suggestions and distance (Haversine, computed in the database), with a map.
@@ -167,9 +198,12 @@ Tips:
    - Automatic stock status, freshness wording; request → answer once (confirm / partial / unavailable)
      → notification; back-in-stock alerts.
    - Phone layout, install as an app, offline page, larger text; prescription badge, Schedule X refused.
+   - v3: home delivery by the pharmacy (radius check, cash on delivery), prescription photo in the
+     database, "Open now" / "Closed today", expiry and minimum stock, wrong-stock reports, favourites,
+     WhatsApp share, Android APK via PWABuilder.
 6. **Demo** (section 3).
 7. **Testing and security**
-   - 273 unit/integration tests and 76 browser tests (Playwright); lint and CI on every push.
+   - 319 unit/integration tests and 79 browser tests (Playwright); lint and CI on every push.
      A test-case table is in the report (section 6.2).
    - Role checks plus owner-scoped queries (404 for other users' data), POST-only actions, CSRF,
      login rate limit, safe map popups, safe CSV upload and export, safe production defaults.
@@ -180,10 +214,16 @@ Tips:
 **Limitations**
 - Stock is **pharmacy-reported**; the app cannot check it. A result is not a reservation.
 - No automatic sync: stock changes only when the owner edits it (form, buttons or CSV).
-- No payment, ordering, reservation or prescription upload. MediFind does not sell medicines.
+- No payment, online ordering or reservation. MediFind does not sell medicines; home delivery is
+  arranged and done by the pharmacy itself, cash on delivery. A prescription photo is only shown to the
+  shop, which must still check the original paper prescription at delivery.
 - Notifications (also back-in-stock alerts) are in-app only. Email is used only for password reset, and
   only after the `EMAIL_*` variables are set on the server.
-- English only. The installed app is a web app (PWA), not a native Android app.
+- English only. The Android app is the website in a Trusted Web Activity (made with PWABuilder), not a
+  native app; it is not in the Play Store yet.
+- "Open now" uses the hours the owner entered and the "Closed today" switch; holidays are not known.
+- The delivery radius is a straight line from the shop, and the customer's location comes from the
+  browser.
 - Distance is a straight line (Haversine), not road distance. Pharmacies without coordinates have no
   distance.
 - The login rate limit is per server process (in-memory cache).
@@ -191,10 +231,10 @@ Tips:
 
 **Future work**
 - Telugu language for the main pages.
-- A native Android app.
+- Publish the Android app in the Play Store.
 - SMS alerts for new requests, answers and restocks.
-- Connect to pharmacy billing (POS) software for automatic stock updates; stock history and expiry dates.
-- Reminders, prescription upload and ordering, only after checking India's legal rules.
+- Connect to pharmacy billing (POS) software for automatic stock updates (with batch expiry dates) and stock history.
+- Reminders and online ordering/payment, only after checking India's legal rules.
 - Road distance; a shared cache (for example Redis) for the rate limit.
 
 ## 6. Likely questions (short answers)
@@ -236,7 +276,7 @@ Tips:
     (`login_view`, `accounts/views.py:122`). Behind Render's proxy the real client IP is taken from
     `X-Forwarded-For` (`TRUSTED_PROXY_COUNT=1`).
 11. **How did you test it?**
-    273 Django tests (`python manage.py test tests`) and 76 Playwright browser tests (`python -m pytest e2e`)
+    319 Django tests (`python manage.py test tests`) and 79 Playwright browser tests (`python -m pytest e2e`)
     that fail on any console error. Details and the test-case table in `docs/TESTING.md`.
 12. **What database do you use?**
     SQLite locally, PostgreSQL in production (a free Neon database, connected with `sslmode=require`);
@@ -248,8 +288,9 @@ Tips:
     translations, so it is the first item of future work; this version is English only.
 15. **Why a PWA and not a native Android app?**
     One code base: the same Django pages work in the browser and as the installed app, with an icon,
-    full screen and an offline page. A native app would be a second code base to build, test and
-    publish. It stays in future work.
+    full screen and an offline page. The APK is made with PWABuilder (Trusted Web Activity); the site
+    proves it trusts the app through `/.well-known/assetlinks.json` (`docs/ANDROID_APK.md`). A native
+    app would be a second code base to build, test and publish.
 16. **What are Schedule H and Schedule X, and why do you treat them differently?**
     They are Indian drug schedules. Schedule H/H1 medicines need a prescription, so MediFind shows only
     the availability and a "Prescription needed" badge, not advertising. Schedule X (strong
@@ -258,7 +299,16 @@ Tips:
     The web service runs on Render and the PostgreSQL database on Neon, both in Singapore (closest to
     India); the app talks to the database over SSL.
     The user's location is never stored, and searches are logged without the user.
-18. **What does the user test show?**
+18. **Where is the prescription photo stored, and who can see it?**
+    In the database (Render's free plan has no permanent disk): re-encoded as a JPEG (max 1600 px, EXIF
+    and location removed), max 2 MB upload, JPG/PNG only (`requests_app/images.py`). Only the customer
+    and the owner of that shop can open it; anyone else gets 404, also the admin
+    (`can_view_prescription`, `requests_app/services.py`). It is never cached and is deleted 30 days
+    after the request is closed.
+19. **How do you check the delivery address is in range?**
+    The browser sends the location; the server checks it with Haversine against the shop's radius
+    (`Pharmacy.delivers_to`, `pharmacies/models.py`) and refuses the request if it is too far.
+20. **What does the user test show?**
     [TODO: fill in after the user test: how many people, how many tasks they finished alone, the main
     problem found and what was changed. Plan and table: `docs/USER_TEST.md`.]
 

@@ -23,12 +23,14 @@ unavailable. An administrator approves pharmacies, after a short licence checkli
 become public and keeps a history of every approval change. The demo data is set in the Bapatla area
 of Andhra Pradesh (22 demo pharmacies in 10 towns of Bapatla district), where small shops are rarely online.
 MediFind also shows the price, opening hours, directions and other brands of the same medicine, sends
-an in-app alert when a medicine is back in stock, and can be installed on a phone as an app.
+an in-app alert when a medicine is back in stock, and can be installed on a phone as an app. Shops that
+deliver can take home-delivery requests (cash on delivery, delivered by the pharmacy itself), with an
+optional prescription photo that only the shop can see.
 
 The system is built with Python and the Django web framework, uses SQLite locally and PostgreSQL in
 production, and shows pharmacies on OpenStreetMap maps with Leaflet. Distance is calculated with the
-Haversine formula inside the database. The application has three user roles, 9 database tables and 52
-pages, and is tested by 273 automated unit tests and 76 browser tests. It runs online on Render's free
+Haversine formula inside the database. The application has three user roles, 12 database tables and 61
+pages, and is tested by 319 automated unit tests and 79 browser tests. It runs online on Render's free
 plan with a Neon PostgreSQL database. [TODO: one sentence on what you
 learned or the main result.]
 
@@ -60,9 +62,10 @@ pharmacies, and it must be clear how old it is.
 ### 1.4 Scope
 In scope: a web application for three roles (customer, pharmacy owner, admin) plus visitors, with
 search, maps, requests, notifications, back-in-stock alerts and approval, usable on phones and
-installable as a web app (PWA). Out of scope: payments, orders, reservations, prescription upload,
-delivery, automatic stock sync with pharmacy billing systems, SMS, a Telugu version and a native
-Android app.
+installable as a web app (PWA). Home delivery is in scope only as a request to a
+pharmacy that delivers itself (cash on delivery). Out of scope: online payments and orders,
+reservations, delivery by MediFind, automatic stock sync with pharmacy billing systems, SMS, a Telugu
+version and a native Android app (an APK wrapping the website is prepared with PWABuilder).
 
 ### 1.5 Organisation of the report
 Chapter 2 looks at existing systems. Chapter 3 lists the requirements. Chapter 4 describes the design,
@@ -375,9 +378,9 @@ in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
 ## Chapter 6. Testing
 
 ### 6.1 Approach
-- **Unit and integration tests** (273 tests in 21 files) use Django's test client to call pages and
+- **Unit and integration tests** (319 tests in 22 files) use Django's test client to call pages and
   check the responses and the database.
-- **Browser tests** (76 tests in 8 files) start the real application on a temporary database and use
+- **Browser tests** (79 tests in 9 files) start the real application on a temporary database and use
   Playwright to click through it in Chromium like a user. A test fails on any browser console error or
   unexpected error response.
 - **Lint** with ruff, and a GitHub Actions workflow that runs everything on every push.
@@ -412,14 +415,27 @@ in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
 | T25 | Delete account with a wrong password | Nothing deleted; right password deletes the account and its data | Pass |
 | T26 | No internet, open a page | "You are offline" page | Pass |
 | T27 | Phone screen (375px) | Cards instead of tables, folding filters, no sideways scrolling | Pass |
+| T28 | Shop delivers 5 km; customer 1.7 km away asks for delivery | Request saved with address and phone; owner notified | Pass |
+| T29 | Customer 22 km away asks for delivery | Refused; nothing saved | Pass |
+| T30 | Owner marks Delivered before Out for delivery | Refused; steps kept in order | Pass |
+| T31 | "Open now only" at 12:00 and 23:00 | Only shops open at that time | Pass |
+| T32 | Owner taps "Closed today" | "Closed today" badge; left out of "Open now" | Pass |
+| T33 | Customer reports wrong stock | Owner told what (not who); admin sees the report | Pass |
+| T34 | Stock row expired yesterday | Never shown as available; request refused | Pass |
+| T35 | Quantity 20, minimum 25 | "Below your minimum" on the dashboard | Pass |
+| T36 | Upload a large phone photo with EXIF | Saved as JPEG, at most 1600 px, no EXIF | Pass |
+| T37 | 2.1 MB file, fake .jpg, GIF | Refused with a clear message | Pass |
+| T38 | Other users and the admin open a prescription photo | 404; only the customer and the shop owner see it | Pass |
+| T39 | Demo-data filler run twice | Only empty [DEMO] fields filled; second run changes nothing | Pass |
+| T40 | `/.well-known/assetlinks.json` | `[]` without a fingerprint; package and fingerprint with one | Pass |
 
-Table 6.1: Sample test cases. The automated test behind each case T12–T27 (file and test name) is
+Table 6.1: Sample test cases. The automated test behind each case T12–T40 (file and test name) is
 listed in [TESTING.md, section 3](TESTING.md#3-test-cases-for-the-new-features).
 
 ### 6.3 Results
-Test counts: 273 unit tests (21 files) and 76 browser tests (8 files).
+Test counts: 319 unit tests (22 files) and 79 browser tests (9 files).
 
-All 273 unit tests and all 76 browser tests passed on 2026-12-04 (`main`, v2.1); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. One browser test (`test_search_reset_filters_and_no_results`) failed once because the Leaflet file could not be downloaded from the CDN (`unpkg.com`, network error) and passed on the re-run.
+All 319 unit tests and all 79 browser tests passed on 2026-12-05 (`feat/v3`, v3); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. On the first full run two unit tests and one browser test failed because they had not been updated for v3: the migration-count check read the version number in a DEPLOYMENT.md sentence as a migration count, a query-count limit did not allow the new cascade check of `StockReport` when a stock row is deleted, and the home-page count test still counted expired stock. After those fixes all tests passed. (On v2.1 one browser test once failed because the Leaflet file could not be downloaded from the CDN, `unpkg.com`; the same can happen again and passes on a re-run.)
 
 Earlier, manual testing found seven more issues (for example the map tiles were refused by
 OpenStreetMap and cancelled requests showed the wrong reason); all were fixed and covered by new tests.
@@ -475,23 +491,26 @@ sentences explaining what it shows.]
   The Directions link hands over to Google Maps.
 - Notifications (including back-in-stock alerts) are in-app only; the user must open MediFind.
 - English only.
-- The installed app is a web app (PWA), not a native Android app; the offline page shows no stock.
-- One opening time per day (no weekly timetable or holidays).
+- The Android app is the website in a Trusted Web Activity (PWABuilder), not a native app; the offline
+  page shows no stock.
+- One opening time per day (no weekly timetable or holidays); owners can only mark "Closed today".
 - The login rate limit works per server process.
-- No payment, ordering, reservation or prescription upload.
+- No online payment, ordering or reservation; delivery is arranged and done by the pharmacy (cash on
+  delivery), and the delivery radius is a straight line.
 
 ### 8.2 Future work
-Already done in this version (and so no longer future work): installable app, directions, and
-in-app back-in-stock alerts (the full list of 37 ideas with their status is in
+Already done in this version (and so no longer future work): installable app, directions,
+in-app back-in-stock alerts, and in v3 expiry dates, home delivery by the pharmacy, prescription photos,
+"Open now", favourites and an Android APK (the full list of 37 ideas with their status is in
 [IMPROVEMENTS.md](IMPROVEMENTS.md)). Still to do:
 - Telugu language for the main pages (most local users speak Telugu).
-- A native Android app (a second code base; the PWA covers most needs now).
+- Publish the Android app (APK) in the Play Store.
 - SMS alerts to owners for new requests and to customers for answers and restocks.
 - Connect to pharmacy billing software for automatic stock updates.
-- Medicine reminders, prescription upload and ordering, only after checking the legal rules for online
+- Medicine reminders and online ordering/payment, only after checking the legal rules for online
   medicine sales in India.
 - Road distance instead of straight-line distance.
-- Stock history and expiry dates; a shared cache for the rate limit.
+- Stock history; a shared cache for the rate limit.
 
 ### 8.3 Conclusion
 MediFind shows that a simple web application can connect patients with nearby pharmacies and save

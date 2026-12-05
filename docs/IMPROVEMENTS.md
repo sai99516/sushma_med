@@ -29,7 +29,7 @@ project folder; that file has been replaced by this page). **Status** says what 
 | 8 | Online link | Ran only on a laptop with commands | https://medifind-tzh7.onrender.com (Render + Neon, see [DEPLOYMENT.md](DEPLOYMENT.md)) | No setup for anyone | Built |
 | 9 | Weak internet | Blank page with no internet | Simple offline page, cached CSS/JS | Internet is weak in small towns | Built |
 | 10 | Bigger text | One text size | **A+** button for larger text | Helps elderly users | Built |
-| 11 | Native Android app | None | – | A "real" app, but a second code base | Future work |
+| 11 | Native Android app | None | Android APK made from the PWA with PWABuilder (Trusted Web Activity, no browser bar, `/.well-known/assetlinks.json`); see [ANDROID_APK.md](ANDROID_APK.md) | A "real" app without a second code base | Partly (v3: the site is ready; building and signing the APK is a manual step) |
 
 ## For customers
 
@@ -42,7 +42,7 @@ project folder; that file has been replaced by this page). **Status** says what 
 | 16 | Back-in-stock alert | Check again and again | One in-app message when the medicine returns | Saves time | Built (in-app only) |
 | 17 | Telugu language | English only | – | Local people speak Telugu | Future work |
 | 18 | Search suggestions | Type the full name correctly | Suggestions while typing, "Did you mean …?" | Fewer spelling mistakes | Built |
-| 19 | Reminders, prescription upload, ordering | None | – | Full service, but legal rules apply | Future work |
+| 19 | Reminders, prescription upload, ordering | None | v3: prescription photo with a request, and home delivery by the pharmacy itself (cash on delivery). No online orders, payments or reminders | Full service, but legal rules apply | Partly (v3: photo + delivery built; reminders and online ordering are future work) |
 
 ## For pharmacy owners
 
@@ -82,4 +82,24 @@ project folder; that file has been replaced by this page). **Status** says what 
 | 36 | Screenshots + video | Laptop screenshots | Phone screenshots 13–18 and a backup video ([screenshots/](screenshots/), [video/](video/)) | Safe demo if the internet fails | Built |
 | 37 | Test case table | Tests only in code | T1–T27 in the report and [TESTING.md](TESTING.md#3-test-cases-for-the-new-features) | Easy to show testing | Built |
 
-**Summary:** 31 built, 1 partly (35), 5 future work (11, 17, 19, 23, 24).
+**Summary (2026-12-04):** 31 built, 1 partly (35), 5 future work (11, 17, 19, 23, 24).
+
+## v3 features (2026-12-05, branch `feat/v3`)
+
+Ten more features, all built and tested (`tests/test_v3_features.py`, `e2e/test_v3.py`). Items 11 and 19
+above moved from future work to partly built.
+
+| # | Feature | What it does |
+|---|---|---|
+| v3-1 | Delivery badge | Owner sets "We deliver" and a radius (1–50 km); "Home delivery up to X km" on the shop page, search results, medicine page, directory and favourites |
+| v3-2 | Delivery request | "Home delivery (cash on delivery)" + address + phone + "Use my location"; only inside the radius; new statuses Out for Delivery and Delivered; "show the prescription at delivery" for Schedule H/H1; the "we don't sell" note says delivery is done by the pharmacy itself |
+| v3-3 | "Open now" filter | Checkbox on medicine search and the pharmacy directory (database filter, India time; overnight and 24-hour shops handled) |
+| v3-4 | "Closed today" | Owner's one-button switch; overrides the hours until midnight |
+| v3-5 | Report wrong stock | Customers report a stock row; the admin sees a list and marks reports checked; the owner is notified (without the reporter's name) |
+| v3-6 | Low-stock alert | Owner's minimum per item; "Below your minimum" on the dashboard and in the list |
+| v3-7 | Expiry date | One date per stock row; expired stock is never shown or requestable; "Expiring in 30 days" for the owner |
+| v3-8 | Favourite shops | Save/remove on the shop page; listed on the customer dashboard |
+| v3-9 | Share on WhatsApp | Shop and medicine pages (the link never includes the user's location) |
+| v3-10 | Prescription photo | JPG/PNG up to 2 MB, re-saved as a small JPEG without EXIF/GPS, stored in the database (Render free has no lasting disk), visible only to the customer and that shop's owner, deleted 30 days after the request closes |
+
+**Summary now:** 31 built + 10 v3 features built; 3 partly (11, 19, 35); 3 future work (17, 23, 24).

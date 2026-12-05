@@ -36,7 +36,8 @@ Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-a
   - **Suggestions:** after 2 letters, the search box suggests up to 8 medicine names (brand or generic
     name). If a search finds nothing, the page shows "Did you mean …?" with up to 3 close spellings
   - Filters: category, dosage form, strength, city (part of the name), pincode (exact match),
-    stock status. On a phone the filters fold away behind a "Search & filters" button; "Use my location"
+    stock status, and **Open now only** (shops open at this moment in India time; shops without opening
+    hours and shops "Closed today" are left out). On a phone the filters fold away behind a "Search & filters" button; "Use my location"
     stays visible.
   - With the browser's location (the user must allow it): a radius filter (1, 2, 5, 10 or 25 km, small
     distances for small towns) and "sort by distance".
@@ -44,10 +45,12 @@ Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-a
     updated first (`medicines/services.py:31`). With "sort by distance" the nearest comes first.
   - 10 results per page, with a list view and a map view.
   - Each result shows the pharmacy-reported stock, the **MRP** (if the pharmacy gave a price), a
-    "Prescription needed" badge for Schedule H/H1 medicines (see below) and a **Directions** button that
-    opens Google Maps (only when the pharmacy has a map location).
+    "Prescription needed" badge for Schedule H/H1 medicines (see below), the **Open now / Closed now /
+    Closed today** badge, a **"Home delivery up to X km"** badge for shops that deliver, and a
+    **Directions** button that opens Google Maps (only when the pharmacy has a map location).
   - Only **approved** pharmacies and **active** (not archived) medicines appear. **Schedule X**
-    medicines are never listed (see below).
+    medicines are never listed (see below). **Expired stock** (a stock row whose expiry date has passed)
+    is never shown anywhere public and cannot be requested.
   - Each first-page search is saved for statistics as the search words, the town and the number of
     in-stock results. No user is stored with it.
 - **Medicine detail** (`/medicines/<id>/`): every approved pharmacy that lists the medicine, in the same
@@ -56,13 +59,16 @@ Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-a
   Each pharmacy row shows the MRP, an "Open now" / "Closed now" badge (when the pharmacy gave its
   hours), and **Directions** and **WhatsApp** buttons. WhatsApp opens a chat with the pharmacy with the
   question "Hi, is <medicine> available?" already typed (only for a valid Indian mobile number).
+  **Share on WhatsApp** sends a link to this medicine page to anyone (the link never contains your
+  location).
 - **Other brands:** the medicine page lists "Same medicine, other brands": other medicines with the same
   generic name and strength, with how many approved pharmacies report them in stock. Example in the demo
   data: Dolo 650 and Calpol 650 (both paracetamol 650mg).
-- **Pharmacy directory** (`/pharmacies/`): search by pharmacy name or address, city, pincode and
-  radius. Sort by distance (needs location), name or newest. 9 per page, with a map.
+- **Pharmacy directory** (`/pharmacies/`): search by pharmacy name or address, city, pincode,
+  radius and **Open now only**. Sort by distance (needs location), name or newest. 9 per page, with a map.
 - **Pharmacy detail** (`/pharmacies/<id>/`): address, phone (Call and WhatsApp buttons), Directions,
-  opening hours with an "Open now" / "Closed now" badge, the **licence number**, map and stock list with
+  **Share on WhatsApp**, the delivery badge, opening hours with an "Open now" / "Closed now" /
+  "Closed today" badge, the **licence number**, map and stock list with
   MRP (20 per page). The licence number is shown to everyone on this page (it builds trust), but not in
   search results or the pharmacy directory. A pharmacy that is not approved is visible only to its owner
   and admins; anyone else is redirected to search with a message.
@@ -71,7 +77,9 @@ Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-a
 
 **Opening hours** (`pharmacies/models.py`): one opening and one closing time for every day. The same
 time for both means "Open 24 hours"; a closing time earlier than the opening time means open overnight.
-No hours given means no badge. "Open now" uses India time.
+No hours given means no badge. "Open now" uses India time. The owner's **"Closed today"** switch
+overrides the hours for the rest of that day (it stores today's date, so it switches itself off at
+midnight).
 
 ### Prescription medicines (Schedule H, H1 and X)
 
@@ -118,9 +126,29 @@ the database stores UTC.
   - only **customer** accounts can send requests (admins are redirected);
   - quantity 1 to 1000, optional note up to 1000 characters;
   - no second **pending** request for the same medicine at the same pharmacy;
-  - at most 10 new requests per 60 minutes per customer.
+  - at most 10 new requests per 60 minutes per customer;
+  - the stock row must not be expired.
+- **Home delivery** (only at shops that deliver): tick "Home delivery (cash on delivery)", tap
+  **Use my location**, and give the address and a phone number (prefilled from the profile). The server
+  checks that your location is inside the shop's delivery radius (straight line); outside it you can
+  still ask and pick it up. The pharmacy delivers itself and you pay the delivery person in cash; MediFind
+  does not sell or deliver anything. For prescription medicines the form says **"show the original
+  prescription to the delivery person"**.
+- **Prescription photo** (optional, any request): JPG or PNG, at most 2 MB. It is turned upright, made
+  smaller (at most 1600 px) and saved again as a JPEG without its hidden data (camera, date, GPS). Only
+  **you and that pharmacy's owner** can open it (admins cannot). It is stored in the database (the free
+  host has no lasting disk) and deleted 30 days after the request is closed.
+- **Request details** (`/requests/<id>/`, the "Details" link): the request, the answer, the delivery
+  details and the photo. Only the customer and that pharmacy's owner can open it.
+- **Favourite shops:** "Save to favourites" on a shop page; the customer dashboard lists them with the
+  open and delivery badges. Tap again to remove.
+- **Report wrong stock:** logged-in customers see "Report wrong stock" under each stock row (search,
+  medicine page, shop page). Choose a reason (shop did not have it, wrong price, expired, something else)
+  and an optional note. The admin sees the report; the owner gets a notification that says what was
+  reported but not who reported it. One open report per customer per stock row per day.
 - **My Requests** (`/requests/my-requests/`): tabs All Inquiries / Pending Review / Confirmed In Stock /
-  Partially Available / Unavailable / Cancelled. A partial answer shows how many units the pharmacy has,
+  Partially Available / Unavailable / Out for delivery / Delivered / Cancelled. Delivery requests have a
+  "Home delivery" badge. A partial answer shows how many units the pharmacy has,
   for example "60 of 100 available". A cancelled request says why: "Cancelled by Customer",
   "Cancelled: pharmacy removed this medicine" or "Cancelled: pharmacy is no longer approved".
   The response column only says "Waiting for pharmacist review…" while the request is pending.
@@ -140,13 +168,22 @@ the database stores UTC.
 ### Request states
 
 ```
-PENDING ──(pharmacy confirms)──────────> CONFIRMED     (final)
-   │   ──(pharmacy has only some units)─> PARTIAL       (final, with available_quantity)
+PENDING ──(pharmacy confirms)──────────> CONFIRMED     (final for pickup)
+   │   ──(pharmacy has only some units)─> PARTIAL       (final for pickup, with available_quantity)
    │   ──(pharmacy declines)──────────> UNAVAILABLE   (final)
    │   ──(customer cancels)───────────> CANCELLED     (final, reason CUSTOMER)
    ├──(admin revokes the pharmacy)──> CANCELLED, reason PHARMACY_REVOKED, with an automatic note
    └──(pharmacy deletes that stock row)──> CANCELLED, reason STOCK_REMOVED, with an automatic note
 ```
+
+Home-delivery requests go on, set by the pharmacy on the request's Details page:
+
+```
+CONFIRMED or PARTIAL ──(Mark out for delivery)──> OUT_FOR_DELIVERY ──(Mark delivered)──> DELIVERED (final)
+```
+
+Each step is a conditional update too (a double click cannot skip or repeat a step), only for delivery
+requests, and the customer is notified each time.
 
 `PARTIAL` ("Partially Available") needs an available quantity from 1 to the requested quantity minus 1,
 so it is not offered in practice for a request of 1 unit (the form rejects it). The cancel reason is
@@ -166,9 +203,16 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
   The owner can still log in and prepare stock.
 - **Opening hours** are entered at registration and on the profile edit page (opens at / closes at;
   give both or neither).
+- **Home delivery** (profile edit page): tick "We deliver to homes" and give a radius of 1 to 50 km.
+  The shop needs a map location (the radius is measured from it). This does not need a new approval.
+- **"Closed today"** (dashboard): one button marks the shop closed for the rest of today (badge
+  "Closed today", left out of "Open now"); "Open again today" undoes it. Tomorrow the normal hours apply.
 - **Inventory** (`/inventory/`): add a medicine from the active catalogue with a quantity and an
   optional **MRP** (₹, price per unit). If it is already listed, the new number **replaces** the old one
-  ("Set quantity"). Edit the quantity and price, delete a row (a confirm page, then POST). Deleting a row
+  ("Set quantity"). Optional per row: a **minimum stock** (the dashboard warns when the quantity is below
+  it) and an **expiry date** (the earliest expiry on the shelf; one date per row). Expired rows are hidden
+  from customers and marked "Expired … hidden from customers" in the owner's list; rows expiring within
+  30 days are marked "Expires …". Edit the quantity, price, minimum and expiry, delete a row (a confirm page, then POST). Deleting a row
   cancels that medicine's pending requests at this pharmacy and notifies the customers. Search, filter by
   status and sort by last update, name or quantity.
 - **Quick stock buttons:** each row has **−1**, **+1** and **Out of stock** buttons. One tap saves the
@@ -177,16 +221,21 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
 - **Upload stock file (CSV)** (`/inventory/upload/`): the header is
   `medicine_name,strength,quantity,price`. "Download a sample CSV" gives an example file. Each medicine
   must already be in the catalogue; quantity replaces the current quantity; price is optional (empty
-  removes the shown price). At most 1000 rows and 1 MB. It is **all-or-nothing**: if any row has a
+  removes the shown price). The CSV does not change the minimum stock or expiry date. At most 1000 rows
+  and 1 MB. It is **all-or-nothing**: if any row has a
   problem, nothing is imported and the page lists the problems by row number.
 - **Request inbox** (`/requests/pharmacy-inbox/`, shows Pending by default; tabs Pending / Confirmed /
-  Partial / Unavailable / Cancelled / All History): open a pending request and choose one of three answers:
-  "Confirm Medicine Available for Pickup", "Partially Available (only some units)" (then enter the units
+  Partial / Unavailable / Out for delivery / Delivered / Cancelled / All History): open a pending request
+  (it shows the delivery address, phone, the customer's location in Google Maps and the prescription
+  photo, if any) and choose one of three answers: "Confirm Medicine Available (pickup or delivery)", "Partially Available (only some units)" (then enter the units
   available, 1 to requested − 1) or "Report Medicine Unavailable / Out of Stock". Add a message (up to
   1000 characters). The customer is notified.
   After that the inbox shows "Answered" instead of "Respond". A cancelled request cannot be answered.
   Opening or answering a request marks the owner's "New availability request" notification for it as read.
-- **Dashboard** (`/dashboard/pharmacy/`): stock counts, a doughnut chart, low/out-of-stock list,
+  Answered delivery requests get a **Delivery** button: "Mark out for delivery", then "Mark delivered".
+- **Dashboard** (`/dashboard/pharmacy/`): the "Closed today" switch, a **Stock checks** card (below your
+  minimum; expired, hidden from customers; expiring in 30 days), stock counts, a doughnut chart,
+  low/out-of-stock list,
   recent requests, and a **"Searched nearby but not found"** card: the top 10 searches in the last 30
   days, in the pharmacy's town (or with no town), that found nothing in stock. It helps the owner decide
   what to buy. Searches are anonymous.
@@ -234,8 +283,14 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
   medicines disappear from search, the detail page, the add-stock form and new requests.
 - **Users** (`/pharmacies/manage/users/`, customers and pharmacy owners) and **all requests**
   (`/pharmacies/manage/requests/`, filters All / Pending / Confirmed / Partially Available / Unavailable /
-  Cancelled) with search. Cancelled rows show the cancel reason; partial rows show "X of Y available".
-- **Django admin** (`/admin/`): needs `is_staff`. Approval fields are read-only there; the
+  Out for delivery / Delivered / Cancelled) with search. Cancelled rows show the cancel reason; partial
+  rows show "X of Y available". The admin does **not** see delivery addresses, delivery phones or
+  prescription photos (not in the portal and not in Django admin).
+- **Wrong-stock reports** (`/inventory/reports/`, "Stock Reports (N)" button on the dashboard): open
+  reports first, with the medicine, shop, reason, note, what is shown now and who reported it.
+  "Mark checked" closes a report.
+- **Django admin** (`/admin/`): needs `is_staff`. Prescription photos are not registered there, and the
+  delivery address, phone and location are hidden on the request page. Approval fields are read-only there; the
   "Approve/Revoke selected" actions use the same service as the portal, so notifications still go out.
 
 ## 6. Notifications sent by the app
@@ -250,7 +305,10 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
 | Request confirmed / partially available / unavailable | the customer |
 | Pharmacy revoked while requests are pending | each affected customer |
 | Pharmacy deletes a stock row with pending requests | each affected customer |
-| Medicine back in stock (0 → more than 0 at an approved pharmacy) | each customer with an alert for it (once; the alert is then removed) |
+| Medicine back in stock (0 → more than 0 at an approved pharmacy, not expired) | each customer with an alert for it (once; the alert is then removed) |
+| New home-delivery request | the pharmacy owner ("New home-delivery request …") |
+| Delivery request out for delivery / delivered | the customer |
+| A customer reports wrong stock | the pharmacy owner (what was reported, not who) |
 
 Notifications are in-app only. There are no emails or SMS for these events; email is used only for
 password reset.
@@ -324,8 +382,17 @@ The login page, home page and footer show these logins only when `DEBUG=True`, s
 not list them. Everyone who has the link can use the `password123` logins online: never enter real data
 there.
 
+**v3 demo fields** (`medicines/demo_extras.py`, filled by `seed_data` and by `fill_demo_extras`): 12 of
+the 20 approved shops deliver (3 to 8 km; village shops do not); every stock row has an expiry date
+(about 3% expired and hidden, about 6% expiring within 30 days, the rest 3 to 24 months away); about a
+third of rows have a minimum stock. **Clock Tower Medicals** (`clocktower_owner`) always has 1 expired row,
+2 rows expiring soon and 2 rows below the minimum, for the dashboard demo. Medicines used in the demo
+stories (Dolo 650, Lantus, Levoflox 500, Vertin 16, …) never get an expired date. The dates are relative
+to the day the fields were filled, so over the months more rows expire, like real stock.
+
 Running `seed_data` again does not make duplicates. It resets the demo passwords and sets the seeded
-stock rows back to their demo quantities.
+stock rows back to their demo quantities. It never overwrites a delivery setting, minimum or expiry
+date that is already set.
 
 "Open now" uses India time (`TIME_ZONE = 'Asia/Kolkata'`). Each shop has one opening time for every
 day; closed days (for example Sunday) cannot be set.
@@ -335,7 +402,8 @@ day; closed days (for example Sunday) cannot be set.
 - **Phone layout:** tables turn into cards, the search filters fold away, and buttons are bigger (about
   44 pixels tall) so they are easy to tap.
 - **Install as an app:** the browser offers "Install" or "Add to Home screen" (web app manifest). MediFind
-  then opens full screen with its own icon. It is the same website, not a separate Android app.
+  then opens full screen with its own icon. An **Android APK** can be made from the same site with
+  PWABuilder (a Trusted Web Activity, no browser bar): see [ANDROID_APK.md](ANDROID_APK.md).
 - **Weak internet:** a service worker saves the CSS, JavaScript and icons, so pages load faster. If a page
   cannot load, a simple offline page is shown. Pages themselves are **never** saved, so private data and
   old stock are never shown from the phone's memory.
@@ -345,6 +413,8 @@ day; closed days (for example Sunday) cannot be set.
 
 ## 9. What MediFind does not do
 
-No payments, orders, reservations or prescription upload; no medicine reminders; no automatic stock sync
+No online payments (delivery is cash on delivery, by the pharmacy itself), no reservations, no
+delivery tracking; no medicine reminders; no automatic stock sync
 with pharmacy billing software; no SMS or email alerts (in-app only); no Telugu pages yet; no road
-distance (distance is a straight line); no native Android app (it can be installed as a web app).
+distance (distance and the delivery radius are straight lines); the Android app is the website in a
+Trusted Web Activity, not a native app.

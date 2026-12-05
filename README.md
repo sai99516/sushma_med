@@ -9,22 +9,28 @@ MediFind is a Django web app that helps people find medicines at nearby pharmaci
 - **Customers** search medicines by name, city, pincode or distance, see the
   **pharmacy-reported** stock level, the MRP and when it was last updated, and send an
   availability request to a pharmacy. A pharmacy answers each request once. Customers also get
-  Directions (Google Maps) and WhatsApp buttons, opening hours with an "Open now" badge, other
-  brands of the same medicine, search suggestions and a back-in-stock alert.
+  Directions (Google Maps) and WhatsApp buttons, opening hours with an "Open now" badge and an
+  "Open now only" filter, other brands of the same medicine, search suggestions and a back-in-stock
+  alert. **v3:** ask a shop that delivers for **home delivery** (inside its radius, cash on delivery,
+  delivered by the pharmacy itself), attach a **prescription photo** (only that shop and the customer can
+  see it), save **favourite shops**, **share** a shop or medicine on WhatsApp, and **report wrong stock**.
 - **Pharmacy owners** register (one pharmacy per owner), wait for admin approval,
   keep their stock and prices up to date (quick +1 / −1 / Out of stock buttons, or a CSV file)
-  and answer requests.
+  and answer requests. **v3:** home delivery yes/no with a radius, Out for delivery / Delivered steps,
+  a "Closed today" switch, a minimum stock per item and expiry dates (expired stock is never shown to
+  customers; "expiring in 30 days" on the dashboard).
 - **Admins** approve or revoke pharmacies (after a licence checklist, with a stored history and
   optional reason), manage (and archive) the medicine catalogue, monitor requests, see simple
-  statistics and download CSV lists.
+  statistics and download CSV lists. **v3:** see and close customers' wrong-stock reports.
 
 The demo data is local to Bapatla district, Andhra Pradesh: 22 made-up "[DEMO]" pharmacies (20
 approved, 2 pending) in 10 towns (Bapatla, Chirala, Vetapalem, Karlapalem, Ponnur, Repalle,
 Nizampatnam, Suryalanka, Pittalavanipalem, Parchur), 81 medicines and 613 stock rows. The live demo
-has the same data. It works well on a phone and can be installed as an app.
+has the same data. It works well on a phone and can be installed as an app; an Android APK can be made
+from it with PWABuilder ([docs/ANDROID_APK.md](docs/ANDROID_APK.md)).
 
 MediFind does not sell medicines. Stock shown is reported by pharmacies. It is not a reservation
-and not medical advice.
+and not medical advice. Home delivery, where a shop offers it, is done by the pharmacy itself.
 
 ## Requirements
 
@@ -101,9 +107,9 @@ Never run `seed_data` against a production database.
 ## Running the tests
 
 ```bash
-python manage.py test tests            # 273 unit/integration tests (21 files)
+python manage.py test tests            # 319 unit/integration tests (22 files)
 
-pip install -r requirements-dev.txt    # browser tests (76 in 8 files, Playwright + Chromium) and ruff
+pip install -r requirements-dev.txt    # browser tests (79 in 9 files, Playwright + Chromium) and ruff
 python -m playwright install chromium
 python -m pytest e2e                   # builds its own temporary database
 python -m ruff check .                 # lint
@@ -117,7 +123,8 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 Live at https://medifind-tzh7.onrender.com. `render.yaml` is a Render Blueprint (free web service,
 Singapore region). The database is an external **Neon** PostgreSQL (free, does not expire; SSL
 required), whose connection string goes into the `DATABASE_URL` variable. `build.sh` runs on every
-deploy. With `DEMO_SEED=True` the build also adds the demo data.
+deploy. With `DEMO_SEED=True` the build also adds the demo data and fills the v3 demo fields
+(`fill_demo_extras`: only `[DEMO]` shops, only empty fields, deletes nothing).
 Step-by-step guide and every environment variable: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Known limitations
@@ -129,7 +136,13 @@ Step-by-step guide and every environment variable: [docs/DEPLOYMENT.md](docs/DEP
 - Notifications (requests and back-in-stock alerts) are in-app only. There is no SMS and no
   email for them (email is only for password reset).
 - English only; no Telugu pages yet.
-- No native Android app, no billing-software link, no ordering, reminders or prescription upload.
+- No native Android app (the APK is the website in a Trusted Web Activity), no billing-software link,
+  no online ordering or payment (delivery is cash on delivery by the pharmacy), no reminders, no
+  delivery tracking.
+- The delivery radius is a straight line from the shop, checked against the location the customer's
+  browser shares; the shop can still answer Unavailable.
+- Prescription photos are stored in the database (Render's free disk does not last); they are deleted
+  30 days after the request is closed.
 - Free Render plan: the web service sleeps after about 15 minutes without visitors (the first load
   then takes about a minute). The free Neon database has 0.5 GB of storage.
 - The project has no backup script; see the manual `pg_dump` commands in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#4-backups).
