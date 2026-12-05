@@ -1,0 +1,2 @@
+{# v3 feature 1: "Home delivery" badge. Needs `p` (a Pharmacy). #}
+{% if p.offers_delivery %}<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle delivery-badge"><i class="bi bi-truck me-1"></i>Home delivery up to {{ p.delivery_radius_km }} km</span>{% endif %}

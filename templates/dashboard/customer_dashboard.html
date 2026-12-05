@@ -150,7 +150,7 @@
                     {% elif req.status == 'CANCELLED' %}
                       <span class="badge bg-secondary-subtle text-secondary border" title="{{ req.status_label }}">{{ req.status_label }}</span>
                     {% else %}
-                      <span class="badge bg-secondary">{{ req.status }}</span>
+                      <span class="badge bg-secondary">{{ req.get_status_display }}</span>
                     {% endif %}
                   </td>
                   <td class="text-muted small" data-label="Date">{{ req.created_at|date:"M d, H:i" }}</td>
@@ -248,6 +248,20 @@
 
   <!-- 4. Right Column: Recent Alerts & Activity Overview -->
   <div class="col-lg-4">
+
+    <!-- v3 feature 8: favourite shops -->
+    <div class="med-card p-4 mb-4" id="favouriteShops">
+      <h5 class="fw-bold mb-3 pb-2 border-bottom text-dark"><i class="bi bi-star-fill text-warning me-2"></i>My favourite shops</h5>
+      {% for p in favourite_pharmacies %}
+        <div class="py-2 {% if not forloop.last %}border-bottom{% endif %}">
+          <a href="{% url 'pharmacy_detail' p.pk %}" class="fw-semibold text-decoration-none">{{ p.pharmacy_name }}</a>
+          <div class="small text-muted">{{ p.city }} &middot; {{ p.phone_number }}</div>
+          <div class="d-flex flex-wrap gap-1 small mt-1">{% include 'includes/open_badge.html' %}{% include 'includes/delivery_badge.html' %}</div>
+        </div>
+      {% empty %}
+        <p class="small text-muted mb-0">No favourites yet. Open a shop page and tap "Save to favourites".</p>
+      {% endfor %}
+    </div>
 
     <!-- Notifications Center Card -->
     <div class="med-card p-4 mb-4">

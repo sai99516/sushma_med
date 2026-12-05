@@ -5,10 +5,11 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
-from inventory.models import Inventory
-from inventory.services import get_inventory_counts
+from inventory.models import Inventory, StockReport
+from inventory.services import get_inventory_counts, get_stock_alerts
 from medicines.models import Medicine, SearchLog
 from pharmacies.models import Pharmacy
+from pharmacies.services import get_favourite_pharmacies
 from requests_app.models import AvailabilityRequest, Notification
 
 logger = logging.getLogger('medfind')
@@ -21,7 +22,7 @@ def get_home_page_metrics() -> Dict[str, Any]:
     """
     total_approved_pharmacies = Pharmacy.objects.filter(is_approved=True).count()
     total_medicines = Medicine.objects.filter(is_active=True).count()
-    total_in_stock_listings = Inventory.objects.filter(
+    total_in_stock_listings = Inventory.objects.not_expired().filter(  # v3 feature 7
         pharmacy__is_approved=True,
         medicine__is_active=True,
         availability_status='IN_STOCK'
@@ -89,6 +90,7 @@ def get_customer_dashboard_metrics(user, unread_count=None) -> Dict[str, Any]:
         'partial_requests': req_counts['partial'] or 0,
         'unavailable_requests': req_counts['unavailable'] or 0,
         'cancelled_requests': req_counts['cancelled'] or 0,
+        'favourite_pharmacies': list(get_favourite_pharmacies(user)[:6]),  # v3 feature 8
         'unread_notifications_count': unread_notifications_count,
         'recent_requests': recent_requests,
         'recent_notifications': recent_notifications,
@@ -154,6 +156,7 @@ def get_pharmacy_dashboard_metrics(pharmacy: Pharmacy) -> Dict[str, Any]:
         'recent_inventory': recent_inventory,
         'low_stock_alerts': low_stock_alerts,
         'not_found_searches': get_not_found_searches(pharmacy),  # Item 21
+        'stock_alerts': get_stock_alerts(pharmacy),  # v3 features 6 and 7
         'chart_labels': ['In Stock (>10)', 'Low Stock (1–10 units)', 'Out of Stock (0)'],
         'chart_data': [
             inv_counts['in_stock_count'],
@@ -274,5 +277,6 @@ def get_admin_dashboard_metrics() -> Dict[str, Any]:
         'recent_requests': recent_requests,
         'cat_labels': cat_labels,
         'cat_data': cat_data,
+        'open_stock_reports': StockReport.objects.filter(is_resolved=False).count(),  # v3 feature 5
         **get_admin_statistics(),  # Item 25
     }

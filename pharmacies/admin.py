@@ -18,7 +18,7 @@ class PharmacyApprovalLogInline(admin.TabularInline):
 @admin.register(Pharmacy)
 class PharmacyAdmin(admin.ModelAdmin):
     inlines = [PharmacyApprovalLogInline]
-    list_display = ('pharmacy_name', 'registration_number', 'city', 'state', 'phone_number', 'approval_status', 'created_at')
+    list_display = ('pharmacy_name', 'registration_number', 'city', 'state', 'phone_number', 'approval_status', 'delivers', 'created_at')
     list_filter = ('approval_status', 'city', 'state')
     search_fields = ('pharmacy_name', 'registration_number', 'city', 'pincode', 'phone_number')
     # Approval is changed only through the actions below (same service as the

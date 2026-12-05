@@ -74,6 +74,12 @@
           </select>
         </div>
 
+        <!-- v3 feature 3 -->
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" name="open_now" value="1" id="openNowFilter" {% if open_now %}checked{% endif %}>
+          <label class="form-check-label small fw-bold text-muted" for="openNowFilter">Open now only</label>
+        </div>
+
         <!-- Hidden coordinates -->
         <input type="hidden" name="lat" id="userLatInput" value="{{ user_lat }}">
         <input type="hidden" name="lng" id="userLngInput" value="{{ user_lng }}">
@@ -177,14 +183,10 @@
                   <p class="small text-success mb-2 fw-semibold">
                     <i class="bi bi-telephone me-1"></i> {{ p.phone_number }}
                   </p>
-                  {% with open_now=p.is_open_now %}
-                    <!-- Item 15: open now / closed now (nothing when hours are not set) -->
-                    {% if open_now is True %}
-                      <p class="mb-3"><span class="badge bg-success">Open now</span></p>
-                    {% elif open_now is False %}
-                      <p class="mb-3"><span class="badge bg-secondary">Closed now</span></p>
-                    {% endif %}
-                  {% endwith %}
+                  <!-- Item 15 / v3 features 1 and 4: open now, closed today, delivery -->
+                  {% if p.is_closed_today or p.opens_at is not None and p.closes_at is not None or p.offers_delivery %}
+                    <p class="mb-3 d-flex flex-wrap gap-1">{% include 'includes/open_badge.html' %}{% include 'includes/delivery_badge.html' %}</p>
+                  {% endif %}
                 </div>
 
                 <div class="border-top pt-3 mt-2">

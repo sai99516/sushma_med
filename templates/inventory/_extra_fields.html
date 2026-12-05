@@ -1,0 +1,15 @@
+{# v3 features 6 and 7: minimum stock and expiry date (optional). #}
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <label class="form-label fw-bold small text-muted" for="{{ form.min_quantity.id_for_label }}">{{ form.min_quantity.label }}</label>
+    {{ form.min_quantity }}
+    <div class="form-text small">Your dashboard warns you when the quantity falls below this.</div>
+    {{ form.min_quantity.errors }}
+  </div>
+  <div class="col-md-6">
+    <label class="form-label fw-bold small text-muted" for="{{ form.expiry_date.id_for_label }}">{{ form.expiry_date.label }}</label>
+    {{ form.expiry_date }}
+    <div class="form-text small">Earliest expiry on the shelf. Expired stock is hidden from customers.</div>
+    {{ form.expiry_date.errors }}
+  </div>
+</div>

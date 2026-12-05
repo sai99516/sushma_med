@@ -17,6 +17,8 @@
       <a href="?status=CONFIRMED{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-success {% if status_filter == 'CONFIRMED' %}active{% endif %}">Confirmed</a>
       <a href="?status=PARTIAL{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-info {% if status_filter == 'PARTIAL' %}active{% endif %}">Partially Available</a>
       <a href="?status=UNAVAILABLE{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-danger {% if status_filter == 'UNAVAILABLE' %}active{% endif %}">Unavailable</a>
+      <a href="?status=OUT_FOR_DELIVERY{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-primary {% if status_filter == 'OUT_FOR_DELIVERY' %}active{% endif %}">Out for delivery</a>
+      <a href="?status=DELIVERED{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-success {% if status_filter == 'DELIVERED' %}active{% endif %}">Delivered</a>
       <a href="?status=CANCELLED{% if search_q %}&q={{ search_q }}{% endif %}" class="btn btn-sm btn-outline-dark {% if status_filter == 'CANCELLED' %}active{% endif %}">Cancelled</a>
     </div>
   </div>
@@ -79,11 +81,16 @@
                 <div class="small text-muted mt-1">{{ req.available_quantity }} of {{ req.quantity_requested }} available</div>
               {% elif req.status == 'UNAVAILABLE' %}
                 <span class="badge-status-unavailable">Unavailable</span>
+              {% elif req.status == 'OUT_FOR_DELIVERY' %}
+                <span class="badge bg-primary"><i class="bi bi-truck me-1"></i>Out for Delivery</span>
+              {% elif req.status == 'DELIVERED' %}
+                <span class="badge bg-success"><i class="bi bi-house-check me-1"></i>Delivered</span>
               {% elif req.status == 'CANCELLED' %}
                 <span class="badge bg-secondary-subtle text-secondary border">{{ req.status_label }}</span>
               {% else %}
-                <span class="badge bg-secondary">{{ req.status }}</span>
+                <span class="badge bg-secondary">{{ req.get_status_display }}</span>
               {% endif %}
+              {% if req.is_delivery %}<div class="small mt-1"><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><i class="bi bi-house-door me-1"></i>Home delivery</span></div>{% endif %}
             </td>
             <td class="small text-muted" data-label="Pharmacy Response">
               {% if req.pharmacy_response %}

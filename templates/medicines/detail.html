@@ -56,6 +56,9 @@
         </div>
       </div>
 
+      <!-- v3 feature 9 -->
+      {% with share_text="Where to find "|add:medicine.medicine_name|add:" near you (MediFind):" %}{% include 'includes/share_whatsapp.html' with share_class="w-100 mb-3" %}{% endwith %}
+
       <div class="border-top pt-3">
         <a href="{% url 'search_medicines' %}" class="btn btn-outline-secondary btn-sm w-100">
           &larr; Back to Search Results
@@ -93,7 +96,7 @@
         <span class="badge bg-light text-dark fs-6">{{ stock_records|length }} Location{{ stock_records|length|pluralize }}</span>
       </h4>
       <!-- Item 32 -->
-      <p class="small text-muted mb-3">MediFind does not sell medicines. It shows pharmacy-reported stock; buy at the pharmacy.</p>
+      <p class="small text-muted mb-3">{% include 'includes/no_sale_note.html' %}</p>
 
       {% if not in_stock_anywhere %}
         <!-- Item 16: back-in-stock alert -->
@@ -153,12 +156,10 @@
               <p class="small text-muted mb-2">
                 <i class="bi bi-telephone me-1 text-success"></i> {{ item.pharmacy.phone_number }}
               </p>
-              {% with open_now=item.pharmacy.is_open_now %}
-                <!-- Item 15: open now / closed now (nothing when hours are not set) -->
-                {% if open_now is True %}
-                  <p class="small mb-2"><span class="badge bg-success">Open now</span></p>
-                {% elif open_now is False %}
-                  <p class="small mb-2"><span class="badge bg-secondary">Closed now</span></p>
+              {% with p=item.pharmacy %}
+                <!-- Item 15 / v3: open now, closed now, closed today; v3 feature 1: delivery -->
+                {% if p.is_closed_today or p.opens_at is not None and p.closes_at is not None or p.offers_delivery %}
+                  <p class="small mb-2 d-flex flex-wrap gap-1">{% include 'includes/open_badge.html' %}{% include 'includes/delivery_badge.html' %}</p>
                 {% endif %}
               {% endwith %}
               {% if item.price is not None %}
@@ -193,6 +194,7 @@
                 </span>
                 {% endif %}
               </div>
+              {% include 'includes/report_stock_link.html' %}
             </div>
 
             <div class="d-flex flex-column gap-2 mt-2 mt-md-0" style="min-width: 160px;">

@@ -352,8 +352,9 @@ class DatabaseOptimizationAndPerformanceTests(TestCase):
 
         self.assertTrue(success)
         self.assertEqual(med_name, "Cough Clear")
-        # Query 1: select_related lookup, Query 2: delete -> at most 2 queries
-        self.assertLessEqual(len(ctx.captured_queries), 2)
+        # Query 1: select_related lookup, Query 2: cascade check of StockReport (v3),
+        # Query 3: delete -> at most 3 queries (no lazy medicine lookup)
+        self.assertLessEqual(len(ctx.captured_queries), 3)
 
     # ------------------------------------------------------------------ #
     # 11. Database unique_together constraint on Inventory               #

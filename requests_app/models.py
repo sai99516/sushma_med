@@ -11,7 +11,14 @@ class AvailabilityRequest(models.Model):
         ('PARTIAL', 'Partially Available'),
         ('UNAVAILABLE', 'Reported Unavailable'),
         ('CANCELLED', 'Cancelled'),
+        # v3 feature 2: only for home-delivery requests, set by the pharmacy.
+        ('OUT_FOR_DELIVERY', 'Out for Delivery'),
+        ('DELIVERED', 'Delivered'),
     )
+    # Every status, for filters and tab counts (one list, so new statuses are not missed).
+    ALL_STATUSES = tuple(code for code, _ in STATUS_CHOICES)
+    # v3 feature 2: answered requests that can still move on to delivery.
+    DELIVERY_READY_STATUSES = ('CONFIRMED', 'PARTIAL')
 
     # Manual testing M2: who or what cancelled the request.
     CANCEL_CUSTOMER = 'CUSTOMER'
@@ -62,6 +69,14 @@ class AvailabilityRequest(models.Model):
         blank=True,
         help_text="Response message or pickup instructions from the pharmacist"
     )
+    # v3 feature 2: home delivery by the pharmacy itself (cash on delivery).
+    # db_default keeps old code working during the deploy switch-over.
+    is_delivery = models.BooleanField(default=False, db_default=False, verbose_name="Home delivery")
+    delivery_address = models.TextField(blank=True, default='', db_default='')
+    delivery_phone = models.CharField(max_length=20, blank=True, default='', db_default='')
+    # Where the customer was when asking (from "Use my location"); used for the radius check.
+    delivery_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    delivery_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -84,6 +99,14 @@ class AvailabilityRequest(models.Model):
         if self.status == 'PARTIAL':
             return f"Partially Available: {self.available_quantity} of {self.quantity_requested} available"
         return self.get_status_display()
+
+    @property
+    def can_go_out_for_delivery(self):
+        return self.is_delivery and self.status in self.DELIVERY_READY_STATUSES
+
+    @property
+    def can_be_delivered(self):
+        return self.is_delivery and self.status == 'OUT_FOR_DELIVERY'
 
     def __str__(self):
         return f"Req #{self.id}: {self.medicine.medicine_name} from {self.customer.username} -> {self.pharmacy.pharmacy_name} ({self.status})"
@@ -138,3 +161,26 @@ class StockAlert(models.Model):
 
     def __str__(self):
         return f"Alert: {self.medicine.medicine_name} for {self.customer.username}"
+
+
+class PrescriptionImage(models.Model):
+    """
+    v3 feature 10: one prescription photo per request, stored in the database (Render's free
+    plan has no lasting disk). The upload is re-saved as a small JPEG without EXIF/GPS data.
+    Only the customer and the pharmacy owner of the request can open it.
+    Kept in its own table so request lists never load the image bytes.
+    """
+    request = models.OneToOneField(AvailabilityRequest, on_delete=models.CASCADE, related_name='prescription')
+    image = models.BinaryField()
+    content_type = models.CharField(max_length=30, default='image/jpeg')
+    size_bytes = models.PositiveIntegerField(default=0)
+    width = models.PositiveIntegerField(default=0)
+    height = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Prescription photo"
+        verbose_name_plural = "Prescription photos"
+
+    def __str__(self):
+        return f"Prescription for request #{self.request_id} ({self.size_bytes} bytes)"

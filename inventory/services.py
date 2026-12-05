@@ -2,7 +2,7 @@ import csv
 import io
 import logging
 from decimal import Decimal, InvalidOperation
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from django.db import transaction
 from django.db.models import Count, Q, QuerySet
 from django.shortcuts import get_object_or_404
@@ -72,16 +72,21 @@ def add_or_update_inventory(
     medicine: Medicine,
     quantity: int,
     price: Optional[Decimal] = None,
+    extra: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Inventory, bool]:
     """
     Adds a medicine to a pharmacy's inventory, or SETS (replaces, does not add to)
     the stock quantity if it is already listed (review N21). Returns (inventory_item, created).
     Item 5: the price is saved as given (None = no price shown).
+    v3: `extra` sets min_quantity / expiry_date; without it (CSV upload) they stay unchanged.
     """
+    extra = {k: v for k, v in (extra or {}).items() if k in ('min_quantity', 'expiry_date')}
     existing = Inventory.objects.filter(pharmacy=pharmacy, medicine=medicine).first()
     if existing:
         existing.quantity = quantity
         existing.price = price
+        for field, value in extra.items():
+            setattr(existing, field, value)
         existing.save()
         logger.info(
             "Inventory stock updated: pharmacy='%s', medicine='%s', new_quantity=%d",
@@ -89,7 +94,7 @@ def add_or_update_inventory(
         )
         return existing, False
 
-    inventory_item = Inventory(pharmacy=pharmacy, medicine=medicine, quantity=quantity, price=price)
+    inventory_item = Inventory(pharmacy=pharmacy, medicine=medicine, quantity=quantity, price=price, **extra)
     inventory_item.save()
     logger.info(
         "New inventory item added: pharmacy='%s', medicine='%s', quantity=%d",
@@ -283,3 +288,75 @@ def sample_csv_rows() -> List[List[str]]:
         for med in Medicine.objects.filter(is_active=True).exclude(schedule=Medicine.SCHEDULE_X)[:2]:
             rows.append([med.medicine_name, med.strength, '10', ''])
     return rows
+
+
+# ---------------------------------------------------------------------------
+# v3 features 6 and 7: owner alerts (below minimum, expired, expiring soon)
+# ---------------------------------------------------------------------------
+
+def get_stock_alerts(pharmacy: Pharmacy, limit: int = 10) -> Dict[str, Any]:
+    """Rows below the owner's minimum, expired rows and rows expiring within 30 days."""
+    import datetime
+    from django.db.models import F
+    from django.utils import timezone
+    from .models import EXPIRY_WARNING_DAYS
+    today = timezone.localdate()
+    rows = Inventory.objects.filter(pharmacy=pharmacy).select_related('medicine')
+    below = rows.filter(min_quantity__isnull=False, quantity__lt=F('min_quantity')).order_by('quantity', 'medicine__medicine_name')
+    expired = rows.filter(expiry_date__lt=today).order_by('expiry_date')
+    soon = rows.filter(
+        expiry_date__gte=today, expiry_date__lte=today + datetime.timedelta(days=EXPIRY_WARNING_DAYS)
+    ).order_by('expiry_date')
+    return {
+        'below_minimum': list(below[:limit]),
+        'below_minimum_count': below.count(),
+        'expired': list(expired[:limit]),
+        'expired_count': expired.count(),
+        'expiring_soon': list(soon[:limit]),
+        'expiring_soon_count': soon.count(),
+    }
+
+
+# ---------------------------------------------------------------------------
+# v3 feature 5: "Report wrong stock"
+# ---------------------------------------------------------------------------
+
+def report_wrong_stock(customer, inventory: Inventory, reason: str, note: str = ''):
+    """
+    Saves a report and tells the pharmacy owner (in-app). One open report per customer
+    per stock row per day. Raises ValidationError with a user-safe message.
+    """
+    import datetime
+    from django.core.exceptions import ValidationError
+    from django.utils import timezone
+    from requests_app.models import Notification
+    from .models import StockReport
+    since = timezone.now() - datetime.timedelta(days=1)
+    with transaction.atomic():
+        if StockReport.objects.filter(
+            reporter=customer, inventory=inventory, is_resolved=False, created_at__gte=since
+        ).exists():
+            raise ValidationError("You already reported this stock today. Thank you, the team will check it.")
+        report = StockReport.objects.create(
+            inventory=inventory, reporter=customer, reason=reason, note=note.strip()[:StockReport.MAX_NOTE_LENGTH]
+        )
+        Notification.objects.create(
+            user=inventory.pharmacy.owner,
+            message=(
+                f"A customer reported the stock of '{inventory.medicine.medicine_name}' as wrong "
+                f"({report.get_reason_display()}). Please check and update it."
+            ),
+        )
+    logger.info("Stock report #%d: pharmacy='%s', medicine='%s', reason=%s",
+                report.pk, inventory.pharmacy.pharmacy_name, inventory.medicine.medicine_name, reason)
+    return report
+
+
+def resolve_stock_report(report_id: int, admin_user):
+    """v3 feature 5: the admin marks a report as checked."""
+    from django.utils import timezone
+    from .models import StockReport
+    updated = StockReport.objects.filter(pk=report_id, is_resolved=False).update(
+        is_resolved=True, resolved_by=admin_user, resolved_at=timezone.now()
+    )
+    return updated > 0

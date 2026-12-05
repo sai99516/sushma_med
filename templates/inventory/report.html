@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Report wrong stock - MediFind{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="med-card p-4 p-md-5">
+      <h3 class="fw-bold mb-1 text-dark"><i class="bi bi-flag text-danger me-2"></i>Report wrong stock</h3>
+      <p class="text-muted small mb-4">Tell us if what MediFind shows did not match the shop. The pharmacy and the MediFind team will see your report.</p>
+
+      <div class="p-3 bg-light rounded-3 mb-4 border">
+        <strong class="text-primary">{{ item.medicine.medicine_name }}</strong>
+        <span class="small text-muted">({{ item.medicine.strength }})</span>
+        <div class="small text-muted">at {{ item.pharmacy.pharmacy_name }}, {{ item.pharmacy.city }}</div>
+        <div class="small mt-1">Shown: {{ item.get_availability_status_display }} &middot; {{ item.quantity }} units{% if item.price is not None %} &middot; MRP &#8377;{{ item.price|floatformat:2 }}{% endif %}</div>
+      </div>
+
+      <form method="POST">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-bold small text-muted" for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+          {{ form.reason }}
+          {{ form.reason.errors }}
+        </div>
+        <div class="mb-4">
+          <label class="form-label fw-bold small text-muted" for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+          {{ form.note }}
+          {{ form.note.errors }}
+        </div>
+        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+          <a href="{% url 'pharmacy_detail' item.pharmacy_id %}" class="btn btn-med-outline">Cancel</a>
+          <button type="submit" class="btn btn-danger px-4">Send report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

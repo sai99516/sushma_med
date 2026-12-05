@@ -21,8 +21,8 @@ def test_home_counts_banner_and_search_box(page):
     values = page.locator(".stat-value").all_inner_texts()
     assert values[0].strip() == str(Pharmacy.objects.filter(is_approved=True).count())
     assert values[1].strip() == f"{Medicine.objects.filter(is_active=True).count()}+"
-    in_stock = Inventory.objects.filter(pharmacy__is_approved=True, medicine__is_active=True,
-                                        availability_status="IN_STOCK").count()
+    in_stock = Inventory.objects.not_expired().filter(pharmacy__is_approved=True, medicine__is_active=True,
+                                                      availability_status="IN_STOCK").count()
     assert values[2].strip() == f"{in_stock}+"
 
     # Name search from the hero box

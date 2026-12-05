@@ -24,6 +24,9 @@
           <a href="{% url 'admin_request_monitor' %}" class="btn btn-outline-light rounded-pill px-3">
             <i class="bi bi-activity me-1"></i> Monitor Requests
           </a>
+          <a href="{% url 'admin_stock_reports' %}" class="btn btn-outline-light rounded-pill px-3">
+            <i class="bi bi-flag me-1"></i> Stock Reports ({{ open_stock_reports }})
+          </a>
           <a href="{% url 'add_medicine' %}" class="btn btn-med-secondary rounded-pill px-3 shadow-sm text-white">
             <i class="bi bi-plus-circle me-1"></i> Add Medicine
           </a>
@@ -295,7 +298,7 @@
                   {% elif req.status == 'CANCELLED' %}
                     <span class="badge-status-cancelled" title="{{ req.status_label }}">Cancelled</span>
                   {% else %}
-                    <span class="badge bg-secondary">{{ req.status }}</span>
+                    <span class="badge bg-secondary">{{ req.get_status_display }}</span>
                   {% endif %}
                 </td>
                 <td class="text-muted small" data-label="Timestamp">{{ req.created_at|date:"M d, Y h:i A" }}</td>

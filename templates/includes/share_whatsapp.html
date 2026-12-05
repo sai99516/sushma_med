@@ -1,0 +1,4 @@
+{# v3 feature 9: share this page on WhatsApp. Needs `share_text` and `share_url`. #}
+<a href="https://wa.me/?text={{ share_text|add:' '|add:share_url|urlencode:'' }}" target="_blank" rel="noopener" class="btn btn-outline-success {{ share_class|default:'w-100 mt-2' }} js-share-whatsapp">
+  <i class="bi bi-share me-1"></i> Share on WhatsApp
+</a>

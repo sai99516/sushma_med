@@ -51,6 +51,8 @@
           {{ form.price.errors }}
         </div>
 
+        {% include 'inventory/_extra_fields.html' %}
+
         <div class="d-flex justify-content-end gap-2 pt-3 border-top">
           <a href="{% url 'inventory_list' %}" class="btn btn-med-outline">Cancel</a>
           <button type="submit" class="btn btn-med-primary px-4 shadow-sm">

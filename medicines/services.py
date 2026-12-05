@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from django.core.paginator import Page
 from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404
-from inventory.models import Inventory
+from inventory.models import Inventory, not_expired_q
 from pharmacies.services import (
     bounding_box,
     calculate_haversine_distance,
@@ -13,6 +13,7 @@ from pharmacies.services import (
     paginate,
     parse_radius,
 )
+from pharmacies.models import open_now_q
 from .models import Medicine, SearchLog
 
 logger = logging.getLogger('medfind')
@@ -51,6 +52,7 @@ def search_medicine_inventory(
     page: int = 1,
     per_page: int = 10,
     log_search: bool = False,
+    open_now: bool = False,
 ) -> Tuple[Page, bool, List[Dict[str, Any]], int, Optional[Dict[str, float]]]:
     """
     Searches inventory records for approved pharmacies matching search filters.
@@ -58,7 +60,8 @@ def search_medicine_inventory(
     and paginates results.
     """
     # Base queryset: strictly include stock only from verified/approved pharmacies!
-    inventory_qs = Inventory.objects.filter(
+    # v3 feature 7: expired stock is never shown.
+    inventory_qs = Inventory.objects.not_expired().filter(
         pharmacy__is_approved=True,
         medicine__is_active=True,
     ).exclude(medicine__schedule=Medicine.SCHEDULE_X).select_related('medicine', 'pharmacy')  # Item 29
@@ -91,6 +94,9 @@ def search_medicine_inventory(
 
     if stock_status:
         inventory_qs = inventory_qs.filter(availability_status=stock_status)
+
+    if open_now:  # v3 feature 3
+        inventory_qs = inventory_qs.filter(open_now_q('pharmacy__'))
 
     # Review known #3: explicit rank In Stock -> Low Stock -> Out of Stock.
     inventory_qs = inventory_qs.annotate(stock_rank=STOCK_RANK)
@@ -193,7 +199,7 @@ def get_medicine_detail_data(medicine_id: int, user_lat: Optional[Any] = None, u
     puts the nearest pharmacy first. Returns (medicine, stock_records, map_pins, user_coords).
     """
     medicine = get_object_or_404(public_medicines(), pk=medicine_id)  # Item 29: Schedule X is a 404
-    stock_qs = Inventory.objects.filter(
+    stock_qs = Inventory.objects.not_expired().filter(  # v3 feature 7
         medicine=medicine,
         pharmacy__is_approved=True
     ).select_related('pharmacy').annotate(stock_rank=STOCK_RANK)
@@ -244,7 +250,8 @@ def get_other_brands(medicine: Medicine):
         .annotate(pharmacy_count=Count(
             'pharmacy_inventories__pharmacy',
             filter=Q(pharmacy_inventories__pharmacy__is_approved=True,
-                     pharmacy_inventories__availability_status__in=AVAILABLE_STATUSES),
+                     pharmacy_inventories__availability_status__in=AVAILABLE_STATUSES)
+            & not_expired_q('pharmacy_inventories__'),  # v3 feature 7
             distinct=True,
         ))
         .order_by('medicine_name')

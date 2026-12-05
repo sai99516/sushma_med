@@ -7,3 +7,5 @@ gunicorn==27.0.1
 whitenoise==6.12.0
 dj-database-url==3.1.2
 psycopg2-binary==2.9.13
+# v3 feature 10: checks and shrinks prescription photos.
+Pillow==13.0.0

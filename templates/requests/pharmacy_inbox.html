@@ -22,6 +22,12 @@
       <a href="?status=UNAVAILABLE" class="btn btn-sm btn-outline-danger {% if status_filter == 'UNAVAILABLE' %}active{% endif %}">
         Unavailable ({{ unavailable_count }})
       </a>
+      <a href="?status=OUT_FOR_DELIVERY" class="btn btn-sm btn-outline-primary {% if status_filter == 'OUT_FOR_DELIVERY' %}active{% endif %}">
+        Out for delivery ({{ out_for_delivery_count }})
+      </a>
+      <a href="?status=DELIVERED" class="btn btn-sm btn-outline-success {% if status_filter == 'DELIVERED' %}active{% endif %}">
+        Delivered ({{ delivered_count }})
+      </a>
       <a href="?status=CANCELLED" class="btn btn-sm btn-outline-secondary {% if status_filter == 'CANCELLED' %}active{% endif %}">
         Cancelled ({{ cancelled_count }})
       </a>
@@ -75,11 +81,16 @@
                 <span class="badge-status-partial">Partial: {{ req.available_quantity }} of {{ req.quantity_requested }}</span>
               {% elif req.status == 'UNAVAILABLE' %}
                 <span class="badge-status-unavailable">Unavailable</span>
+              {% elif req.status == 'OUT_FOR_DELIVERY' %}
+                <span class="badge bg-primary"><i class="bi bi-truck me-1"></i>Out for Delivery</span>
+              {% elif req.status == 'DELIVERED' %}
+                <span class="badge bg-success"><i class="bi bi-house-check me-1"></i>Delivered</span>
               {% elif req.status == 'CANCELLED' %}
                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">{{ req.status_label }}</span>
               {% else %}
-                <span class="badge bg-secondary">{{ req.status }}</span>
+                <span class="badge bg-secondary">{{ req.get_status_display }}</span>
               {% endif %}
+              {% if req.is_delivery %}<div class="small mt-1"><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><i class="bi bi-house-door me-1"></i>Home delivery</span></div>{% endif %}
             </td>
             <td data-label="Your Response">
               {% if req.pharmacy_response %}
@@ -98,9 +109,14 @@
                 <span class="badge bg-light text-muted border py-1 px-2" title="{{ req.status_label }}">Cancelled</span>
               {% elif req.status == 'PENDING' %}
                 <span class="badge bg-light text-muted border py-1 px-2">Locked (approval revoked)</span>
+              {% elif req.can_go_out_for_delivery or req.can_be_delivered %}
+                <a href="{% url 'request_detail' req.id %}" class="btn btn-sm btn-primary rounded-pill px-3">
+                  <i class="bi bi-truck me-1"></i> Delivery
+                </a>
               {% else %}
                 <span class="badge bg-light text-muted border py-1 px-2" title="A request can be answered only once">Answered</span>
               {% endif %}
+              <div class="mt-1"><a href="{% url 'request_detail' req.id %}" class="small">Details</a></div>
             </td>
           </tr>
         {% empty %}

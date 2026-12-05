@@ -26,6 +26,7 @@
       </div>
 
       <h3 class="fw-bold text-dark mb-2">{{ pharmacy.pharmacy_name }}</h3>
+      {% with p=pharmacy %}{% if p.offers_delivery %}<p class="mb-2">{% include 'includes/delivery_badge.html' %}</p>{% endif %}{% endwith %}
       
       <p class="text-muted small mb-3">
         <i class="bi bi-geo-alt-fill text-danger me-1"></i>
@@ -41,12 +42,16 @@
             <i class="bi bi-clock me-1"></i>
             {% if pharmacy.is_24_hours %}Open 24 hours{% else %}{{ pharmacy.opens_at|time:"g:i A" }} &ndash; {{ pharmacy.closes_at|time:"g:i A" }}{% endif %}
           </p>
-          {% if pharmacy.is_open_now %}
+          {% if pharmacy.is_closed_today %}
+            <span class="badge bg-danger">Closed today</span>
+          {% elif pharmacy.is_open_now %}
             <span class="badge bg-success">Open now</span>
           {% else %}
             <span class="badge bg-secondary">Closed now</span>
           {% endif %}
         </div>
+      {% elif pharmacy.is_closed_today %}
+        <div class="border-top pt-3 mb-3"><span class="badge bg-danger">Closed today</span></div>
       {% endif %}
 
       <div class="border-top pt-3 mb-3">
@@ -68,6 +73,19 @@
           <a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ map_pin.lat }},{{ map_pin.lng }}" target="_blank" rel="noopener" class="btn btn-outline-primary w-100 mt-2">
             <i class="bi bi-sign-turn-right me-1"></i> Directions
           </a>
+        {% endif %}
+        {% if pharmacy.is_approved %}
+          {% with share_text=pharmacy.pharmacy_name|add:", "|add:pharmacy.city|add:" on MediFind:" %}{% include 'includes/share_whatsapp.html' %}{% endwith %}
+        {% endif %}
+        {% if user.is_authenticated and user.is_customer and pharmacy.is_approved %}
+          <!-- v3 feature 8 -->
+          <form method="post" action="{% url 'toggle_favourite' pharmacy.pk %}" class="mt-2">
+            {% csrf_token %}
+            <button type="submit" class="btn {% if is_favourite %}btn-warning{% else %}btn-outline-warning{% endif %} w-100 js-favourite">
+              <i class="bi {% if is_favourite %}bi-star-fill{% else %}bi-star{% endif %} me-1"></i>
+              {% if is_favourite %}Saved to favourites (remove){% else %}Save to favourites{% endif %}
+            </button>
+          </form>
         {% endif %}
       </div>
 
@@ -110,7 +128,7 @@
         <span class="badge bg-light text-dark fs-6">{{ inventory_items.paginator.count }} Item{{ inventory_items.paginator.count|pluralize }}</span>
       </h4>
       <!-- Item 32 -->
-      <p class="small text-muted mb-3">MediFind does not sell medicines. It shows pharmacy-reported stock; buy at the pharmacy.</p>
+      <p class="small text-muted mb-3">{% include 'includes/no_sale_note.html' %}</p>
 
       {% if inventory_items %}
         <div class="table-responsive">
@@ -146,6 +164,7 @@
                     <div class="small text-muted" style="font-size: 0.75rem;">
                       {{ item.updated_at|timesince }} ago
                     </div>
+                    {% include 'includes/report_stock_link.html' %}
                   </td>
                   <td data-label="MRP">{% if item.price is not None %}MRP &#8377;{{ item.price|floatformat:2 }}{% endif %}</td>
                   <td data-label="Status">

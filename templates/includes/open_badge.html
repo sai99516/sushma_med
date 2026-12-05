@@ -1,0 +1,2 @@
+{# Item 15 + v3 feature 4: Closed today / Open now / Closed now (nothing when hours are not set). Needs `p`. #}
+{% if p.is_closed_today %}<span class="badge bg-danger">Closed today</span>{% else %}{% with open_now=p.is_open_now %}{% if open_now is True %}<span class="badge bg-success">Open now</span>{% elif open_now is False %}<span class="badge bg-secondary">Closed now</span>{% endif %}{% endwith %}{% endif %}

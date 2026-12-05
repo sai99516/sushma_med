@@ -24,6 +24,10 @@ python manage.py migrate --no-input
 if [ "${DEMO_SEED:-}" = "True" ]; then
   echo "==> Adding demo data (seed_data, DEMO_SEED=True)..."
   python manage.py seed_data
+  # v3: fills only the NEW demo fields (delivery, minimum stock, expiry) of [DEMO] shops where
+  # they are still empty. Deletes nothing; safe on every deploy.
+  echo "==> Filling v3 demo fields (fill_demo_extras)..."
+  python manage.py fill_demo_extras
 fi
 
 echo "==> Build completed successfully!"

@@ -14,7 +14,7 @@ from requests_app.models import Notification, StockAlert
 from requests_app.services import send_back_in_stock_alerts
 
 PRESCRIPTION_NOTE = "Prescription medicine: MediFind only shows pharmacy-reported availability."
-NOT_A_SHOP_NOTE = "MediFind does not sell medicines. It shows pharmacy-reported stock; buy at the pharmacy."
+NOT_A_SHOP_NOTE = "MediFind does not sell medicines. It shows pharmacy-reported stock; buy at the pharmacy, or ask a shop that delivers."  # v3
 
 
 def _user(username, role='CUSTOMER'):
@@ -80,7 +80,8 @@ class DirectionsAndWhatsAppTests(CustomerImprovementsBase):
 
     def test_no_whatsapp_for_landline(self):
         Pharmacy.objects.filter(pk=self.pharmacy.pk).update(phone_number='08643224455')
-        self.assertNotContains(self.pharmacy_page(), 'wa.me')
+        # v3 feature 9: the page still has a "Share on WhatsApp" link (wa.me/?text=), but no chat link to the shop.
+        self.assertNotContains(self.pharmacy_page(), 'https://wa.me/9')
 
 
 class OtherBrandsTests(CustomerImprovementsBase):

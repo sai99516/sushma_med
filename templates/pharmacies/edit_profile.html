@@ -84,6 +84,23 @@
           <div class="col-12">
             <span class="small text-muted">{{ form.opens_at.help_text }} Leave both empty if you do not want to show hours.</span>
           </div>
+
+          {# v3 feature 1: home delivery. Not a sensitive field: no new approval needed. #}
+          <div class="col-12 pt-2 border-top">
+            <div class="form-check">
+              {{ form.delivers }}
+              <label class="form-check-label fw-bold" for="{{ form.delivers.id_for_label }}">We deliver to homes</label>
+            </div>
+            <span class="small text-muted">{{ form.delivers.help_text }}</span>
+            {{ form.delivers.errors }}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-bold" for="{{ form.delivery_radius_km.id_for_label }}">Delivery radius (km)</label>
+            {{ form.delivery_radius_km }}
+            <span class="small text-muted">{{ form.delivery_radius_km.help_text }}</span>
+            {{ form.delivery_radius_km.errors }}
+          </div>
         </div>
 
         <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">

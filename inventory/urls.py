@@ -9,4 +9,7 @@ urlpatterns = [
     path('<int:pk>/quick/', views.inventory_quick_update_view, name='inventory_quick_update'),  # Item 20
     path('upload/', views.inventory_upload_view, name='inventory_upload'),  # Item 22
     path('upload/sample.csv', views.inventory_upload_template_view, name='inventory_upload_template'),
+    path('<int:pk>/report/', views.report_stock_view, name='report_stock'),  # v3 feature 5
+    path('reports/', views.admin_stock_reports_view, name='admin_stock_reports'),
+    path('reports/<int:pk>/resolve/', views.admin_resolve_stock_report_view, name='admin_resolve_stock_report'),
 ]

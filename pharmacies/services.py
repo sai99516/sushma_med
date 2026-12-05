@@ -8,7 +8,7 @@ from django.db.models.functions import ASin, Cast, Cos, Least, Lower, Power, Rad
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from requests_app.models import Notification
-from .models import Pharmacy, PharmacyApprovalLog
+from .models import FavouritePharmacy, Pharmacy, PharmacyApprovalLog, open_now_q
 
 MAX_REASON_LENGTH = 500
 
@@ -161,6 +161,7 @@ def discover_nearby_pharmacies(
     only_approved: bool = True,
     page: int = 1,
     per_page: int = 10,
+    open_now: bool = False,
 ) -> Tuple[Page, bool, List[Dict[str, Any]], int, Optional[Dict[str, float]]]:
     """
     Discovers approved pharmacies with distance calculations, radius filtering,
@@ -183,6 +184,9 @@ def discover_nearby_pharmacies(
 
     if pincode:
         qs = qs.filter(pincode=pincode.strip())  # Review N14: exact match
+
+    if open_now:  # v3 feature 3
+        qs = qs.filter(open_now_q())
 
     has_user_coords = is_valid_coordinate(user_lat, user_lng)
     user_coords_dict: Optional[Dict[str, float]] = None
@@ -390,7 +394,7 @@ def get_pharmacy_detail_data(pharmacy_id: int, user) -> Tuple[Optional[Pharmacy]
         if not is_owner_or_admin:
             return pharmacy, None, None, False
 
-    inventory_items = Inventory.objects.filter(
+    inventory_items = Inventory.objects.not_expired().filter(  # v3 feature 7: expired stock hidden
         pharmacy=pharmacy, medicine__is_active=True
     ).exclude(medicine__schedule='X').select_related('medicine').order_by('-updated_at', 'pk')  # Item 29
 
@@ -406,3 +410,38 @@ def get_pharmacy_detail_data(pharmacy_id: int, user) -> Tuple[Optional[Pharmacy]
         }
 
     return pharmacy, inventory_items, map_pin, True
+
+
+# ---------------------------------------------------------------------------
+# v3 features 4 and 8: "Closed today" switch and favourite shops
+# ---------------------------------------------------------------------------
+
+def set_closed_today(pharmacy: Pharmacy, closed: bool) -> Pharmacy:
+    """v3 feature 4: closed=True stores today's date; it stops counting tomorrow."""
+    pharmacy.closed_on = timezone.localdate() if closed else None
+    pharmacy.save(update_fields=['closed_on'])
+    logger.info("Pharmacy id=%d closed today: %s", pharmacy.id, closed)
+    return pharmacy
+
+
+def is_favourite(user, pharmacy: Pharmacy) -> bool:
+    if not (user.is_authenticated and user.is_customer):
+        return False
+    return FavouritePharmacy.objects.filter(customer=user, pharmacy=pharmacy).exists()
+
+
+def toggle_favourite(customer, pharmacy: Pharmacy) -> bool:
+    """v3 feature 8: adds or removes the shop. Returns True when it is now a favourite."""
+    deleted, _ = FavouritePharmacy.objects.filter(customer=customer, pharmacy=pharmacy).delete()
+    if deleted:
+        return False
+    FavouritePharmacy.objects.get_or_create(customer=customer, pharmacy=pharmacy)
+    return True
+
+
+def get_favourite_pharmacies(customer):
+    """v3 feature 8: the customer's saved shops that are still approved (newest first)."""
+    return (
+        Pharmacy.objects.filter(favourited_by__customer=customer, is_approved=True)
+        .order_by('-favourited_by__created_at')
+    )

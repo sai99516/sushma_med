@@ -6,12 +6,13 @@ from django.http import QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
-from accounts.decorators import pharmacy_required
+from django.core.exceptions import ValidationError
+from accounts.decorators import admin_required, customer_required, pharmacy_required
 from dashboard.exports import csv_response
 from pharmacies.services import get_pharmacy_for_user
 from requests_app.services import cancel_pending_requests_for_medicine
-from .forms import InventoryAddForm, InventoryEditForm, StockUploadForm
-from .models import Inventory
+from .forms import InventoryAddForm, InventoryEditForm, StockReportForm, StockUploadForm
+from .models import Inventory, StockReport
 from .services import (
     CSV_COLUMNS,
     QUICK_ACTIONS,
@@ -21,6 +22,8 @@ from .services import (
     get_inventory_counts,
     import_stock_csv,
     quick_update_stock,
+    report_wrong_stock,
+    resolve_stock_report,
     sample_csv_rows,
 )
 
@@ -98,7 +101,10 @@ def inventory_add_view(request):
             price = form.cleaned_data.get('price')  # Item 5
 
             try:
-                item, created = add_or_update_inventory(pharmacy, medicine, quantity, price)
+                item, created = add_or_update_inventory(pharmacy, medicine, quantity, price, extra={
+                    'min_quantity': form.cleaned_data.get('min_quantity'),
+                    'expiry_date': form.cleaned_data.get('expiry_date'),
+                })
                 if not created:
                     messages.info(
                         request,
@@ -256,3 +262,63 @@ def inventory_upload_view(request):
 def inventory_upload_template_view(request):
     """Item 22: a sample CSV with the header and two catalogue rows."""
     return csv_response('medifind-stock-sample.csv', CSV_COLUMNS, sample_csv_rows())
+
+
+@customer_required
+def report_stock_view(request, pk):
+    """v3 feature 5: a customer reports that the shown stock of one row is wrong."""
+    item = get_object_or_404(
+        Inventory.objects.not_expired().select_related('medicine', 'pharmacy__owner'),
+        pk=pk, pharmacy__is_approved=True, medicine__is_active=True,
+    )
+    back_url = reverse('pharmacy_detail', args=[item.pharmacy_id])
+    if not request.user.is_customer:
+        messages.error(request, "Only customer accounts can report stock.")
+        return redirect(back_url)
+    if request.method == 'POST':
+        form = StockReportForm(request.POST)
+        if form.is_valid():
+            try:
+                report_wrong_stock(request.user, item, form.cleaned_data['reason'], form.cleaned_data.get('note', ''))
+            except ValidationError as e:
+                messages.info(request, " ".join(e.messages))
+            else:
+                messages.success(request, "Thank you. The pharmacy and the MediFind team were told.")
+            return redirect(back_url)
+    else:
+        form = StockReportForm()
+    return render(request, 'inventory/report.html', {'form': form, 'item': item})
+
+
+@admin_required
+def admin_stock_reports_view(request):
+    """v3 feature 5: all stock reports for the admin, open ones first."""
+    show = request.GET.get('show', 'open')
+    reports = StockReport.objects.select_related('inventory__medicine', 'inventory__pharmacy', 'reporter')
+    if show != 'all':
+        show = 'open'
+        reports = reports.filter(is_resolved=False)
+    paginator = Paginator(reports, 20)
+    try:
+        page_obj = paginator.page(request.GET.get('page', 1))
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+    return render(request, 'inventory/admin_reports.html', {
+        'reports': page_obj,
+        'page_obj': page_obj,
+        'show': show,
+        'open_count': StockReport.objects.filter(is_resolved=False).count(),
+    })
+
+
+@admin_required
+@require_POST
+def admin_resolve_stock_report_view(request, pk):
+    """v3 feature 5: mark one report as checked."""
+    if resolve_stock_report(pk, request.user):
+        messages.success(request, f"Report #{pk} marked as checked.")
+    else:
+        messages.info(request, f"Report #{pk} was already checked.")
+    return redirect('admin_stock_reports')

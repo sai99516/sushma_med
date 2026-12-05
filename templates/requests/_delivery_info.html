@@ -1,0 +1,24 @@
+{# v3 features 2 and 10: delivery details and prescription photo of one request. Needs `req_obj`. #}
+{% if req_obj.is_delivery %}
+  <div class="col-12 mt-2 pt-2 border-top" id="deliveryInfo">
+    <span class="small text-muted fw-bold"><i class="bi bi-truck me-1"></i>Home delivery (cash on delivery):</span>
+    <div class="small text-dark">{{ req_obj.delivery_address|linebreaksbr }}</div>
+    <div class="small">Phone: <a href="tel:{{ req_obj.delivery_phone }}">{{ req_obj.delivery_phone }}</a></div>
+    {% if req_obj.delivery_lat is not None and req_obj.delivery_lng is not None %}
+      <a class="small" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ req_obj.delivery_lat }},{{ req_obj.delivery_lng }}" target="_blank" rel="noopener"><i class="bi bi-sign-turn-right me-1"></i>Customer's location in Google Maps</a>
+    {% endif %}
+    {% if req_obj.medicine.needs_prescription %}
+      <div class="alert alert-warning py-1 px-2 small mt-2 mb-0"><i class="bi bi-file-medical me-1"></i>Prescription medicine: check the original prescription at delivery.</div>
+    {% endif %}
+  </div>
+{% endif %}
+{% if req_obj.has_photo %}
+  <div class="col-12 mt-2 pt-2 border-top" id="prescriptionPhoto">
+    <span class="small text-muted fw-bold"><i class="bi bi-image me-1"></i>Prescription photo (only the customer and this pharmacy can see it):</span>
+    <div class="mt-1">
+      <a href="{% url 'prescription_image' req_obj.pk %}" target="_blank" rel="noopener">
+        <img src="{% url 'prescription_image' req_obj.pk %}" alt="Prescription photo for request #{{ req_obj.pk }}" class="img-fluid rounded border" style="max-height: 320px;">
+      </a>
+    </div>
+  </div>
+{% endif %}

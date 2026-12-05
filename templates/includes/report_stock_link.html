@@ -1,0 +1,2 @@
+{# v3 feature 5: "Report wrong stock" for logged-in customers. Needs `item` (an Inventory row). #}
+{% if user.is_authenticated and user.is_customer %}<a href="{% url 'report_stock' item.pk %}" class="small text-muted d-inline-block mt-1 js-report-stock"><i class="bi bi-flag me-1"></i>Report wrong stock</a>{% endif %}

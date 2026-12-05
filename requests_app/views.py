@@ -1,24 +1,29 @@
 import logging
 from django.contrib import messages
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from accounts.decorators import customer_required, pharmacy_required
 from medicines.models import Medicine
 from pharmacies.models import Pharmacy
 from pharmacies.services import get_pharmacy_for_user
-from .forms import AvailabilityRequestCreateForm, PharmacyResponseForm
-from .models import AvailabilityRequest
+from .forms import AvailabilityRequestCreateForm, DeliveryRequestForm, PharmacyResponseForm
+from .images import compress_prescription
+from .models import AvailabilityRequest, PrescriptionImage
 from .services import (
     add_stock_alert,
     cancel_availability_inquiry,
     create_availability_inquiry,
     get_pharmacy_inbox_counts,
     mark_request_notifications_read,
+    can_view_prescription,
     remove_stock_alert,
     respond_to_availability_inquiry,
+    update_delivery_status,
 )
 
 logger = logging.getLogger('medfind')
@@ -42,14 +47,21 @@ def create_request_view(request, pharmacy_id, medicine_id):
 
     if request.method == 'POST':
         form = AvailabilityRequestCreateForm(request.POST)
-        if form.is_valid():
+        extra_form = DeliveryRequestForm(request.POST, request.FILES)  # v3 features 2 and 10
+        if form.is_valid() and extra_form.is_valid():
             try:
+                prescription = None
+                upload = extra_form.cleaned_data.get('prescription')
+                if upload:
+                    prescription = compress_prescription(upload)
                 create_availability_inquiry(
                     customer=request.user,
                     pharmacy=pharmacy,
                     medicine=medicine,
                     quantity_requested=form.cleaned_data['quantity_requested'],
-                    request_message=form.cleaned_data.get('request_message', '')
+                    request_message=form.cleaned_data.get('request_message', ''),
+                    delivery=extra_form.delivery_data(),
+                    prescription=prescription,
                 )
             except ValidationError as e:
                 messages.error(request, " ".join(e.messages))
@@ -61,9 +73,11 @@ def create_request_view(request, pharmacy_id, medicine_id):
                 return redirect('customer_requests')
     else:
         form = AvailabilityRequestCreateForm()
+        extra_form = DeliveryRequestForm(initial={'delivery_phone': request.user.phone_number})
 
     return render(request, 'requests/create.html', {
         'form': form,
+        'extra_form': extra_form,
         'pharmacy': pharmacy,
         'medicine': medicine,
     })
@@ -77,8 +91,7 @@ def customer_requests_list_view(request):
     ).select_related('pharmacy', 'medicine').order_by('-created_at')
 
     status_filter = request.GET.get('status', '').strip().upper()
-    valid_statuses = {'PENDING', 'CONFIRMED', 'PARTIAL', 'UNAVAILABLE', 'CANCELLED'}
-    if status_filter in valid_statuses:
+    if status_filter in AvailabilityRequest.ALL_STATUSES:
         requests_qs = requests_qs.filter(status=status_filter)
     else:
         status_filter = ''
@@ -91,6 +104,8 @@ def customer_requests_list_view(request):
         partial=Count('id', filter=Q(status='PARTIAL')),
         unavailable=Count('id', filter=Q(status='UNAVAILABLE')),
         cancelled=Count('id', filter=Q(status='CANCELLED')),
+        out_for_delivery=Count('id', filter=Q(status='OUT_FOR_DELIVERY')),
+        delivered=Count('id', filter=Q(status='DELIVERED')),
     )
 
     # Paginate requests: 10 per page
@@ -164,6 +179,8 @@ def pharmacy_inbox_view(request):
         'partial_count': counts['partial_count'],
         'unavailable_count': counts['unavailable_count'],
         'cancelled_count': counts['cancelled_count'],
+        'out_for_delivery_count': counts['out_for_delivery_count'],
+        'delivered_count': counts['delivered_count'],
     })
 
 
@@ -172,7 +189,8 @@ def respond_request_view(request, pk):
     """Allows pharmacy owners to confirm, decline, or provide notes on requests."""
     pharmacy = get_pharmacy_for_user(request.user)
     req_obj = get_object_or_404(
-        AvailabilityRequest.objects.select_related('customer', 'medicine'),
+        AvailabilityRequest.objects.select_related('customer', 'medicine')
+        .annotate(has_photo=Exists(PrescriptionImage.objects.filter(request=OuterRef('pk')))),
         pk=pk,
         pharmacy=pharmacy
     )
@@ -270,3 +288,68 @@ def stock_alert_remove_view(request, medicine_id):
     remove_stock_alert(request.user, medicine)
     messages.success(request, f"Alert for {medicine.medicine_name} cancelled.")
     return redirect('medicine_detail', pk=medicine.pk)
+
+
+# ---------------------------------------------------------------------------
+# v3 features 2 and 10: request details, delivery steps, prescription photo
+# ---------------------------------------------------------------------------
+
+def _request_for_participant(request, pk):
+    """The request if the user is its customer or the owner of its pharmacy, else 404."""
+    if not request.user.is_authenticated:
+        raise Http404
+    req_obj = get_object_or_404(
+        AvailabilityRequest.objects.select_related('customer', 'medicine', 'pharmacy')
+        .annotate(has_photo=Exists(PrescriptionImage.objects.filter(request=OuterRef('pk')))),
+        pk=pk,
+    )
+    if not can_view_prescription(request.user, req_obj):
+        raise Http404
+    return req_obj
+
+
+def request_detail_view(request, pk):
+    """One request with its delivery details and prescription photo (customer and shop owner only)."""
+    if not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
+    req_obj = _request_for_participant(request, pk)
+    is_owner = request.user.pk == req_obj.pharmacy.owner_id
+    if is_owner:
+        mark_request_notifications_read(req_obj, request.user)
+    return render(request, 'requests/detail.html', {
+        'req_obj': req_obj,
+        'is_owner': is_owner,
+        'pharmacy': req_obj.pharmacy,
+    })
+
+
+@pharmacy_required
+@require_POST
+def delivery_step_view(request, pk):
+    """v3 feature 2: the owner marks a delivery request Out for Delivery or Delivered."""
+    pharmacy = get_pharmacy_for_user(request.user)
+    if not pharmacy:
+        raise Http404
+    try:
+        req_obj = update_delivery_status(pk, pharmacy, request.POST.get('status', ''))
+    except ValidationError as e:
+        messages.error(request, " ".join(e.messages))
+    else:
+        messages.success(request, f"Request #{req_obj.pk}: {req_obj.get_status_display()}.")
+    return redirect('request_detail', pk=pk)
+
+
+def prescription_image_view(request, pk):
+    """
+    v3 feature 10: the photo itself. Only the customer and the pharmacy owner of this request;
+    everyone else (admins too) gets 404. Never cached by the browser or the service worker.
+    """
+    req_obj = _request_for_participant(request, pk)
+    photo = PrescriptionImage.objects.filter(request=req_obj).first()
+    if photo is None:
+        raise Http404
+    response = HttpResponse(bytes(photo.image), content_type=photo.content_type)
+    response['Cache-Control'] = 'private, no-store'
+    response['Content-Disposition'] = f'inline; filename="prescription-{req_obj.pk}.jpg"'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response

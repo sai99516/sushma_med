@@ -1,4 +1,5 @@
 from django import forms
+from accounts.validators import validate_phone_number
 from .models import AvailabilityRequest
 
 # Review P4: upper limits so a customer cannot send absurd quantities or 10,000-character notes.
@@ -45,10 +46,70 @@ class AvailabilityRequestCreateForm(forms.ModelForm):
         return _limit_length(self.cleaned_data.get('request_message', ''))
 
 
+MAX_ADDRESS_LENGTH = 300
+
+
+class DeliveryRequestForm(forms.Form):
+    """
+    v3 features 2 and 10: optional home delivery and prescription photo, sent with the
+    request form. The radius check itself is in create_availability_inquiry().
+    """
+    is_delivery = forms.BooleanField(
+        required=False, label="Home delivery (cash on delivery)",
+        widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+    )
+    delivery_address = forms.CharField(
+        required=False, max_length=MAX_ADDRESS_LENGTH, label="Delivery address",
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 2,
+                                     'placeholder': 'House number, street, landmark, town'}),
+    )
+    delivery_phone = forms.CharField(
+        required=False, max_length=20, label="Phone for the delivery person",
+        widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': '+91 9876543210'}),
+    )
+    delivery_lat = forms.DecimalField(required=False, max_digits=9, decimal_places=6,
+                                      min_value=-90, max_value=90, widget=forms.HiddenInput())
+    delivery_lng = forms.DecimalField(required=False, max_digits=9, decimal_places=6,
+                                      min_value=-180, max_value=180, widget=forms.HiddenInput())
+    prescription = forms.FileField(
+        required=False, label="Prescription photo (optional, JPG or PNG, up to 2 MB)",
+        widget=forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/jpeg,image/png'}),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get('is_delivery'):
+            return cleaned
+        if not (cleaned.get('delivery_address') or '').strip():
+            self.add_error('delivery_address', "Enter the address for delivery.")
+        phone = (cleaned.get('delivery_phone') or '').strip()
+        if not phone:
+            self.add_error('delivery_phone', "Enter a phone number for the delivery person.")
+        else:
+            try:
+                validate_phone_number(phone)
+            except forms.ValidationError as e:
+                self.add_error('delivery_phone', e)
+        if cleaned.get('delivery_lat') is None or cleaned.get('delivery_lng') is None:
+            self.add_error('is_delivery', "Tap \"Use my location\" so we can check the delivery area.")
+        return cleaned
+
+    def delivery_data(self):
+        """The dict for create_availability_inquiry(delivery=...), or None for pickup."""
+        if not self.cleaned_data.get('is_delivery'):
+            return None
+        return {
+            'address': self.cleaned_data['delivery_address'].strip(),
+            'phone': self.cleaned_data['delivery_phone'].strip(),
+            'lat': self.cleaned_data['delivery_lat'],
+            'lng': self.cleaned_data['delivery_lng'],
+        }
+
+
 class PharmacyResponseForm(forms.ModelForm):
     status = forms.ChoiceField(
         choices=[
-            ('CONFIRMED', 'Confirm Medicine Available for Pickup'),
+            ('CONFIRMED', 'Confirm Medicine Available (pickup or delivery)'),
             ('PARTIAL', 'Partially Available (only some units)'),
             ('UNAVAILABLE', 'Report Medicine Unavailable / Out of Stock'),
         ],

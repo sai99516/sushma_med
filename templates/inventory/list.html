@@ -180,6 +180,17 @@
                   {% else %}
                     <span class="badge-out-stock">Out of Stock</span>
                   {% endif %}
+                  {# v3 features 6 and 7 #}
+                  {% if item.is_expired %}
+                    <div><span class="badge bg-danger js-expired">Expired {{ item.expiry_date|date:"d M Y" }} &middot; hidden from customers</span></div>
+                  {% elif item.expires_soon %}
+                    <div><span class="badge bg-warning text-dark js-expiring">Expires {{ item.expiry_date|date:"d M Y" }}</span></div>
+                  {% elif item.expiry_date %}
+                    <div class="small text-muted">Expiry {{ item.expiry_date|date:"d M Y" }}</div>
+                  {% endif %}
+                  {% if item.is_below_minimum %}
+                    <div><span class="badge bg-warning-subtle text-warning-emphasis border js-below-min">Below your minimum ({{ item.min_quantity }})</span></div>
+                  {% endif %}
                 </td>
                 <td class="small" data-label="Last Updated">
                   <div class="text-dark">{{ item.updated_at|date:"M d, Y h:i A" }}</div>

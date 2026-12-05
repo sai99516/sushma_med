@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Stock Reports - Admin Portal{% endblock %}
+
+{% block content %}
+<div class="med-card p-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+      <h3 class="fw-bold mb-1 text-dark"><i class="bi bi-flag text-danger me-2"></i>Wrong-stock reports</h3>
+      <p class="text-muted small mb-0">Customers reported that the shown stock did not match the shop. The owner was told in the app.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="?show=open" class="btn btn-sm btn-outline-danger {% if show == 'open' %}active{% endif %}">Open ({{ open_count }})</a>
+      <a href="?show=all" class="btn btn-sm btn-outline-secondary {% if show == 'all' %}active{% endif %}">All</a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table med-table align-middle table-cards">
+      <thead>
+        <tr><th>#</th><th>Medicine</th><th>Pharmacy</th><th>Reason</th><th>Shown now</th><th>Reported</th><th class="text-end">Action</th></tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td data-label="#"><code>#{{ r.pk }}</code></td>
+            <td data-label="Medicine"><strong>{{ r.inventory.medicine.medicine_name }}</strong> <span class="small text-muted">{{ r.inventory.medicine.strength }}</span></td>
+            <td data-label="Pharmacy"><a href="{% url 'pharmacy_detail' r.inventory.pharmacy_id %}">{{ r.inventory.pharmacy.pharmacy_name }}</a><br><span class="small text-muted">{{ r.inventory.pharmacy.city }}</span></td>
+            <td data-label="Reason">{{ r.get_reason_display }}{% if r.note %}<div class="small text-muted fst-italic">"{{ r.note }}"</div>{% endif %}</td>
+            <td class="small" data-label="Shown now">{{ r.inventory.get_availability_status_display }} &middot; {{ r.inventory.quantity }} units</td>
+            <td class="small text-muted" data-label="Reported">{{ r.created_at|date:"M d, Y h:i A" }}<br>by {{ r.reporter.username }}</td>
+            <td class="text-end" data-label="Action">
+              {% if r.is_resolved %}
+                <span class="badge bg-success-subtle text-success border">Checked{% if r.resolved_by %} by {{ r.resolved_by.username }}{% endif %}</span>
+              {% else %}
+                <form method="post" action="{% url 'admin_resolve_stock_report' r.pk %}" class="m-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-success">Mark checked</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center py-5 text-muted">No reports.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if reports.has_other_pages %}
+    <nav class="d-flex justify-content-between small mt-2">
+      <span class="text-muted">Page {{ reports.number }} of {{ reports.paginator.num_pages }}</span>
+      <span class="d-flex gap-2">
+        {% if reports.has_previous %}<a class="btn btn-sm btn-med-outline" href="?show={{ show }}&amp;page={{ reports.previous_page_number }}">&larr; Previous</a>{% endif %}
+        {% if reports.has_next %}<a class="btn btn-sm btn-med-outline" href="?show={{ show }}&amp;page={{ reports.next_page_number }}">Next &rarr;</a>{% endif %}
+      </span>
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

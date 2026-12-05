@@ -3,9 +3,9 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db.models import Q
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
-from accounts.decorators import admin_required, pharmacy_required
+from accounts.decorators import admin_required, customer_required, pharmacy_required
 from .forms import PharmacyEditForm
 from .models import Pharmacy
 from .services import (
@@ -13,9 +13,12 @@ from .services import (
     get_pharmacy_detail_data,
     get_pharmacy_filter_options,
     get_pharmacy_for_user,
+    is_favourite,
     paginate,
     apply_pharmacy_profile_update,
+    set_closed_today,
     set_pharmacy_approval,
+    toggle_favourite,
 )
 
 logger = logging.getLogger('medfind')
@@ -42,8 +45,10 @@ def pharmacy_discovery_view(request):
     user_lng = request.GET.get('lng', '').strip()
     sort_by = request.GET.get('sort', 'distance').strip()
     page = request.GET.get('page', '1').strip()
+    open_now = request.GET.get('open_now') == '1'  # v3 feature 3
 
     page_obj, has_user_coords, map_pins, total_results, user_coords = discover_nearby_pharmacies(
+        open_now=open_now,
         user_lat=user_lat,
         user_lng=user_lng,
         radius_km=radius,
@@ -79,6 +84,7 @@ def pharmacy_discovery_view(request):
         'sort_by': sort_by,
         'has_user_coords': has_user_coords,
         'query_string': query_string,
+        'open_now': open_now,
     }
     return render(request, 'pharmacies/discovery.html', context)
 
@@ -106,7 +112,40 @@ def pharmacy_detail_view(request, pk):
         'map_pin': map_pin,
         'can_see_licence': can_see_licence,
         'approval_history': approval_history,
+        'is_favourite': is_favourite(request.user, pharmacy),  # v3 feature 8
+        'share_url': request.build_absolute_uri(request.path),  # v3 feature 9
     })
+
+
+@customer_required
+@require_POST
+def toggle_favourite_view(request, pk):
+    """v3 feature 8: save or remove a shop (customers only)."""
+    pharmacy = get_object_or_404(Pharmacy, pk=pk, is_approved=True)
+    if not request.user.is_customer:
+        messages.error(request, "Only customer accounts can save favourite shops.")
+    elif toggle_favourite(request.user, pharmacy):
+        messages.success(request, f"{pharmacy.pharmacy_name} was added to your favourite shops.")
+    else:
+        messages.info(request, f"{pharmacy.pharmacy_name} was removed from your favourite shops.")
+    return redirect('pharmacy_detail', pk=pharmacy.pk)
+
+
+@pharmacy_required
+@require_POST
+def toggle_closed_today_view(request):
+    """v3 feature 4: the owner's "Closed today" switch (overrides opening hours for today)."""
+    pharmacy = get_pharmacy_for_user(request.user)
+    if not pharmacy:
+        messages.error(request, "No pharmacy profile found linked to your account.")
+        return redirect('dashboard')
+    closed = request.POST.get('closed') == '1'
+    set_closed_today(pharmacy, closed)
+    if closed:
+        messages.success(request, "Your shop shows as closed for the rest of today. It opens normally tomorrow.")
+    else:
+        messages.success(request, "Your shop follows its normal opening hours again.")
+    return redirect('pharmacy_dashboard')
 
 
 @pharmacy_required

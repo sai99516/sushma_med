@@ -137,6 +137,63 @@
     </div>
   </div>
 
+  <!-- v3 feature 4: "Closed today" switch -->
+  <div class="col-12">
+    <div class="med-card p-3 d-flex flex-wrap align-items-center justify-content-between gap-2" id="closedTodayCard">
+      <div>
+        {% if pharmacy.is_closed_today %}
+          <span class="badge bg-danger me-2">Closed today</span>
+          <span class="small text-muted">Customers see your shop as closed until midnight. It opens normally tomorrow.</span>
+        {% else %}
+          <span class="fw-semibold"><i class="bi bi-shop me-1"></i>Not opening today?</span>
+          <span class="small text-muted">Switch on "Closed today". It overrides your opening hours for today only.</span>
+        {% endif %}
+        {% if pharmacy.offers_delivery %}
+          <div class="small mt-1">{% with p=pharmacy %}{% include 'includes/delivery_badge.html' %}{% endwith %}</div>
+        {% endif %}
+      </div>
+      <form method="post" action="{% url 'toggle_closed_today' %}" class="m-0">
+        {% csrf_token %}
+        {% if pharmacy.is_closed_today %}
+          <input type="hidden" name="closed" value="0">
+          <button type="submit" class="btn btn-outline-success">Open again today</button>
+        {% else %}
+          <input type="hidden" name="closed" value="1">
+          <button type="submit" class="btn btn-outline-danger">Closed today</button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+  {% if stock_alerts.below_minimum_count or stock_alerts.expired_count or stock_alerts.expiring_soon_count %}
+    <!-- v3 features 6 and 7: below your minimum, expired, expiring within 30 days -->
+    <div class="col-12">
+      <div class="med-card p-4 border-warning" id="ownerStockAlerts">
+        <h5 class="fw-bold mb-3 text-dark"><i class="bi bi-clipboard-check text-warning me-2"></i>Stock checks</h5>
+        <div class="row g-3">
+          <div class="col-md-4" id="belowMinimum">
+            <h6 class="fw-bold small text-uppercase text-muted">Below your minimum ({{ stock_alerts.below_minimum_count }})</h6>
+            {% for item in stock_alerts.below_minimum %}
+              <div class="small"><a href="{% url 'inventory_edit' item.pk %}">{{ item.medicine.medicine_name }}</a>: {{ item.quantity }} of min {{ item.min_quantity }}</div>
+            {% empty %}<div class="small text-muted">None</div>{% endfor %}
+          </div>
+          <div class="col-md-4" id="expiredStock">
+            <h6 class="fw-bold small text-uppercase text-danger">Expired, hidden from customers ({{ stock_alerts.expired_count }})</h6>
+            {% for item in stock_alerts.expired %}
+              <div class="small"><a href="{% url 'inventory_edit' item.pk %}">{{ item.medicine.medicine_name }}</a>: {{ item.expiry_date|date:"d M Y" }}</div>
+            {% empty %}<div class="small text-muted">None</div>{% endfor %}
+          </div>
+          <div class="col-md-4" id="expiringSoon">
+            <h6 class="fw-bold small text-uppercase text-muted">Expiring in 30 days ({{ stock_alerts.expiring_soon_count }})</h6>
+            {% for item in stock_alerts.expiring_soon %}
+              <div class="small"><a href="{% url 'inventory_edit' item.pk %}">{{ item.medicine.medicine_name }}</a>: {{ item.expiry_date|date:"d M Y" }}</div>
+            {% empty %}<div class="small text-muted">None</div>{% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
   <!-- Low Stock & Stockout Monitoring Alert Panel -->
   {% if low_stock_alerts %}
     <div class="col-12">
@@ -309,7 +366,7 @@
                     {% elif req.status == 'CANCELLED' %}
                       <span class="badge bg-secondary-subtle text-secondary border" title="{{ req.status_label }}">Cancelled</span>
                     {% else %}
-                      <span class="badge bg-secondary">{{ req.status }}</span>
+                      <span class="badge bg-secondary">{{ req.get_status_display }}</span>
                     {% endif %}
                   </td>
                   <td class="text-end" data-label="Action">

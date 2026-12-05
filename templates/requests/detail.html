@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Request #{{ req_obj.id }} - MediFind{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="med-card p-4 p-md-5">
+      <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <div>
+          <h3 class="fw-bold mb-1 text-dark">Request #{{ req_obj.id }}</h3>
+          <p class="text-muted small mb-0">{{ req_obj.created_at|date:"M d, Y h:i A" }} &middot; {{ req_obj.status_label }}</p>
+        </div>
+        {% if is_owner %}
+          <a href="{% url 'pharmacy_inbox' %}?status=ALL" class="btn btn-med-outline btn-sm">&larr; Back to Inbox</a>
+        {% else %}
+          <a href="{% url 'customer_requests' %}" class="btn btn-med-outline btn-sm">&larr; My Requests</a>
+        {% endif %}
+      </div>
+
+      <div class="p-3 bg-light rounded-3 mb-4 border">
+        <div class="row g-2">
+          <div class="col-md-6">
+            <span class="small text-muted fw-bold">{% if is_owner %}Customer{% else %}Pharmacy{% endif %}:</span>
+            {% if is_owner %}
+              <div><strong>{{ req_obj.customer.username }}</strong> ({{ req_obj.customer.phone_number }})</div>
+            {% else %}
+              <div><strong>{{ req_obj.pharmacy.pharmacy_name }}</strong> ({{ req_obj.pharmacy.phone_number }})</div>
+            {% endif %}
+          </div>
+          <div class="col-md-6">
+            <span class="small text-muted fw-bold">Medicine:</span>
+            <div><strong>{{ req_obj.medicine.medicine_name }}</strong> ({{ req_obj.quantity_requested }} units)</div>
+          </div>
+          {% if req_obj.request_message %}
+            <div class="col-12 mt-2 pt-2 border-top">
+              <span class="small text-muted fw-bold">Customer's message:</span>
+              <p class="small text-dark mb-0">"{{ req_obj.request_message }}"</p>
+            </div>
+          {% endif %}
+          {% if req_obj.pharmacy_response %}
+            <div class="col-12 mt-2 pt-2 border-top">
+              <span class="small text-muted fw-bold">Pharmacy's answer:</span>
+              <p class="small text-dark mb-0">"{{ req_obj.pharmacy_response }}"</p>
+            </div>
+          {% endif %}
+          {% include 'requests/_delivery_info.html' %}
+        </div>
+      </div>
+
+      {% if is_owner %}
+        <div class="d-flex flex-wrap justify-content-end gap-2" id="deliveryActions">
+          {% if req_obj.status == 'PENDING' %}
+            <a href="{% url 'respond_request' req_obj.pk %}" class="btn btn-med-primary"><i class="bi bi-reply me-1"></i>Respond</a>
+          {% endif %}
+          {% if req_obj.can_go_out_for_delivery %}
+            <form method="post" action="{% url 'delivery_step' req_obj.pk %}">
+              {% csrf_token %}<input type="hidden" name="status" value="OUT_FOR_DELIVERY">
+              <button type="submit" class="btn btn-primary"><i class="bi bi-truck me-1"></i>Mark out for delivery</button>
+            </form>
+          {% elif req_obj.can_be_delivered %}
+            <form method="post" action="{% url 'delivery_step' req_obj.pk %}">
+              {% csrf_token %}<input type="hidden" name="status" value="DELIVERED">
+              <button type="submit" class="btn btn-success"><i class="bi bi-house-check me-1"></i>Mark delivered</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

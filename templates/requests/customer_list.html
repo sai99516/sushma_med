@@ -39,6 +39,12 @@
     <a href="?status=UNAVAILABLE" class="btn btn-sm {% if status_filter == 'UNAVAILABLE' %}btn-danger{% else %}btn-outline-danger{% endif %} rounded-pill px-3">
       Unavailable <span class="badge bg-white text-dark ms-1 rounded-pill">{{ counts.unavailable|default:0 }}</span>
     </a>
+    <a href="?status=OUT_FOR_DELIVERY" class="btn btn-sm {% if status_filter == 'OUT_FOR_DELIVERY' %}btn-primary{% else %}btn-outline-primary{% endif %} rounded-pill px-3">
+      Out for delivery <span class="badge bg-white text-dark ms-1 rounded-pill">{{ counts.out_for_delivery|default:0 }}</span>
+    </a>
+    <a href="?status=DELIVERED" class="btn btn-sm {% if status_filter == 'DELIVERED' %}btn-success{% else %}btn-outline-success{% endif %} rounded-pill px-3">
+      Delivered <span class="badge bg-white text-dark ms-1 rounded-pill">{{ counts.delivered|default:0 }}</span>
+    </a>
     <a href="?status=CANCELLED" class="btn btn-sm {% if status_filter == 'CANCELLED' %}btn-secondary{% else %}btn-outline-secondary{% endif %} rounded-pill px-3">
       Cancelled <span class="badge bg-white text-dark ms-1 rounded-pill">{{ counts.cancelled|default:0 }}</span>
     </a>
@@ -90,11 +96,16 @@
                   <div class="small fw-semibold mt-1">{{ req.available_quantity }} of {{ req.quantity_requested }} available</div>
                 {% elif req.status == 'UNAVAILABLE' %}
                   <span class="badge-status-unavailable"><i class="bi bi-x-circle-fill me-1"></i>Reported Unavailable</span>
+                {% elif req.status == 'OUT_FOR_DELIVERY' %}
+                  <span class="badge bg-primary"><i class="bi bi-truck me-1"></i>Out for Delivery</span>
+                {% elif req.status == 'DELIVERED' %}
+                  <span class="badge bg-success"><i class="bi bi-house-check me-1"></i>Delivered</span>
                 {% elif req.status == 'CANCELLED' %}
                   <span class="badge bg-secondary-subtle text-secondary border">{{ req.status_label }}</span>
                 {% else %}
-                  <span class="badge bg-secondary">{{ req.status }}</span>
+                  <span class="badge bg-secondary">{{ req.get_status_display }}</span>
                 {% endif %}
+                {% if req.is_delivery %}<div class="small mt-1"><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle"><i class="bi bi-house-door me-1"></i>Home delivery</span></div>{% endif %}
 
                 <!-- Lifecycle Step Indicator Tooltip/Snippet -->
                 <div class="small text-muted mt-1" style="font-size: 0.72rem;">
@@ -146,6 +157,7 @@
                     View Store
                   </a>
                 {% endif %}
+                <div class="mt-1"><a href="{% url 'request_detail' req.id %}" class="small">Details</a></div>
               </td>
             </tr>
           {% endfor %}

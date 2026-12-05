@@ -32,7 +32,7 @@
         </div>
       </div>
 
-      <form method="POST">
+      <form method="POST" enctype="multipart/form-data">
         {% csrf_token %}
 
         <div class="mb-3">
@@ -46,6 +46,54 @@
           {{ form.request_message }}
           <div class="form-text small">e.g. "Prescription in hand; can you reserve 2 packs for pickup around 6 PM?"</div>
           {{ form.request_message.errors }}
+        </div>
+
+        {% if extra_form.non_field_errors %}<div class="alert alert-danger small">{{ extra_form.non_field_errors }}</div>{% endif %}
+
+        {% if pharmacy.offers_delivery %}
+          <!-- v3 feature 2: home delivery by the pharmacy itself -->
+          <div class="border rounded-3 p-3 mb-4" id="deliveryBox">
+            <div class="form-check mb-2">
+              {{ extra_form.is_delivery }}
+              <label class="form-check-label fw-bold" for="{{ extra_form.is_delivery.id_for_label }}">
+                <i class="bi bi-truck me-1"></i>{{ extra_form.is_delivery.label }}
+              </label>
+            </div>
+            <p class="small text-muted mb-2">{{ pharmacy.pharmacy_name }} delivers itself, up to {{ pharmacy.delivery_radius_km }} km. You pay the delivery person in cash.</p>
+            {{ extra_form.is_delivery.errors }}
+            <div id="deliveryFields">
+              {{ extra_form.delivery_lat }}{{ extra_form.delivery_lng }}
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" id="btnDeliveryLocate">
+                  <i class="bi bi-crosshair me-1"></i>Use my location
+                </button>
+                <span id="deliveryGeoFeedback" class="small text-muted"></span>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold small text-muted" for="{{ extra_form.delivery_address.id_for_label }}">{{ extra_form.delivery_address.label }}</label>
+                {{ extra_form.delivery_address }}
+                {{ extra_form.delivery_address.errors }}
+              </div>
+              <div class="mb-2">
+                <label class="form-label fw-bold small text-muted" for="{{ extra_form.delivery_phone.id_for_label }}">{{ extra_form.delivery_phone.label }}</label>
+                {{ extra_form.delivery_phone }}
+                {{ extra_form.delivery_phone.errors }}
+              </div>
+              {% if medicine.needs_prescription %}
+                <div class="alert alert-warning py-2 small mb-0" id="deliveryPrescriptionNote">
+                  <i class="bi bi-file-medical me-1"></i>Prescription medicine: show the original prescription to the delivery person.
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- v3 feature 10: prescription photo (only this pharmacy and you can see it) -->
+        <div class="mb-4">
+          <label class="form-label fw-bold small text-muted" for="{{ extra_form.prescription.id_for_label }}">{{ extra_form.prescription.label }}</label>
+          {{ extra_form.prescription }}
+          <div class="form-text small">Only this pharmacy and you can see it. It is shrunk, its location data is removed, and it is deleted 30 days after the request is closed.</div>
+          {{ extra_form.prescription.errors }}
         </div>
 
         <div class="alert alert-info py-2 small mb-4 shadow-sm">
@@ -62,4 +110,34 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{% if pharmacy.offers_delivery %}
+<script>
+  // v3 feature 2: show the delivery fields only when ticked; fill the location from the browser.
+  document.addEventListener('DOMContentLoaded', function () {
+    var tick = document.getElementById('{{ extra_form.is_delivery.id_for_label }}');
+    var fields = document.getElementById('deliveryFields');
+    var latInput = document.getElementById('{{ extra_form.delivery_lat.auto_id }}');
+    var lngInput = document.getElementById('{{ extra_form.delivery_lng.auto_id }}');
+    var feedback = document.getElementById('deliveryGeoFeedback');
+    function sync() { fields.style.display = tick.checked ? '' : 'none'; }
+    tick.addEventListener('change', sync);
+    sync();
+    if (latInput.value && lngInput.value) { feedback.textContent = 'Location added.'; }
+    document.getElementById('btnDeliveryLocate').addEventListener('click', function () {
+      if (!navigator.geolocation) { feedback.textContent = 'Your browser cannot share its location.'; return; }
+      feedback.textContent = 'Finding your location...';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        latInput.value = pos.coords.latitude.toFixed(6);
+        lngInput.value = pos.coords.longitude.toFixed(6);
+        feedback.textContent = 'Location added.';
+      }, function () {
+        feedback.textContent = 'Location not available. Allow location access and try again.';
+      }, { enableHighAccuracy: true, timeout: 10000 });
+    });
+  });
+</script>
+{% endif %}
 {% endblock %}

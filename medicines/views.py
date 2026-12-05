@@ -39,8 +39,10 @@ def search_medicines_view(request):
     user_lng = request.GET.get('lng', '').strip()
     sort_by = request.GET.get('sort', '').strip()
     page = request.GET.get('page', '1').strip()
+    open_now = request.GET.get('open_now') == '1'  # v3 feature 3
 
     page_obj, has_user_coords, map_pins, total_results, user_coords = search_medicine_inventory(
+        open_now=open_now,
         query=query,
         category=category,
         dosage_form=dosage_form,
@@ -86,6 +88,7 @@ def search_medicines_view(request):
         'sort_by': sort_by,
         'has_user_coords': has_user_coords,
         'query_string': query_string,
+        'open_now': open_now,
         # Item 18: "Did you mean ...?" only when a keyword search found nothing.
         'suggestions': did_you_mean(query) if query and total_results == 0 else [],
     }
@@ -119,6 +122,7 @@ def medicine_detail_view(request, pk):
         # Item 16: the alert button shows only when no approved pharmacy has any units.
         'in_stock_anywhere': any(item.quantity > 0 for item in stock_records),
         'has_stock_alert': has_stock_alert(request.user, medicine),
+        'share_url': request.build_absolute_uri(request.path),  # v3 feature 9 (no location in the link)
     }
     return render(request, 'medicines/detail.html', context)
 

@@ -3,6 +3,9 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from accounts.validators import validate_phone_number, validate_pincode
 
+MAX_DELIVERY_RADIUS_KM = 50
+
+
 class Pharmacy(models.Model):
     # Review N18: explicit approval status. `is_approved` is kept in sync
     # (True only when APPROVED) so existing public filters keep working.
@@ -59,6 +62,17 @@ class Pharmacy(models.Model):
     # both equal means open 24 hours. Empty = hours not given.
     opens_at = models.TimeField(null=True, blank=True, verbose_name="Opens at")
     closes_at = models.TimeField(null=True, blank=True, verbose_name="Closes at")
+    # v3 feature 4: "Closed today" switch. Holds the date it was switched on, so it turns
+    # itself off the next day (no scheduled job needed).
+    closed_on = models.DateField(null=True, blank=True, verbose_name="Closed on")
+    # v3 feature 1: home delivery by the pharmacy itself (cash on delivery).
+    # db_default keeps the old code working during the deploy switch-over.
+    delivers = models.BooleanField(default=False, db_default=False, verbose_name="Home delivery")
+    delivery_radius_km = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_DELIVERY_RADIUS_KM)],
+        verbose_name="Delivery radius (km)",
+    )
     is_approved = models.BooleanField(
         default=False,
         db_index=True,
@@ -134,9 +148,38 @@ class Pharmacy(models.Model):
         return time_of_day >= self.opens_at or time_of_day < self.closes_at  # overnight
 
     @property
+    def is_closed_today(self):
+        """v3 feature 4: the owner switched on "Closed today" for today's date."""
+        from django.utils import timezone
+        return self.closed_on is not None and self.closed_on == timezone.localdate()
+
+    @property
     def is_open_now(self):
         from django.utils import timezone
+        if self.is_closed_today:
+            return False
         return self.is_open_at(timezone.localtime().time())
+
+    @property
+    def offers_delivery(self):
+        """v3 feature 1: delivers, with a radius and a map location to measure from."""
+        from .services import is_valid_coordinate
+        return bool(self.delivers and self.delivery_radius_km
+                    and is_valid_coordinate(self.latitude, self.longitude))
+
+    def delivery_distance_km(self, lat, lng):
+        """Straight-line km from the shop to (lat, lng), or None when either point is missing."""
+        from .services import calculate_haversine_distance, is_valid_coordinate
+        if not is_valid_coordinate(lat, lng) or not is_valid_coordinate(self.latitude, self.longitude):
+            return None
+        return calculate_haversine_distance(self.latitude, self.longitude, lat, lng)
+
+    def delivers_to(self, lat, lng):
+        """v3 feature 2: True when the shop delivers and (lat, lng) is inside its radius."""
+        if not self.offers_delivery:
+            return False
+        distance = self.delivery_distance_km(lat, lng)
+        return distance is not None and distance <= self.delivery_radius_km
 
     @property
     def is_24_hours(self):
@@ -180,3 +223,46 @@ class PharmacyApprovalLog(models.Model):
 
     def __str__(self):
         return f"{self.pharmacy.pharmacy_name}: {self.from_status} -> {self.to_status}"
+
+
+def open_now_q(prefix=''):
+    """
+    v3 feature 3: database filter for "open now" (same rules as Pharmacy.is_open_now).
+    `prefix` is the path to the pharmacy, e.g. 'pharmacy__' from Inventory.
+    Shops without opening hours are left out (unknown), and so are shops closed today.
+    """
+    from django.utils import timezone
+    now = timezone.localtime().time()
+    today = timezone.localdate()
+
+    def f(name):
+        return f'{prefix}{name}'
+
+    closes = models.F(f('closes_at'))
+    has_hours = models.Q(**{f('opens_at') + '__isnull': False, f('closes_at') + '__isnull': False})
+    all_day = models.Q(**{f('opens_at'): closes})
+    same_day = models.Q(**{f('opens_at') + '__lt': closes, f('opens_at') + '__lte': now, f('closes_at') + '__gt': now})
+    overnight = models.Q(**{f('opens_at') + '__gt': closes}) & (
+        models.Q(**{f('opens_at') + '__lte': now}) | models.Q(**{f('closes_at') + '__gt': now})
+    )
+    return has_hours & ~models.Q(**{f('closed_on'): today}) & (all_day | same_day | overnight)
+
+
+class FavouritePharmacy(models.Model):
+    """v3 feature 8: a customer's saved shops."""
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='favourite_pharmacies'
+    )
+    pharmacy = models.ForeignKey(Pharmacy, on_delete=models.CASCADE, related_name='favourited_by')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Favourite pharmacy"
+        verbose_name_plural = "Favourite pharmacies"
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(fields=['customer', 'pharmacy'], name='unique_favourite_pharmacy'),
+        ]
+
+    def __str__(self):
+        return f"{self.customer.username} -> {self.pharmacy.pharmacy_name}"
