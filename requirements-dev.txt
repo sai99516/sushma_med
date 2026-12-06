@@ -5,3 +5,4 @@ pytest==9.2.0
 playwright==1.65.2
 pytest-playwright==0.10.0
 ruff==0.17.6
+qrcode==8.2  # docs/qr/ images (Android app and live-site QR codes)

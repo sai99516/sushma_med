@@ -327,3 +327,11 @@ Tips:
 6. Keep the backup video [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm)
    (silent, made with `python scripts/take_screenshots.py --video`) and the phone screenshots ready in
    case the internet fails.
+
+## 8. Android app download (v3.1)
+
+- The Android app is published on GitHub Releases: **https://github.com/sai99516/sushma_med/releases/download/v3.1/MediFind.apk** (release page: https://github.com/sai99516/sushma_med/releases/tag/v3.1).
+- QR codes for the slides or a printout: [docs/qr/medifind_apk_download.png](docs/qr/medifind_apk_download.png)
+  (APK) and [docs/qr/medifind_live_site.png](docs/qr/medifind_live_site.png) (website).
+- Installing: allow "Install unknown apps"; the Play Protect warning is normal (not from the Play Store).
+  iPhone: open the website in Safari → Share → Add to Home Screen.

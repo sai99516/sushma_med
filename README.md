@@ -1,5 +1,21 @@
 # MediFind
 
+## Download the Android app
+
+**[Download MediFind.apk (Android)](https://github.com/sai99516/sushma_med/releases/download/v3.1/MediFind.apk)**, or see the [release page](https://github.com/sai99516/sushma_med/releases/tag/v3.1).
+
+| Android app (APK) | Live website |
+|---|---|
+| ![QR code: download the MediFind Android app](docs/qr/medifind_apk_download.png) | ![QR code: open the MediFind website](docs/qr/medifind_live_site.png) |
+| Scan with an Android phone | Scan with any phone (iPhone too) |
+
+- **Install:** open the file on the phone and allow "Install unknown apps" for the browser or file
+  manager when asked. A Google Play Protect warning is normal for an app that is not from the Play
+  Store: choose "Install anyway". Chrome must be installed.
+- **iPhone:** there is no iPhone app. Open https://medifind-tzh7.onrender.com in Safari, tap
+  Share → **Add to Home Screen**.
+- Details: [docs/ANDROID_APK.md](docs/ANDROID_APK.md).
+
 **Live demo: https://medifind-tzh7.onrender.com** (Render free web service + Neon free PostgreSQL;
 the first page can take about a minute while the free service wakes up). Demo logins: see
 [Demo logins](#demo-logins) below.

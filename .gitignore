@@ -23,3 +23,10 @@ Thumbs.db
 e2e/screenshots/
 .pytest_cache/
 .ruff_cache/
+
+# Android signing key and app bundles: never in Git (backup outside the repo, e.g. Google Drive).
+*.keystore
+*.jks
+signing-key-info.txt
+*.aab
+*.apk

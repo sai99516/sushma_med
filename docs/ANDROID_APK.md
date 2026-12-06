@@ -9,6 +9,21 @@ environment variables.
 There is no separate app code. Every change to the site is in the app at once (no app update needed),
 except a change to the app name, icon, package name or signing key.
 
+## Download (published app)
+
+The signed APK is published on GitHub Releases (v3.1):
+
+- Direct download: https://github.com/sai99516/sushma_med/releases/download/v3.1/MediFind.apk
+- Release page: https://github.com/sai99516/sushma_med/releases/tag/v3.1
+- QR codes: [docs/qr/medifind_apk_download.png](qr/medifind_apk_download.png) (APK) and
+  [docs/qr/medifind_live_site.png](qr/medifind_live_site.png) (website).
+
+Only `MediFind.apk` is uploaded. The signing key (`signing.keystore`, `signing-key-info.txt`) and the
+`.aab` are **never** put in Git or on GitHub (`.gitignore` blocks `*.keystore`, `*.jks`,
+`signing-key-info.txt`, `*.aab`, `*.apk`). Keep the key in two safe places (a folder outside the repo
+and Google Drive): without it no update of the app can be signed. The SHA-256 fingerprint in the
+PWABuilder `assetlinks.json` matches the live `/.well-known/assetlinks.json`.
+
 ## 1. What the site already provides
 
 | PWABuilder check | Where in MediFind |

@@ -651,3 +651,16 @@ Ten new features plus the Android APK preparation. Not merged yet; `main` is sti
 - **Tests:** `tests/test_v3_upgrade_fill.py`: migrates back to the v2 schema, writes v2-style demo data,
   migrates to v3, runs the command (values filled), changes an owner value, runs it again (nothing
   changes, nothing deleted); plus the favicon redirect.
+
+## v3.1: Android app on GitHub Releases (2026-12-06)
+
+- The PWABuilder APK is published as `MediFind.apk` in the GitHub release `v3.1` (tag on `d4330bc`):
+  https://github.com/sai99516/sushma_med/releases/download/v3.1/MediFind.apk. Only the APK is uploaded.
+- The fingerprint in PWABuilder's `assetlinks.json` matches the live `/.well-known/assetlinks.json`
+  (`app.medifind.twa`, `CA:1D:...:4B:8B`), so the app opens without a browser bar.
+- `signing.keystore`, `signing-key-info.txt` and the `.aab` stay outside the repo (backup outside the
+  repo and on Google Drive); `.gitignore` now blocks `*.keystore`, `*.jks`, `signing-key-info.txt`,
+  `*.aab`, `*.apk`.
+- QR codes in `docs/qr/` (APK and live site, made with `qrcode`, added to `requirements-dev.txt`); a
+  "Download the Android app" section at the top of `README.md`; links added to `docs/ANDROID_APK.md`
+  and a new section 8 in `MEDIFIND_PRESENTATION.md`. `scripts/check_doc_links.py`: all links OK.
