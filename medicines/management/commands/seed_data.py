@@ -9,7 +9,7 @@ from datetime import time, timedelta
 from django.db import transaction
 from django.utils import timezone
 from inventory.models import Inventory
-from medicines.demo_extras import fill_demo_extras
+from medicines.demo_extras import demo_extras_state, describe_state, fill_demo_extras
 from medicines.models import Medicine, SearchLog
 from pharmacies.models import Pharmacy
 from requests_app.models import AvailabilityRequest, Notification
@@ -860,9 +860,10 @@ class Command(BaseCommand):
             # medicines/demo_extras.py; build.sh also runs fill_demo_extras on its own).
             extras = fill_demo_extras()
             self.stdout.write(self.style.SUCCESS(
-                f"[OK] v3 demo fields: {extras['shops_delivery']} shops deliver, "
+                f"[OK] v3 demo fields filled now: delivery for {extras['shops_delivery']} shops, "
                 f"{extras['expiry_date']} expiry dates ({extras['expired']} expired), "
-                f"{extras['min_quantity']} minimum stock values."
+                f"{extras['min_quantity']} minimum stock values. "
+                f"Now set: {describe_state(demo_extras_state())}."
             ))
 
             self.stdout.write(self.style.SUCCESS("[OK] Demonstration dataset populated successfully!"))

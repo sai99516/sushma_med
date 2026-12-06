@@ -631,3 +631,23 @@ Ten new features plus the Android APK preparation. Not merged yet; `main` is sti
   switch-over; 3 new migrations (26 in total), 3 new models (12 in total). Back up Neon before merging.
 - **Tests:** `tests/test_v3_features.py` (46 tests) and `e2e/test_v3.py` (3 tests); two older tests
   adjusted for the new share link and note text. Results are in `docs/TESTING.md`, section 4.
+
+## v3.0.1: "0 filled" in the Render build log, favicon (2026-12-06)
+
+- **Report:** the Render build log showed `0 shops deliver, 0 expiry dates` (seed_data) and
+  `delivery for 0 of 22 [DEMO] shops ... 0 of 613 stock rows` (fill_demo_extras).
+- **Cause:** not a fill bug. The v3 columns are added as NULL (`delivers` with `db_default=False`), and
+  `fill_demo_extras` fills exactly those NULL values. Replaying the live path (v2 database from
+  `b0be0e7` with v2 `seed_data`, then the v3 migrations) fills 12 shops, 613 expiry dates and 235
+  minimum values on the first run and prints the logged zeros on the second. The logged build was a
+  repeat build: its seed_data line was already 0, so an earlier build had filled the data. The live
+  site shows 12 "Home delivery" badges on `/pharmacies/`. The log only said what was filled in *this*
+  run, so a correct "nothing left to fill" looked like a failure.
+- **Fix:** both commands now also print what the `[DEMO]` shops have now
+  (`v3 demo fields now set: 12 [DEMO] shops deliver, 613 stock rows have an expiry date ...`). The fill
+  rule is unchanged ([DEMO] shops only, only NULL fields, conditional UPDATE, nothing deleted).
+  `/favicon.ico` redirects (302, cached one day) to `static/images/favicon.ico` instead of a 404.
+- **Known limit (unchanged):** if an owner clears a demo value back to empty, the next deploy fills it again.
+- **Tests:** `tests/test_v3_upgrade_fill.py`: migrates back to the v2 schema, writes v2-style demo data,
+  migrates to v3, runs the command (values filled), changes an owner value, runs it again (nothing
+  changes, nothing deleted); plus the favicon redirect.

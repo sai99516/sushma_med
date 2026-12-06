@@ -3,7 +3,7 @@ import os
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from medicines.demo_extras import fill_demo_extras
+from medicines.demo_extras import demo_extras_state, describe_state, fill_demo_extras
 
 
 class Command(BaseCommand):
@@ -32,3 +32,5 @@ class Command(BaseCommand):
             f"of {counts['stock_rows']} stock rows ({counts['expired']} expired, "
             f"{counts['expiring_soon']} expiring within 30 days). Nothing was deleted."
         ))
+        # A second run fills nothing; this line shows the values are there (filled earlier).
+        self.stdout.write(self.style.SUCCESS(f"[OK] v3 demo fields now set: {describe_state(demo_extras_state())}."))

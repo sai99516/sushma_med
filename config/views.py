@@ -6,7 +6,7 @@ These pages need no login and no database.
 import re
 
 from django.conf import settings
-from django.http import JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.templatetags.static import static
 from django.urls import reverse
@@ -30,6 +30,14 @@ PRECACHE_STATIC_FILES = [
 
 # v3: a SHA-256 certificate fingerprint as keytool prints it (32 hex bytes with colons).
 FINGERPRINT_RE = re.compile(r'^([0-9A-F]{2}:){31}[0-9A-F]{2}$')
+
+
+@require_GET
+@cache_control(public=True, max_age=86400)
+def favicon_view(request):
+    """Browsers and crawlers ask for /favicon.ico at the site root; send them to the app icon
+    (static/images/favicon.ico, with its hashed name in production) instead of a 404."""
+    return HttpResponseRedirect(static('images/favicon.ico'))
 
 
 @require_GET

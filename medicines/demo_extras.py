@@ -89,6 +89,31 @@ def _showcase_values(rows, today) -> Dict[int, tuple]:
     return plan
 
 
+def demo_extras_state() -> Dict[str, int]:
+    """
+    What the [DEMO] shops have NOW (filled earlier or just now). The build log prints it next to
+    the "filled" counts, so a re-deploy that fills nothing (all values already set) is not mistaken
+    for a failed fill.
+    """
+    today = timezone.localdate()
+    shops = Pharmacy.objects.filter(pharmacy_name__startswith=DEMO_PREFIX)
+    rows = Inventory.objects.filter(pharmacy__in=shops)
+    return {
+        'delivering_shops': shops.filter(delivers=True, delivery_radius_km__isnull=False).count(),
+        'with_expiry': rows.filter(expiry_date__isnull=False).count(),
+        'expired': rows.filter(expiry_date__lt=today).count(),
+        'expiring_soon': rows.filter(expiry_date__gte=today,
+                                     expiry_date__lte=today + datetime.timedelta(days=30)).count(),
+        'with_minimum': rows.filter(min_quantity__isnull=False).count(),
+    }
+
+
+def describe_state(state: Dict[str, int]) -> str:
+    return (f"{state['delivering_shops']} [DEMO] shops deliver, {state['with_expiry']} stock rows have an "
+            f"expiry date ({state['expired']} expired, {state['expiring_soon']} expiring within 30 days), "
+            f"{state['with_minimum']} have a minimum stock value")
+
+
 def fill_demo_extras(dry_run: bool = False) -> Dict[str, int]:
     """
     Fills the v3 demo fields. Returns counts of what was (or, with dry_run, would be) filled.

@@ -7,6 +7,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', home_view, name='home'),
     # Items 7, 9, 31: app shell pages (install as app, offline support, privacy)
+    path('favicon.ico', shell_views.favicon_view, name='favicon'),  # v3.0.1: no 404 in the logs
     path('manifest.webmanifest', shell_views.manifest_view, name='manifest'),
     path('sw.js', shell_views.service_worker_view, name='service_worker'),
     path('.well-known/assetlinks.json', shell_views.assetlinks_view, name='assetlinks'),  # v3 Android app
