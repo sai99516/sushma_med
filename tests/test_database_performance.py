@@ -376,9 +376,12 @@ class DatabaseOptimizationAndPerformanceTests(TestCase):
     def test_12_schema_indexes_exist(self):
         """Composite and single-column indexes created in migrations exist in the database."""
         with connection.cursor() as cursor:
-            # Query SQLite index list
-            cursor.execute("SELECT name FROM sqlite_master WHERE type='index';")
-            indexes = [row[0] for row in cursor.fetchall()]
+            # Django's introspection works on SQLite and on PostgreSQL (production)
+            indexes = {
+                name
+                for table in connection.introspection.table_names(cursor)
+                for name in connection.introspection.get_constraints(cursor, table)
+            }
 
         # Check key indexes added in Phase 8
         expected_indexes = [
