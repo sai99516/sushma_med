@@ -495,29 +495,48 @@ problems and what you changed. Copy the result table from USER_TEST.md.]
 
 ## Chapter 7. Results
 
-[TODO: the screenshots were made on 2026-12-04, before v3. Add new ones of the v3 features (home delivery,
-prescription photo, "Closed today", stock reports) if you want to show them.]
+The screenshots show the demo data of version v3.2 and were made on 2026-12-31 with
+`python scripts/take_screenshots.py`. The address, phone number and prescription in them are made up.
 
 | Figure | Screen |
 |---|---|
-| ![Home](screenshots/01_home.png) | 7.1 Home page |
-| ![Search with map](screenshots/02_search_results_map.png) | 7.2 Search results on the map |
-| ![Medicine detail](screenshots/03_medicine_detail_distances.png) | 7.3 Medicine page with distances |
-| ![Request form](screenshots/04_customer_request_form.png) | 7.4 Customer request form |
-| ![My requests](screenshots/05_my_requests_partial.png) | 7.5 My Requests with a partial answer |
-| ![Pharmacy dashboard](screenshots/06_pharmacy_dashboard.png) | 7.6 Pharmacy dashboard |
-| ![Pharmacy inbox](screenshots/07_pharmacy_inbox.png) | 7.7 Pharmacy request inbox |
-| ![Admin dashboard](screenshots/08_admin_dashboard.png) | 7.8 Admin dashboard |
-| ![Pharmacy verification](screenshots/09_pharmacy_verification.png) | 7.9 Pharmacy verification |
-| ![Approval history](screenshots/10_approval_history.png) | 7.10 Approval history |
-| ![404 page](screenshots/11_page_not_found.png) | 7.11 Page not found |
-| ![Admin statistics](screenshots/12_admin_statistics.png) | 7.12 Admin statistics (top searches, unanswered requests, busy towns) |
-| ![Phone home](screenshots/13_phone_home.png) | 7.13 Home page on a phone |
-| ![Phone search results](screenshots/14_phone_search_results.png) | 7.14 Search results on a phone |
-| ![Phone medicine page](screenshots/15_phone_medicine_detail.png) | 7.15 Medicine page on a phone (directions, WhatsApp, other brands) |
-| ![Phone pharmacy page](screenshots/16_phone_pharmacy_detail.png) | 7.16 Pharmacy page on a phone (hours, "Open now", licence number) |
-| ![Phone quick stock buttons](screenshots/17_phone_stock_quick_buttons.png) | 7.17 Owner's stock list on a phone with the quick buttons |
-| ![Phone offline page](screenshots/18_phone_offline_page.png) | 7.18 Offline page on a phone |
+| ![Home page](screenshots/01_home.png) | 7.1 Home page |
+| ![Search results on the map, with the visitor's location](screenshots/02_search_results_map.png) | 7.2 Search results on the map, with the visitor's location |
+| ![Medicine page](screenshots/03_medicine_detail_distances.png) | 7.3 Medicine page: shops with distance, price, "Open now" and time of the last report |
+| ![A wrong spelling](screenshots/19_did_you_mean.png) | 7.4 A wrong spelling: "Did you mean paracetamol?" |
+| ![Sign-in page (the role comes from the account)](screenshots/20_sign_in.png) | 7.5 Sign-in page (the role comes from the account) |
+| ![Registration of a customer](screenshots/21_register_customer.png) | 7.6 Registration of a customer |
+| ![Registration of a pharmacy](screenshots/22_register_pharmacy_account.png) | 7.7 Registration of a pharmacy: the owner's account |
+| ![Registration of a pharmacy](screenshots/22_register_pharmacy_store.png) | 7.8 Registration of a pharmacy: the shop |
+| ![Password reset message on a site without email](screenshots/23_password_reset_message.png) | 7.9 Password reset message on a site without email |
+| ![Page not found](screenshots/11_page_not_found.png) | 7.10 Page not found |
+| ![Customer dashboard](screenshots/24_customer_dashboard.png) | 7.11 Customer dashboard |
+| ![Favourite shops on the dashboard](screenshots/25_favourite_shops.png) | 7.12 Favourite shops on the dashboard |
+| ![Request form](screenshots/04_customer_request_form.png) | 7.13 Request form |
+| ![Request with home delivery (made-up address)](screenshots/26_home_delivery_request.png) | 7.14 Request with home delivery (made-up address) |
+| ![Prescription photo field with the warning of a demo shop](screenshots/27_prescription_photo_warning.png) | 7.15 Prescription photo field with the warning of a demo shop |
+| ![My Requests with a partial answer and a delivery](screenshots/05_my_requests_partial.png) | 7.16 My Requests with a partial answer and a delivery |
+| ![Back-in-stock alert for a medicine that no shop has (Lantus Solostar)](screenshots/31_back_in_stock_alert.png) | 7.17 Back-in-stock alert for a medicine that no shop has (Lantus Solostar) |
+| ![Report wrong stock](screenshots/32_report_wrong_stock.png) | 7.18 Report wrong stock |
+| ![Pharmacy dashboard](screenshots/06_pharmacy_dashboard.png) | 7.19 Pharmacy dashboard |
+| ![Closed today switch and stock checks](screenshots/36_owner_stock_checks.png) | 7.20 "Closed today" switch and stock checks: below minimum, expired, expiring soon |
+| ![Stock list with expiry and Below your minimum labels](screenshots/34_stock_list_low_and_expiry.png) | 7.21 Stock list with expiry and "Below your minimum" labels |
+| ![Upload of stock as a CSV file](screenshots/35_csv_upload.png) | 7.22 Upload of stock as a CSV file |
+| ![Request inbox](screenshots/07_pharmacy_inbox.png) | 7.23 Request inbox |
+| ![Delivery details and prescription photo (a generated test picture)](screenshots/28_owner_sees_delivery_and_photo.png) | 7.24 Delivery details and prescription photo (a generated test picture) |
+| ![Delivery step 1](screenshots/29_delivery_step_1.png) | 7.25 Delivery step 1: mark out for delivery |
+| ![Delivery step 2](screenshots/30_delivery_step_2.png) | 7.26 Delivery step 2: mark delivered |
+| ![Admin dashboard](screenshots/08_admin_dashboard.png) | 7.27 Admin dashboard |
+| ![Pharmacy verification with the three checks](screenshots/09_pharmacy_verification.png) | 7.28 Pharmacy verification with the three checks |
+| ![Approval history of a pharmacy](screenshots/10_approval_history.png) | 7.29 Approval history of a pharmacy |
+| ![Admin statistics (top searches, unanswered requests, busy towns)](screenshots/12_admin_statistics.png) | 7.30 Admin statistics (top searches, unanswered requests, busy towns) |
+| ![Wrong-stock reports](screenshots/33_admin_stock_reports.png) | 7.31 Wrong-stock reports |
+| ![Home page on a phone](screenshots/13_phone_home.png) | 7.32 Home page on a phone |
+| ![Search results on a phone](screenshots/14_phone_search_results.png) | 7.33 Search results on a phone |
+| ![Medicine page on a phone](screenshots/15_phone_medicine_detail.png) | 7.34 Medicine page on a phone |
+| ![Pharmacy page on a phone (hours, Open now, licence number)](screenshots/16_phone_pharmacy_detail.png) | 7.35 Pharmacy page on a phone (hours, "Open now", licence number) |
+| ![Owner's stock list on a phone with the quick buttons](screenshots/17_phone_stock_quick_buttons.png) | 7.36 Owner's stock list on a phone with the quick buttons |
+| ![Offline page on a phone](screenshots/18_phone_offline_page.png) | 7.37 Offline page on a phone |
 
 **Backup video:** [docs/video/medifind_phone_demo.webm](video/medifind_phone_demo.webm) is a short silent
 recording of MediFind on a phone screen, made with `python scripts/take_screenshots.py --video`. Use it

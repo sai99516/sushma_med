@@ -17,8 +17,8 @@ https://medifind-tzh7.onrender.com. These pages describe version **v3.2** (2026-
 Pictures: [diagrams/](diagrams/) (23 pictures, each as `.mmd` source and `.png`, made by
 `scripts/render_diagrams.py`: use case, architecture, deployment, DFD level 0 and level 1, ER, class,
 request and delivery sequence, activity, approval flow, Gantt chart with example dates) and
-[screenshots/](screenshots/) (18 screenshots made on 2026-12-04 by `scripts/take_screenshots.py`, before
-v3, so the v3 features are not in them; 01–11 laptop, 12 admin statistics, 13–18 phone).
+[screenshots/](screenshots/) (37 screenshots of v3.2, made on 2026-12-31 by `scripts/take_screenshots.py`;
+13–18 phone, the others laptop).
 [presentation/](presentation/) holds the Review-3 slides exactly as they were presented.
 
 Video: [video/medifind_phone_demo.webm](video/medifind_phone_demo.webm) is a short silent phone

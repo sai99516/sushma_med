@@ -31,7 +31,7 @@ PWABuilder `assetlinks.json` matches the live `/.well-known/assetlinks.json`.
 | HTTPS | Render (https://medifind-tzh7.onrender.com) |
 | Web app manifest with `id`, `name`, `short_name`, `description`, `start_url`, `scope`, `display`, `display_override`, `orientation`, `lang`, `dir`, `theme_color`, `background_color`, `categories`, `prefer_related_applications: false`, `shortcuts` | `templates/pwa/manifest.webmanifest`, served at `/manifest.webmanifest` |
 | Icons: 192 and 512 px (`any`) and **maskable 192 and 512 px** | `static/images/favicon-192x192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png` (the artwork stays inside the 40 % safe circle) |
-| Screenshots (phone `narrow` and desktop `wide`) | `static/images/screenshots/` (copies of `docs/screenshots/` 13, 14, 16, 01, 02) |
+| Screenshots (phone `narrow` and desktop `wide`) | `static/images/screenshots/` (made on 2026-12-04, from the older `docs/screenshots/` 13, 14, 16, 01, 02) |
 | Service worker with offline support | `/sw.js` (`templates/pwa/sw.js`): offline page for pages, cache for static files; private pages and prescription photos are never cached |
 | Digital Asset Links | `/.well-known/assetlinks.json` (`config/views.py`, `assetlinks_view`) |
 

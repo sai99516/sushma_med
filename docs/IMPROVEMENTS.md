@@ -79,7 +79,7 @@ project folder; that file has been replaced by this page). **Status** says what 
 | 33 | Diagrams | Use case, architecture, ER, sequence, approval flow | Also DFD level 0/1, class and activity diagrams, deployment diagram, Gantt chart ([diagrams/](diagrams/)) | Common in project reports | Built (Gantt dates are still examples) |
 | 34 | Comparison table | None | MediFind vs Jan Aushadhi Sugam, Tata 1mg, Google Maps ([REPORT_DRAFT.md](REPORT_DRAFT.md#21-comparison-with-well-known-services)) | Shows what is new | Built (check the cells before submitting) |
 | 35 | User test | Only automatic tests | Plan and result tables in [USER_TEST.md](USER_TEST.md) | Real proof it works | Partly (results still to fill in) |
-| 36 | Screenshots + video | Laptop screenshots | Phone screenshots 13–18 and a backup video ([screenshots/](screenshots/), [video/](video/)) | Safe demo if the internet fails | Built |
+| 36 | Screenshots + video | Laptop screenshots | Phone screenshots 13–18, the v3 features and a backup video ([screenshots/](screenshots/), [video/](video/)) | Safe demo if the internet fails | Built |
 | 37 | Test case table | Tests only in code | T1–T40 in the report, T12–T40 also in [TESTING.md](TESTING.md#3-test-cases-for-the-new-features) | Easy to show testing | Built |
 
 **Summary (2026-12-04):** 31 built, 1 partly (35), 5 future work (11, 17, 19, 23, 24).

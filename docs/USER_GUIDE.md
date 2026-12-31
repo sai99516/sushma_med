@@ -2,7 +2,7 @@
 
 What each kind of user can do in MediFind, and the rules the code enforces.
 Checked against the code of version v3.2 (2026-12-31). Screenshots are in [screenshots/](screenshots/)
-(made on 2026-12-04, before v3).
+(made on 2026-12-31, version v3.2).
 Try it online: https://medifind-tzh7.onrender.com (logins in [section 7](#7-demo-data)).
 
 MediFind helps people find out which nearby pharmacy **reports** having a medicine.

@@ -7,7 +7,7 @@ Test counts: 376 unit tests (27 files) and 79 browser tests (9 files).
 Latest results: see [docs/TESTING.md](docs/TESTING.md#4-latest-results). Run the tests yourself before quoting numbers (see section 6, Q11).
 Diagrams for the slides: [docs/diagrams/](docs/diagrams/); screenshots: [docs/screenshots/](docs/screenshots/);
 backup video: [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm) (screenshots and
-video were made on 2026-12-04, before v3).
+video were made on 2026-12-31, version v3.2).
 
 ---
 
