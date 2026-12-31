@@ -4,6 +4,8 @@ Takes real screenshots of MediFind for the report, saved to docs/screenshots/.
 Run from the project folder (needs requirements-dev.txt and `python -m playwright install chromium`):
 
     python scripts/take_screenshots.py            # screenshots only
+    python scripts/take_screenshots.py --only 07 08   # only these pictures (start of the name)
+    python scripts/take_screenshots.py --only install # only the pictures of the install window
     python scripts/take_screenshots.py --video    # also a silent backup demo video (item 36)
 
 It builds a temporary database (migrate + seed_data), adds example requests (one partly answered, one
@@ -15,6 +17,8 @@ The pictures are made for an A4 report (text width 15 cm): laptop pages are cut 
 card, whole pages are 800 px wide, wide tables 1240 px (for a landscape page), phone pages 390x844, all
 with double resolution. Each picture shows the important
 part of the page, about one screen high, and ends at the border of a card, not in the middle of it.
+
+The five install_* pictures go to static/images/screenshots/ (JPEG, sizes as in the web app manifest).
 
 With --video it also records a short phone walkthrough to docs/video/ (WebM, no sound; a backup if the
 internet fails during the demo). Map tiles come from the real OpenStreetMap server, so it needs internet.
@@ -45,6 +49,8 @@ if _extra_libs.is_dir():
 
 RECORD_VIDEO = "--video" in sys.argv
 VIDEO_DIR = ROOT / "docs" / "video"
+ONLY = tuple(sys.argv[sys.argv.index("--only") + 1:]) if "--only" in sys.argv else ()
+INSTALL_DIR = ROOT / "static" / "images" / "screenshots"
 
 
 def record_video(phone_page):
@@ -199,7 +205,12 @@ class Camera:
                    clip={"x": left, "y": top, "width": right - left, "height": bottom - top})
 
     def _save(self, page, name, **options):
-        page.screenshot(path=str(OUT / f"{name}.png"), **options)
+        if ONLY and not name.startswith(ONLY):
+            return
+        if name.startswith("install_"):
+            page.screenshot(path=str(INSTALL_DIR / f"{name.removeprefix('install_')}.jpg"), type="jpeg", quality=85)
+        else:
+            page.screenshot(path=str(OUT / f"{name}.png"), **options)
         self.saved.append(name)
 
 
@@ -227,8 +238,8 @@ def main():
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
 
-            def new_page(width=1000, height=640):
-                ctx = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=2,
+            def new_page(width=1000, height=640, scale=2):
+                ctx = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=scale,
                                           base_url=base, geolocation=bapatla, permissions=["geolocation"])
                 return ctx.new_page()
 
@@ -392,6 +403,21 @@ def main():
             page.goto("/offline/")
             cam.screen(page, "18_phone_offline_page")
 
+            # Install window of the app (web app manifest): 780x1688 and 1366x768 pixels
+            _, page = phone_page()
+            page.goto("/")
+            cam.screen(page, "install_phone-home")
+            page.goto(f"/medicines/search/?q=Dolo&{here}")
+            cam.screen(page, "install_phone-search")
+            page.goto(f"/pharmacies/{pharmacy_id}/")
+            cam.screen(page, "install_phone-pharmacy")
+            page = new_page(width=1366, height=768, scale=1)
+            page.goto("/")
+            cam.screen(page, "install_desktop-home")
+            page.goto(f"/medicines/search/?q=Dolo&{here}")
+            page.locator("#btnMapView").click()
+            cam.screen(page, "install_desktop-search")
+
             if RECORD_VIDEO:
                 record_video(phone_page)
             browser.close()
@@ -402,9 +428,9 @@ def main():
 
     if RECORD_VIDEO:
         print(f"Saved the demo video to {VIDEO_DIR}")
-    print(f"Saved {len(cam.saved)} screenshots to {OUT}:")
+    print(f"Saved {len(cam.saved)} pictures:")
     for name in sorted(cam.saved):
-        print(f"  {name}.png")
+        print(f"  {name}")
 
 
 if __name__ == "__main__":
