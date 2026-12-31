@@ -1,5 +1,5 @@
 # Pinned to the versions installed in the project venv (Python 3.11).
-Django==5.2.19
+Django==5.2.20
 asgiref==3.13.0
 sqlparse==0.6.1
 python-dotenv==1.2.4
