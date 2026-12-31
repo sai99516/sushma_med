@@ -1,7 +1,7 @@
 """
 v3 feature 10: prescription photos.
 
-The upload is checked (jpg/png only, at most 2 MB, a real image, not a huge "image bomb"),
+The upload is checked (jpg/png only, at most 8 MB, a real image, not a huge "image bomb"),
 turned upright, shrunk to at most 1600 px and saved again as a JPEG. Saving again drops all
 EXIF data (camera, date, GPS location). The result (usually 100-300 KB) is stored in the
 database because Render's free plan has no lasting disk.
@@ -12,7 +12,8 @@ from typing import Tuple
 from django.core.exceptions import ValidationError
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+MAX_UPLOAD_MB = 8
+MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 MAX_SIDE_PX = 1600
 MAX_PIXELS = 40_000_000  # about 8000 x 5000; anything bigger is refused before decoding
 JPEG_QUALITY = 75
@@ -26,7 +27,8 @@ def compress_prescription(uploaded) -> Tuple[bytes, int, int]:
     if not name.endswith(ALLOWED_EXTENSIONS):
         raise ValidationError("The prescription photo must be a JPG or PNG file.")
     if uploaded.size > MAX_UPLOAD_BYTES:
-        raise ValidationError("The prescription photo is larger than 2 MB. Take a smaller photo and try again.")
+        raise ValidationError(
+            f"The prescription photo is larger than {MAX_UPLOAD_MB} MB. Take a smaller photo and try again.")
     try:
         uploaded.seek(0)
         with Image.open(uploaded) as probe:

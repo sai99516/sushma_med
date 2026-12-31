@@ -1,5 +1,6 @@
 from django import forms
 from accounts.validators import validate_phone_number
+from .images import MAX_UPLOAD_MB
 from .models import AvailabilityRequest
 
 # Review P4: upper limits so a customer cannot send absurd quantities or 10,000-character notes.
@@ -72,7 +73,7 @@ class DeliveryRequestForm(forms.Form):
     delivery_lng = forms.DecimalField(required=False, max_digits=9, decimal_places=6,
                                       min_value=-180, max_value=180, widget=forms.HiddenInput())
     prescription = forms.FileField(
-        required=False, label="Prescription photo (optional, JPG or PNG, up to 2 MB)",
+        required=False, label=f"Prescription photo (optional, JPG or PNG, up to {MAX_UPLOAD_MB} MB)",
         widget=forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': 'image/jpeg,image/png'}),
     )
 

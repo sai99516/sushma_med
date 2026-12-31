@@ -484,9 +484,9 @@ class PrescriptionPhotoTests(V3Base):
         self.assertEqual(Image.open(io.BytesIO(data)).format, 'JPEG')
 
     def test_bad_files_are_refused(self):
-        big = SimpleUploadedFile('big.jpg', b'\xff' * (2 * 1024 * 1024 + 1))
+        big = SimpleUploadedFile('big.jpg', b'\xff' * (8 * 1024 * 1024 + 1))
         for upload, message in (
-            (big, 'larger than 2 MB'),
+            (big, 'larger than 8 MB'),
             (SimpleUploadedFile('rx.jpg', b'not an image'), 'could not be read'),
             (_jpeg(fmt='GIF', name='rx.jpg'), 'must be a JPG or PNG'),
             (_jpeg(name='rx.gif'), 'must be a JPG or PNG'),
