@@ -22,12 +22,14 @@ python manage.py migrate --no-input
 
 # Item 8: online demo only. Set DEMO_SEED=True and DEMO_ADMIN_PASSWORD in the Render dashboard.
 if [ "${DEMO_SEED:-}" = "True" ]; then
-  echo "==> Adding demo data (seed_data, DEMO_SEED=True)..."
-  python manage.py seed_data
-  # v3: fills only the NEW demo fields (delivery, minimum stock, expiry) of [DEMO] shops where
-  # they are still empty. Deletes nothing; safe on every deploy.
-  echo "==> Filling v3 demo fields (fill_demo_extras)..."
-  python manage.py fill_demo_extras
+  # Creates or refreshes the demo shops, stock, dates, example requests and searches. Never touches
+  # real shops or users. One transaction: if a step fails, nothing is changed.
+  echo "==> Adding or refreshing demo data (seed_data, DEMO_SEED=True)..."
+  if ! python manage.py seed_data; then
+    echo "ERROR: The demo data could not be refreshed (reason: see above). No demo data was changed." >&2
+    echo "       Fix the reason, or set DEMO_SEED=False to deploy without the refresh." >&2
+    exit 1
+  fi
 fi
 
 echo "==> Build completed successfully!"

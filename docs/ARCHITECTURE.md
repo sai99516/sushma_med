@@ -114,7 +114,7 @@ with `Count(..., filter=Q(...))`.
 
 ![ER diagram](diagrams/er_diagram.png)
 
-Source: [diagrams/er_diagram.mmd](diagrams/er_diagram.mmd). Twelve models, 26 migrations, 15 named indexes. Django's ORM writes the SQL; there is no raw SQL. Times are stored in UTC and shown in
+Source: [diagrams/er_diagram.mmd](diagrams/er_diagram.mmd). Twelve models, 27 migrations, 15 named indexes. Django's ORM writes the SQL; there is no raw SQL. Times are stored in UTC and shown in
 Asia/Kolkata time.
 
 | Model | Key fields and rules |
@@ -152,7 +152,7 @@ and Django admin refuse them, and public pages, requests and alerts exclude them
   first change wins. Creating a request locks the customer row, so two quick submits cannot both pass
   the duplicate and rate-limit checks.
 
-**Migrations (26):** `accounts` 0001–0003, `inventory` 0001–0005, `medicines` 0001–0004, `pharmacies`
+**Migrations (27):** `accounts` 0001–0003, `inventory` 0001–0005, `medicines` 0001–0005, `pharmacies`
 0001–0008, `requests_app` 0001–0006. The four `*_improvements` ones add `Inventory.price`,
 `Medicine.schedule` and `SearchLog`, `Pharmacy.opens_at`/`closes_at`, and `StockAlert`. The three
 `*_v3_features` ones add delivery, "Closed today" and `FavouritePharmacy` (pharmacies), minimum,

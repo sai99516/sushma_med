@@ -111,6 +111,9 @@ class SearchLog(models.Model):
     query = models.CharField(max_length=200, db_index=True)
     city = models.CharField(max_length=100, blank=True)
     in_stock_results = models.PositiveIntegerField(default=0)
+    # Example search from seed_data: only these are refreshed on a deploy, real searches never.
+    # db_default keeps the old code working during the deploy switch-over.
+    is_demo = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:

@@ -190,7 +190,7 @@ Tips:
    - URL → view (role check) → `services.py` (business rules) → template.
    - 12 models: User (role), Pharmacy, PharmacyApprovalLog, FavouritePharmacy, Medicine, SearchLog,
      Inventory, StockReport, AvailabilityRequest, PrescriptionImage, Notification, StockAlert
-     (26 migrations). Show `docs/diagrams/architecture.png`,
+     (27 migrations). Show `docs/diagrams/architecture.png`,
      `er_diagram.png`, `dfd_level0.png`, `dfd_level1.png` and `deployment.png`.
 5. **Main features**
    - Search with filters, suggestions and distance (Haversine, computed in the database), with a map.

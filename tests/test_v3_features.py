@@ -576,7 +576,7 @@ class AndroidAppTests(TestCase):
 class FillDemoExtrasTests(TestCase):
     def setUp(self):
         self.demo = _pharmacy('clocktower_owner', '[DEMO] Clock Tower Medicals', registration_number='DEMO-AP-BPT-101')
-        self.other_demo = _pharmacy('karla_owner', '[DEMO] Karlapalem Village Medicals', registration_number='DEMO-AP-KLP-105')
+        self.other_demo = _pharmacy('karlapalem_owner', '[DEMO] Karlapalem Village Medicals', registration_number='DEMO-AP-KLP-105')
         self.real = _pharmacy('real_owner', 'Real Medicals', registration_number='DEMO-AP-BPT-102')
         self.rows = []
         for i in range(8):

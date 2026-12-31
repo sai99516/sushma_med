@@ -3,21 +3,154 @@ import random
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand, CommandError
 from datetime import time, timedelta
 
 from django.db import transaction
 from django.utils import timezone
 from inventory.models import Inventory
-from medicines.demo_extras import demo_extras_state, describe_state, fill_demo_extras
+from medicines.demo_extras import (
+    DEMO_OWNER_BY_REG_NO, demo_extras_state, demo_shops, describe_state, fill_demo_extras,
+)
 from medicines.models import Medicine, SearchLog
-from pharmacies.models import Pharmacy
+from pharmacies.models import Pharmacy, PharmacyApprovalLog
 from requests_app.models import AvailabilityRequest, Notification
 
 User = get_user_model()
 
+# The safe mark of a demo account. Users can edit their name and email, but not their groups.
+DEMO_GROUP = 'Demo data (seed_data)'
+
+
+def demo_user(group, username, email, password, **details):
+    """
+    Creates a demo account or gives it back its details and password. An existing account counts
+    as a demo account only if it is in the demo group, or (accounts from before the group existed)
+    still has the demo email. Anything else may be a real person: stop, change nothing.
+    """
+    user = User.objects.filter(username=username).first()
+    if user is None:
+        user = User(username=username)
+    elif user.email != email and not user.groups.filter(pk=group.pk).exists():
+        raise CommandError(
+            f"The account '{username}' exists, but it is not marked as a demo account and its email is not "
+            f"{email}. It may belong to a real person, so nothing was changed. In Django admin, rename the "
+            f"account, or (if it is the demo account) set its email back to {email}, and run this again."
+        )
+    for field, value in {'email': email, 'is_active': True, **details}.items():
+        setattr(user, field, value)
+    user.set_password(password)
+    user.save()
+    user.groups.add(group)
+    return user
+
+
+def restore_demo_shop(owner, spec):
+    """Creates a demo shop or gives it back its name, details and approval state."""
+    reg_no = spec['reg_no']
+    if DEMO_OWNER_BY_REG_NO.get(reg_no) != owner.username:
+        raise CommandError(f"{reg_no} / {owner.username} is missing in medicines/demo_extras.py.")
+    shop = Pharmacy.objects.filter(registration_number=reg_no).first()
+    if shop is None:
+        if Pharmacy.objects.filter(owner=owner).exists():
+            raise CommandError(f"The demo owner '{owner.username}' has a shop without the number {reg_no}. "
+                               f"Nothing was changed. Set the number back in Django admin and run this again.")
+        shop = Pharmacy(owner=owner, registration_number=reg_no)
+    elif shop.owner_id != owner.pk:
+        raise CommandError(f"The shop with the number {reg_no} does not belong to '{owner.username}'. It may be "
+                           f"a real shop, so nothing was changed. Correct it in Django admin and run this again.")
+    old_status = shop.approval_status if shop.pk else None
+    shop.pharmacy_name = spec['name']
+    shop.address = spec['address']
+    shop.city = spec['city']
+    shop.state = 'Andhra Pradesh'
+    shop.pincode = spec['pincode']
+    shop.phone_number = spec['phone']
+    shop.latitude, shop.longitude = spec['lat'], spec['lng']
+    shop.opens_at, shop.closes_at = spec['hours']
+    shop.closed_on = None
+    shop.approval_status = Pharmacy.STATUS_APPROVED if spec['approved'] else Pharmacy.STATUS_PENDING
+    shop.save()
+    if old_status and old_status != shop.approval_status:
+        PharmacyApprovalLog.objects.create(pharmacy=shop, from_status=old_status, to_status=shop.approval_status,
+                                           reason="Demo data was refreshed")
+    return shop
+
+
+def restore_demo_stock(stock_patterns, mrp, now):
+    """
+    Sets quantity and price of the planned stock rows and makes all rows of the demo shops look recent.
+    Written without Inventory.save(), which would send back-in-stock alerts to real customers.
+    """
+    planned = {(shop.pk, med.pk): qty for shop, items in stock_patterns for med, qty in items}
+    rows = {(row.pharmacy_id, row.medicine_id): row
+            for row in Inventory.objects.filter(pharmacy__in=demo_shops())}
+    new_rows = []
+    for (shop_id, med_id), qty in planned.items():
+        row = rows.get((shop_id, med_id))
+        if row is None:
+            row = Inventory(pharmacy_id=shop_id, medicine_id=med_id)
+            new_rows.append(row)
+        row.quantity, row.price = qty, mrp[med_id]
+        row.availability_status = 'IN_STOCK' if qty > 10 else 'LOW_STOCK' if qty > 0 else 'OUT_OF_STOCK'
+    for row in rows.values():
+        row.updated_at = now
+    Inventory.objects.bulk_update(rows.values(), ['quantity', 'price', 'availability_status', 'updated_at'],
+                                  batch_size=200)
+    Inventory.objects.bulk_create(new_rows)
+
+
+def restore_demo_requests(sample_requests, now):
+    """
+    Finds each example request by demo customer, demo shop, medicine and its exact text (the oldest one,
+    never one with a photo or a home delivery), resets it and makes it recent.
+    """
+    for i, spec in enumerate(sample_requests):
+        req = AvailabilityRequest.objects.filter(
+            customer=spec['customer'], pharmacy=spec['pharmacy'], medicine=spec['medicine'],
+            request_message=spec['msg'], quantity_requested=spec['qty'], is_delivery=False, prescription__isnull=True,
+        ).order_by('pk').first()
+        if req is None:
+            req = AvailabilityRequest.objects.create(
+                customer=spec['customer'], pharmacy=spec['pharmacy'], medicine=spec['medicine'],
+                request_message=spec['msg'], quantity_requested=spec['qty'])
+        when = now - timedelta(minutes=len(sample_requests) - i)
+        AvailabilityRequest.objects.filter(pk=req.pk).update(
+            status=spec['status'], available_quantity=spec.get('available'),
+            cancel_reason=spec.get('cancel_reason', ''), pharmacy_response=spec['resp'],
+            created_at=when, updated_at=when)
+
+
+def restore_demo_notification(user, message, now):
+    """`user` is always a demo account. Creates the example notification or makes it recent and unread."""
+    note = Notification.objects.filter(user=user, message=message).order_by('pk').first()
+    if note is None:
+        note = Notification.objects.create(user=user, message=message)
+    Notification.objects.filter(pk=note.pk).update(created_at=now, is_read=False)
+
+
+def restore_demo_searches(example_searches, now):
+    """Real searches have is_demo=False and are never touched."""
+    if not SearchLog.objects.filter(is_demo=True).exists():
+        # Databases from before the mark: the first version wrote these searches only into an empty
+        # table, in this order. Mark them only if the oldest rows are exactly those, written at once.
+        oldest = list(SearchLog.objects.order_by('pk')[:len(example_searches)])
+        if ([(s.query, s.city, s.in_stock_results) for s in oldest] == example_searches
+                and max(s.created_at for s in oldest) - min(s.created_at for s in oldest) < timedelta(minutes=1)):
+            SearchLog.objects.filter(pk__in=[s.pk for s in oldest]).update(is_demo=True)
+    for query, city, found in example_searches:
+        SearchLog.objects.get_or_create(
+            query=query, city=city, is_demo=True, defaults={'in_stock_results': found})
+    SearchLog.objects.filter(is_demo=True).update(created_at=now)
+
+
 class Command(BaseCommand):
-    help = "Populate demonstration dataset for MediFind final-year project presentation."
+    help = (
+        "Creates the MediFind demo data, or refreshes it: demo shops and accounts get their details back, "
+        "and stock, expiry dates, example requests and searches look recent again. Real shops, users, "
+        "requests and searches are never changed. All or nothing (one transaction)."
+    )
 
     def handle(self, *args, **options):
         # Review known #2: this command creates/resets admin/admin123, so it
@@ -49,9 +182,15 @@ class Command(BaseCommand):
                     'is_superuser': True,
                 }
             )
+            if not admin_user.is_superuser:
+                raise CommandError("The account 'admin' exists but is not an administrator, so it may belong to a "
+                                   "real person. Nothing was changed. Rename it in Django admin and run this again.")
             admin_user.set_password(admin_password)
             admin_user.save()
             self.stdout.write(self.style.SUCCESS("[OK] Admin user created: admin" + (" / admin123" if settings.DEBUG else "")))
+
+            now = timezone.now()
+            demo_group, _ = Group.objects.get_or_create(name=DEMO_GROUP)
 
             # 2. Customer Accounts (items 4: Telugu names, local mobile numbers)
             customers_data = [
@@ -61,19 +200,8 @@ class Command(BaseCommand):
             ]
             customers = []
             for username, email, phone, first, last in customers_data:
-                c_user, _ = User.objects.get_or_create(
-                    username=username,
-                    defaults={
-                        'email': email,
-                        'role': 'CUSTOMER',
-                        'phone_number': phone,
-                        'first_name': first,
-                        'last_name': last,
-                    }
-                )
-                c_user.set_password('password123')
-                c_user.save()
-                customers.append(c_user)
+                customers.append(demo_user(demo_group, username, email, 'password123', role='CUSTOMER',
+                                           phone_number=phone, first_name=first, last_name=last))
             self.stdout.write(self.style.SUCCESS(f"[OK] {len(customers)} Customer accounts created (password: password123)"))
 
             # 3. Pharmacy Owners & Pharmacies (items 1-4): 20 approved + 2 pending across Bapatla
@@ -396,35 +524,9 @@ class Command(BaseCommand):
 
             pharmacies = []
             for spec in pharmacies_specs:
-                p_user, _ = User.objects.get_or_create(
-                    username=spec['owner_username'],
-                    defaults={
-                        'email': spec['email'],
-                        'role': 'PHARMACY',
-                        'phone_number': spec['phone'],
-                    }
-                )
-                p_user.set_password('password123')
-                p_user.save()
-
-                pharmacy, _ = Pharmacy.objects.get_or_create(
-                    registration_number=spec['reg_no'],
-                    defaults={
-                        'owner': p_user,
-                        'pharmacy_name': spec['name'],
-                        'address': spec['address'],
-                        'city': spec['city'],
-                        'state': 'Andhra Pradesh',
-                        'pincode': spec['pincode'],
-                        'phone_number': spec['phone'],
-                        'latitude': spec['lat'],
-                        'longitude': spec['lng'],
-                        'opens_at': spec['hours'][0],
-                        'closes_at': spec['hours'][1],
-                        'is_approved': spec['approved'],
-                    }
-                )
-                pharmacies.append(pharmacy)
+                owner = demo_user(demo_group, spec['owner_username'], spec['email'], 'password123',
+                                  role='PHARMACY', phone_number=spec['phone'])
+                pharmacies.append(restore_demo_shop(owner, spec))
 
             self.stdout.write(self.style.SUCCESS(f"[OK] {len(pharmacies)} Demo Pharmacies initialized."))
 
@@ -607,18 +709,6 @@ class Command(BaseCommand):
                 ]),
             ]
 
-            for pharmacy, items in stock_patterns:
-                for med, qty in items:
-                    inv, created = Inventory.objects.get_or_create(
-                        pharmacy=pharmacy,
-                        medicine=med,
-                        defaults={'quantity': qty, 'price': mrp[med.pk]}
-                    )
-                    if not created and (inv.quantity != qty or inv.price is None):
-                        inv.quantity = qty
-                        inv.price = inv.price or mrp[med.pk]
-                        inv.save()
-
             # 5b. Stock for every approved shop (demo-data expansion). A fixed random seed makes
             # the same data on every run. Big shops list many medicines, village shops only the
             # basics. Rows already set above are kept as they are.
@@ -677,22 +767,11 @@ class Command(BaseCommand):
                 rows += [(by_name[name], rng.randint(2, 30)) for name, owners in rare.items() if owner in owners]
                 stock_patterns.append((pharmacy, rows))
 
-            for pharmacy, items in stock_patterns[6:]:
-                for med, qty in items:
-                    inv, created = Inventory.objects.get_or_create(
-                        pharmacy=pharmacy,
-                        medicine=med,
-                        defaults={'quantity': qty, 'price': mrp[med.pk]}
-                    )
-                    if not created and (inv.quantity != qty or inv.price is None):
-                        inv.quantity = qty
-                        inv.price = inv.price or mrp[med.pk]
-                        inv.save()
+            restore_demo_stock(stock_patterns, mrp, now)
             total_inventory_items = Inventory.objects.filter(pharmacy__in=approved_pharmacies).count()
 
             # Review N34: backdate a few rows so the "updated 24-48h ago" and
             # "over 48h ago" freshness badges can be demonstrated.
-            now = timezone.now()
             backdate_plan = [
                 (approved_pharmacies[0], timedelta(hours=30)),
                 (approved_pharmacies[1], timedelta(hours=60)),
@@ -806,59 +885,39 @@ class Command(BaseCommand):
                 },
             ]
 
-            for s_req in sample_requests:
-                req, _ = AvailabilityRequest.objects.get_or_create(
-                    customer=s_req['customer'],
-                    pharmacy=s_req['pharmacy'],
-                    medicine=s_req['medicine'],
-                    defaults={
-                        'quantity_requested': s_req['qty'],
-                        'request_message': s_req['msg'],
-                        'status': s_req['status'],
-                        'available_quantity': s_req.get('available'),
-                        'cancel_reason': s_req.get('cancel_reason', ''),
-                        'pharmacy_response': s_req['resp'],
-                    }
-                )
-
+            restore_demo_requests(sample_requests, now)
             self.stdout.write(self.style.SUCCESS(f"[OK] {len(sample_requests)} Sample Availability Requests created."))
 
-            # 7. Sample Notifications (get_or_create so re-runs do not add duplicates, review N34)
-            Notification.objects.get_or_create(
-                user=customers[0],
-                message="[DEMO] Clock Tower Medicals confirmed your request for Dolo 650."
-            )
-            Notification.objects.get_or_create(
-                user=customers[1],
-                message="[DEMO] Sri Lakshmi Medical Hall updated your inquiry status for Insulin Glargine."
-            )
-            Notification.objects.get_or_create(
-                user=approved_pharmacies[0].owner,
-                message="New urgent availability request received for Asthalin Inhaler from customer3."
-            )
+            # 7. Sample Notifications (re-runs do not add duplicates, review N34)
+            restore_demo_notification(
+                customers[0],
+                "[DEMO] Clock Tower Medicals confirmed your request for Dolo 650.", now)
+            restore_demo_notification(
+                customers[1],
+                "[DEMO] Sri Lakshmi Medical Hall updated your inquiry status for Insulin Glargine.", now)
+            restore_demo_notification(
+                approved_pharmacies[0].owner,
+                "New urgent availability request received for Asthalin Inhaler from customer3.", now)
 
             # 8. Example searches (items 21/25), so the "searched but not found" card and the
-            # admin statistics have something to show. Only added once.
-            if not SearchLog.objects.exists():
-                example_searches = [
-                    ('lantus', 'Bapatla', 0), ('lantus', '', 0), ('lantus', 'Chirala', 0),
-                    ('insulin', 'Bapatla', 0), ('ors', 'Karlapalem', 2), ('dolo', 'Bapatla', 3),
-                    ('dolo', '', 5), ('thyronorm', 'Bapatla', 0), ('thyronorm', 'Ponnur', 0),
-                    ('asthalin', 'Chirala', 0), ('paracetamol', 'Chirala', 4), ('cetzine', '', 2),
-                    ('levoflox', 'Bapatla', 0), ('levoflox', 'Repalle', 1), ('vertin', 'Chirala', 0),
-                    ('vertin', '', 1), ('permite', 'Parchur', 0), ('clopilet', 'Repalle', 0),
-                    ('thyronorm', 'Repalle', 0), ('thyronorm', 'Chirala', 0), ('insulin', 'Ponnur', 0),
-                    ('ors', 'Suryalanka', 1), ('ors', 'Nizampatnam', 1), ('calpol syrup', 'Vetapalem', 1),
-                    ('azithromycin', 'Parchur', 2), ('dolo', 'Repalle', 2), ('montair', 'Vetapalem', 0),
-                    ('regestrone', 'Ponnur', 0), ('istavel', 'Chirala', 0), ('crocin', '', 6),
-                ]
-                for query, city, found in example_searches:
-                    SearchLog.objects.create(query=query, city=city, in_stock_results=found)
-                self.stdout.write(self.style.SUCCESS(f"[OK] {len(example_searches)} example searches logged."))
+            # admin statistics have something to show.
+            example_searches = [
+                ('lantus', 'Bapatla', 0), ('lantus', '', 0), ('lantus', 'Chirala', 0),
+                ('insulin', 'Bapatla', 0), ('ors', 'Karlapalem', 2), ('dolo', 'Bapatla', 3),
+                ('dolo', '', 5), ('thyronorm', 'Bapatla', 0), ('thyronorm', 'Ponnur', 0),
+                ('asthalin', 'Chirala', 0), ('paracetamol', 'Chirala', 4), ('cetzine', '', 2),
+                ('levoflox', 'Bapatla', 0), ('levoflox', 'Repalle', 1), ('vertin', 'Chirala', 0),
+                ('vertin', '', 1), ('permite', 'Parchur', 0), ('clopilet', 'Repalle', 0),
+                ('thyronorm', 'Repalle', 0), ('thyronorm', 'Chirala', 0), ('insulin', 'Ponnur', 0),
+                ('ors', 'Suryalanka', 1), ('ors', 'Nizampatnam', 1), ('calpol syrup', 'Vetapalem', 1),
+                ('azithromycin', 'Parchur', 2), ('dolo', 'Repalle', 2), ('montair', 'Vetapalem', 0),
+                ('regestrone', 'Ponnur', 0), ('istavel', 'Chirala', 0), ('crocin', '', 6),
+            ]
+            restore_demo_searches(example_searches, now)
+            self.stdout.write(self.style.SUCCESS(f"[OK] {len(example_searches)} example searches logged."))
 
-            # 9. v3: home delivery, minimum stock and expiry dates (only empty fields, see
-            # medicines/demo_extras.py; build.sh also runs fill_demo_extras on its own).
-            extras = fill_demo_extras()
+            # 9. v3: home delivery, minimum stock and expiry dates (medicines/demo_extras.py).
+            extras = fill_demo_extras(refresh=True)
             self.stdout.write(self.style.SUCCESS(
                 f"[OK] v3 demo fields filled now: delivery for {extras['shops_delivery']} shops, "
                 f"{extras['expiry_date']} expiry dates ({extras['expired']} expired), "

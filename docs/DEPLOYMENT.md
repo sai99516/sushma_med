@@ -51,7 +51,7 @@ runs the web service and connects to Neon over SSL.
 | File | Job |
 |---|---|
 | `render.yaml` | Render Blueprint: one free web service `medifind` (start command `gunicorn config.wsgi:application`) in the **Singapore** region (closest to India), with the variables above. No database: `DATABASE_URL` has `sync: false`, so Render asks you for the Neon connection string |
-| `build.sh` | Runs on every deploy: stops with an error if `DATABASE_URL` is missing on Render, then `pip install -r requirements.txt`, `collectstatic`, `migrate` (26 migrations, creates the tables in Neon), and, when `DEMO_SEED=True`, `seed_data` and then `fill_demo_extras` (v3 demo fields) |
+| `build.sh` | Runs on every deploy: stops with an error if `DATABASE_URL` is missing on Render, then `pip install -r requirements.txt`, `collectstatic`, `migrate` (27 migrations, creates the tables in Neon), and, when `DEMO_SEED=True`, `seed_data` and then `fill_demo_extras` (v3 demo fields) |
 | `config/settings.py` | Reads `DATABASE_URL` and makes PostgreSQL connections use `sslmode=require` when DEBUG is False |
 | `.github/workflows/ci.yml` | GitHub Actions: lint, checks and both test suites on every push |
 
