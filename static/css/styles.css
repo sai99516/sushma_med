@@ -141,6 +141,38 @@ h1, h2, h3, h4, h5, h6 {
   transition: var(--med-transition);
 }
 
+/* The full menu is shown from 1200px (navbar-expand-xl); below that it folds behind the button.
+   The pharmacy owner's menu is the widest: keep it compact until there is more room. */
+.nav-username {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* The bell link is as wide as the bell, so its red counter stays next to it in the folded menu. */
+.navbar-medifind .nav-link-custom.position-relative {
+  width: fit-content;
+}
+
+@media (min-width: 1200px) {
+  .nav-username {
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+  .navbar-medifind .nav-link-custom {
+    padding: 0.5rem 0.45rem !important;
+  }
+
+  html.large-text .navbar-medifind .nav-link-custom {
+    font-size: 0.8rem;
+  }
+}
+
 .nav-link-custom:hover,
 .nav-link-custom:focus {
   color: #ffffff !important;

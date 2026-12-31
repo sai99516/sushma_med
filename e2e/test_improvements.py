@@ -2,6 +2,7 @@
 phone layout, text size, offline page, install manifest, delete account."""
 import re
 
+import pytest
 from playwright.sync_api import expect
 
 from helpers import PASSWORD, login, make_customer, make_pharmacy, make_stock, medicine_id
@@ -141,3 +142,41 @@ def test_privacy_page_and_delete_account(page):
     page.wait_for_load_state()
     expect(page.get_by_text("Your account and your data were deleted.")).to_be_visible()
     assert not User.objects.filter(pk=customer.pk).exists()
+
+
+MENU_OUTSIDE = """() => {
+  const width = document.documentElement.clientWidth;
+  return [...document.querySelectorAll('nav.navbar a, nav.navbar button, nav.navbar .badge')]
+    .filter(e => !e.closest('.dropdown-menu') && e.getBoundingClientRect().width > 0)
+    .filter(e => e.getBoundingClientRect().right > width + 1 || e.getBoundingClientRect().left < -1)
+    .map(e => (e.innerText || e.title).trim());
+}"""
+
+
+@pytest.mark.parametrize("role", ["visitor", "customer", "owner", "admin"])
+def test_menu_is_never_cut_off(new_context, role):
+    """Every menu item is inside the window from 320 to 1440 px, also with the larger text."""
+    from requests_app.models import Notification
+    page = new_context(viewport={"width": 1280, "height": 900}).new_page()
+    if role == "admin":
+        login(page, "admin", "admin123")
+    elif role != "visitor":
+        user = make_customer() if role == "customer" else make_pharmacy().owner
+        user.username = f"{user.username}_with_a_very_long_name"
+        user.save()
+        Notification.objects.create(user=user, message="Shows the red counter")
+        login(page, user.username, PASSWORD)
+    problems = []
+    for text_size in ("normal", "large"):
+        page.goto("/privacy/")
+        if text_size == "large":
+            page.locator(".js-text-size-toggle").click()
+        # Measure the final layout, not the 0.2 s animation after a resize.
+        page.add_style_tag(content="nav.navbar * { transition: none !important; }")
+        for width in (320, 360, 375, 414, 576, 768, 991, 992, 1100, 1199, 1200, 1280, 1366, 1399, 1400, 1440):
+            page.set_viewport_size({"width": width, "height": 900})
+            if page.locator(".navbar-toggler").is_visible():
+                page.evaluate("document.getElementById('navbarMain').classList.add('show')")
+            expect(page.locator("#navbarMain").get_by_role("link", name="Nearby Pharmacies")).to_be_visible()
+            problems += [f"{text_size} {width}px: {item}" for item in page.evaluate(MENU_OUTSIDE)]
+    assert not problems, "\n".join(problems)

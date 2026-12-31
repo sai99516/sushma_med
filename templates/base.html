@@ -73,7 +73,7 @@
 
   <!-- Primary Header & Navigation Bar -->
   <header>
-    <nav class="navbar navbar-expand-lg navbar-medifind navbar-dark sticky-top">
+    <nav class="navbar navbar-expand-xl navbar-medifind navbar-dark sticky-top">
       <div class="container">
         <a class="navbar-brand navbar-brand-logo d-flex align-items-center gap-2" href="{% url 'home' %}">
           <img src="{% static 'images/medifind-icon.svg' %}" alt="MediFind Icon" width="34" height="34" class="d-inline-block rounded-2 shadow-sm">
@@ -81,7 +81,7 @@
         </a>
 
         <!-- Item 10: bigger text button (visible on phones without opening the menu) -->
-        <div class="d-flex align-items-center gap-1 order-lg-last ms-auto ms-lg-2">
+        <div class="d-flex align-items-center gap-1 order-xl-last ms-auto ms-xl-2">
           <button type="button" class="btn btn-sm btn-text-size js-text-size-toggle" aria-pressed="false"
             aria-label="Larger text" title="Larger text">
             <span class="text-size-label">A+</span>
@@ -93,7 +93,7 @@
         </div>
 
         <div class="collapse navbar-collapse" id="navbarMain">
-          <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+          <ul class="navbar-nav me-auto mb-2 mb-xl-0 ms-xl-3">
             <li class="nav-item">
               <a class="nav-link nav-link-custom" href="{% url 'home' %}"><i class="bi bi-house-door me-1"></i> Home</a>
             </li>
@@ -153,7 +153,7 @@
             {% endif %}
           </ul>
 
-          <ul class="navbar-nav ms-auto align-items-lg-center">
+          <ul class="navbar-nav ms-auto align-items-xl-center">
             {% if user.is_authenticated %}
             <li class="nav-item me-2">
               <a class="nav-link nav-link-custom position-relative" href="{% url 'notifications' %}"
@@ -171,7 +171,7 @@
               <a class="nav-link nav-link-custom dropdown-toggle d-flex align-items-center gap-2" href="#" role="button"
                 data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="bi bi-person-circle fs-5"></i>
-                <span>{{ user.username }}</span>
+                <span class="nav-username" title="{{ user.username }}">{{ user.username }}</span>
                 <span class="badge bg-light text-dark text-capitalize ms-1" style="font-size: 0.7rem;">{{ user.role|lower }}</span>
               </a>
               <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -198,11 +198,11 @@
               <a class="nav-link nav-link-custom" href="{% url 'login' %}"><i class="bi bi-box-arrow-in-right me-1"></i>
                 Sign In</a>
             </li>
-            <li class="nav-item ms-lg-2">
+            <li class="nav-item ms-xl-2">
               <a class="btn btn-sm btn-outline-light rounded-pill px-3 py-1 fw-semibold"
                 href="{% url 'register_customer' %}">Patient Sign Up</a>
             </li>
-            <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+            <li class="nav-item ms-xl-2 mt-2 mt-xl-0">
               <a class="btn btn-sm btn-med-secondary rounded-pill px-3 py-1 text-white shadow-sm"
                 href="{% url 'register_pharmacy' %}">Register Pharmacy</a>
             </li>
