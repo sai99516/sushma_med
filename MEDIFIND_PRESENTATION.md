@@ -194,7 +194,7 @@ Tips:
    - 12 models: User (role), Pharmacy, PharmacyApprovalLog, FavouritePharmacy, Medicine, SearchLog,
      Inventory, StockReport, AvailabilityRequest, PrescriptionImage, Notification, StockAlert
      (27 migrations). Show `docs/diagrams/architecture.png`,
-     `er_diagram.png`, `dfd_level0.png`, `dfd_level1.png` and `deployment.png`.
+     `er_overview.png`, `dfd_level0.png` and `deployment.png`.
 5. **Main features**
    - Search with filters, suggestions and distance (Haversine, computed in the database), with a map.
    - Pharmacy approval with a licence checklist and three states; only approved pharmacies are public.

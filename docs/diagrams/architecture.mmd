@@ -1,27 +1,22 @@
 flowchart TB
-    B["Web browser or installed app (PWA)<br/>HTML pages, Bootstrap, Leaflet map, Chart.js<br/>service worker: static files, offline page"]
-
-    subgraph Server["Django project (one server)"]
-        U["config/urls.py<br/>URL routing; manifest, sw.js, offline, privacy pages"]
-        subgraph Apps["Django apps"]
-            ACC["accounts<br/>users, roles, login, notifications page"]
-            MED["medicines<br/>catalogue, search, suggestions, search log"]
-            PH["pharmacies<br/>pharmacies, approval, distance, admin pages"]
-            INV["inventory<br/>stock, quick buttons, CSV upload"]
-            REQ["requests_app<br/>requests, notifications, stock alerts"]
-            DASH["dashboard<br/>home, dashboards, statistics, CSV exports"]
+    B["<b>Web browser or installed app (PWA)</b><br/>HTML pages, Bootstrap, Leaflet map, Chart.js<br/>service worker: static files, offline page"]
+    CDN["<b>CDNs</b><br/>Bootstrap, Leaflet, Chart.js"]
+    OSM["<b>OpenStreetMap</b><br/>map tiles"]
+    U["<b>Django project: config/urls.py</b><br/>URL routing; manifest, sw.js,<br/>offline and privacy pages"]
+        subgraph Apps["Django apps: views, services, models and HTML templates"]
+            ACC["<b>accounts</b><br/>users, roles, login,<br/>notifications page"]
+            MED["<b>medicines</b><br/>catalogue, search,<br/>suggestions, search log"]
+            PH["<b>pharmacies</b><br/>shops, approval, distance,<br/>favourites, admin pages"]
+            INV["<b>inventory</b><br/>stock, CSV upload,<br/>wrong-stock reports"]
+            REQ["<b>requests_app</b><br/>requests, delivery, photos,<br/>notifications, stock alerts"]
+            DASH["<b>dashboard</b><br/>home, dashboards,<br/>statistics, CSV exports"]
+            ACC ~~~ INV
+            MED ~~~ REQ
+            PH ~~~ DASH
         end
-        T["Templates<br/>server-rendered HTML"]
-    end
-
-    DB[("Database<br/>SQLite (local) / PostgreSQL (production)")]
-    CDN["CDNs<br/>Bootstrap, Leaflet, Chart.js"]
-    OSM["OpenStreetMap<br/>map tiles"]
-
-    B -- "HTTP request" --> U
+    DB[("<b>Database</b><br/>SQLite (local)<br/>PostgreSQL (production)")]
+    CDN -- "CSS, JS files" --> B
+    OSM -- "map tiles" --> B
+    B <-- "HTTP request, HTML response" --> U
     U --> Apps
-    Apps -- "Django ORM" --> DB
-    Apps --> T
-    T -- "HTML response" --> B
-    B -- "CSS / JS files" --> CDN
-    B -- "map tiles" --> OSM
+    Apps <-- "Django ORM" --> DB

@@ -1,0 +1,20 @@
+%% DFD level 1, part 4: alerts, favourites, reports, statistics. A store or person can be drawn more than once.
+flowchart LR
+    subgraph s7[" "]
+        D1[("D1 User")] -- "users" --> P7(("<b>7.0</b><br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Dashboards,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br/>statistics"))
+        D2[("D2 Pharmacy")] -- "shops" --> P7
+        D5[("D5 Inventory")] -- "low, expiry" --> P7
+        D8[("D8 SearchLog")] -- "searches" --> P7
+        D9[("D9 AvailabilityRequest")] -- "requests" --> P7
+        P7 -- "statistics, CSV files" --> A2["Admin"]
+        P7 -- "stock warnings,<br/>searches not found" --> O2["Pharmacy owner"]
+        P7 -- "my requests" --> C2["Customer"]
+    end
+    subgraph s6[" "]
+        C["Customer"] <-- "alert, favourite,<br/>stock report" --> P6(("<b>6.0</b><br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alerts,&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br/>favourites,<br/>reports"))
+        A["Admin"] <-- "open reports,<br/>report checked" --> P6
+        P6 <-- "alerts" --> D6[("D6 StockAlert")]
+        P6 <-- "saved shops" --> D11[("D11 FavouritePharmacy")]
+        P6 <-- "reports" --> D12[("D12 StockReport")]
+        P6 -- "message to owner" --> D7[("D7 Notification")]
+    end

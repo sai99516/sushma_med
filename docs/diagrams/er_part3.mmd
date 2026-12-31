@@ -1,0 +1,54 @@
+%% ER diagram, part 3: requests, notifications and alerts. User and Pharmacy are in part 1, Medicine in part 2.
+erDiagram
+    direction TB
+    User ||--o{ AvailabilityRequest : "sends"
+    Pharmacy ||--o{ AvailabilityRequest : "receives"
+    Medicine ||--o{ AvailabilityRequest : "is asked for"
+    AvailabilityRequest ||--o| PrescriptionImage : "has photo"
+    AvailabilityRequest |o--o{ Notification : "is about"
+    User ||--o{ Notification : "receives"
+    User ||--o{ StockAlert : "waits"
+    Medicine ||--o{ StockAlert : "is watched in"
+    AvailabilityRequest {
+        int id PK
+        int customer_id FK
+        int pharmacy_id FK
+        int medicine_id FK
+        int quantity_requested
+        string request_message
+        string status
+        int available_quantity
+        string cancel_reason
+        string pharmacy_response
+        bool is_delivery
+        string delivery_address
+        string delivery_phone
+        decimal delivery_lat
+        decimal delivery_lng
+        datetime created_at
+        datetime updated_at
+    }
+    PrescriptionImage {
+        int id PK
+        int request_id FK
+        binary image
+        string content_type
+        int size_bytes
+        int width
+        int height
+        datetime created_at
+    }
+    Notification {
+        int id PK
+        int user_id FK
+        int request_id FK
+        string message
+        bool is_read
+        datetime created_at
+    }
+    StockAlert {
+        int id PK
+        int customer_id FK
+        int medicine_id FK
+        datetime created_at
+    }

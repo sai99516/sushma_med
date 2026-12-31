@@ -1,25 +1,30 @@
+%% Sequence, part 1: the customer sends a request, the owner answers it once
 sequenceDiagram
     actor C as Customer
-    participant W as MediFind (Django)
+    participant W as MediFind
     participant DB as Database
     actor O as Pharmacy owner
-
-    C->>W: Search medicine, click "Request Availability"
-    C->>W: POST quantity + note
-    W->>DB: Check rules (approved pharmacy, medicine listed,<br/>no duplicate pending request, max 10 per hour)
-    W->>DB: Save request (PENDING) + notification for owner
-    W-->>C: "Request sent"
-    O->>W: Open inbox, open the request
-    W->>DB: Mark owner's notification for this request as read
-    O->>W: POST answer
-    alt Confirm
-        W->>DB: UPDATE status = CONFIRMED WHERE status = PENDING
-    else Partially available
-        W->>DB: UPDATE status = PARTIAL, available_quantity (1 to requested - 1)<br/>WHERE status = PENDING
-    else Decline
-        W->>DB: UPDATE status = UNAVAILABLE WHERE status = PENDING
+    C->>W: Search a medicine<br/>(no login needed)
+    W->>DB: Approved shops,<br/>stock not expired
+    W-->>C: Results, distance, map
+    C->>W: Request Availability
+    opt Not logged in
+        C->>W: Username, password
+        W->>DB: Check, read the role
     end
-    W->>DB: Save notification for customer
-    W-->>O: "Response recorded" (request is now answered, cannot change)
-    C->>W: Open My Requests / notifications
-    W-->>C: Status, e.g. "60 of 100 available", and pharmacy message
+    C->>W: Quantity, note, optional<br/>delivery and photo
+    W->>DB: Check: shop approved, listed,<br/>delivery area, no double<br/>request, max 10 per hour
+    W->>DB: Save request (PENDING),<br/>photo, notification for owner
+    W-->>C: "Request has been sent"
+    O->>W: Open the request
+    W->>DB: Notification is read
+    O->>W: CONFIRMED, PARTIAL or UNAVAILABLE
+    W->>DB: Change only WHERE<br/>status = PENDING
+    alt Still pending
+        W->>DB: Notification for customer
+        W-->>O: "Response recorded"
+    else Already answered or cancelled
+        W-->>O: Refused, nothing changed
+    end
+    C->>W: Open My Requests
+    W-->>C: "60 of 100 available"

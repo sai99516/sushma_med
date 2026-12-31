@@ -1,0 +1,13 @@
+%% Activity diagram, part 1: customer finds a medicine
+flowchart TB
+    S(["<b>Start</b>"]) --> A1["Type the medicine name, set filters or use my location"]
+    A1 --> A2["MediFind searches approved shops (no login needed)"]
+    A2 --> D1{"Any<br/>result?"}
+    D1 -- "no" --> A3["Try the suggestion<br/>Did you mean ...?"]
+    A3 --> A1
+    D1 -- "yes" --> D2{"In stock<br/>anywhere?"}
+    D2 -- "no" --> A4["Log in, open the medicine page,<br/>click Notify me when back in stock"]
+    A4 --> E1(["<b>End</b>"])
+    D2 -- "yes" --> A5["Compare shops: distance, price, open now,<br/>time of the last report"]
+    A5 --> A6["Choose a shop, click Request Availability"]
+    A6 --> E2(["Continue with part 2: request"])

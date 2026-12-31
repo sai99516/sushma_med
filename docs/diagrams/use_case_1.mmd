@@ -1,0 +1,23 @@
+%% Use cases, part 1: visitor and customer (Mermaid has no use-case type, so a flowchart is used)
+flowchart LR
+    V["<b>Visitor</b><br/>(no login)"]
+    C["<b>Customer</b><br/>(logged in; can also do<br/>all a visitor can)"]
+    subgraph MediFind
+        U1(["Search medicines with filters, for example Open now"])
+        U2(["See medicine and pharmacy pages with a map"])
+        U3(["Use my location: distance, nearest first"])
+        U4(["Directions, call, WhatsApp, share a page"])
+        U5(["Register as customer or as pharmacy owner"])
+        U6(["Log in (the role is stored in the account)"])
+        U7(["Send an availability request to a pharmacy"])
+        U8(["Ask for home delivery with the request"])
+        U9(["Add a prescription photo to the request"])
+        U10(["Follow my requests, cancel a pending request"])
+        U11(["Ask for a back-in-stock alert"])
+        U12(["Save favourite shops"])
+        U13(["Report wrong stock"])
+        U14(["Read notifications"])
+        U15(["Edit my profile, delete my account"])
+    end
+    V --- U1 & U2 & U3 & U4 & U5 & U6
+    C --- U7 & U8 & U9 & U10 & U11 & U12 & U13 & U14 & U15

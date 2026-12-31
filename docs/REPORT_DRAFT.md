@@ -176,24 +176,31 @@ correct references. Do not add sources you have not read.]
 
 **Note on the diagram pictures.** Each diagram has a Mermaid source file (`.mmd`) and an up-to-date
 picture (`.png`) in [docs/diagrams/](diagrams/). If you change a `.mmd` (for example the Gantt dates),
-render its PNG again:
-`npx -y @mermaid-js/mermaid-cli@11.4.2 -i docs/diagrams/X.mmd -o docs/diagrams/X.png -b white -s 2`
-(replace `X` with the diagram name).
+render its PNG again with `python scripts/render_diagrams.py gantt` (without a name: all diagrams). The
+script uses one style for all ([mermaid.json](diagrams/mermaid.json)) and warns when the text would be
+too small on an A4 page. Big diagrams are split into parts, so that the text stays readable in print.
 
 ### 4.1 Use case diagram
-![Use case diagram](diagrams/use_case.png)
+![Use cases, part 1](diagrams/use_case_1.png)
+![Use cases, part 2](diagrams/use_case_2.png)
 
-Figure 4.1: Use cases of the four kinds of user. Source: [use_case.mmd](diagrams/use_case.mmd).
+Figure 4.1: Use cases of the four kinds of user: visitor and customer (part 1), pharmacy owner and admin
+(part 2). Sources: [use_case_1.mmd](diagrams/use_case_1.mmd), [use_case_2.mmd](diagrams/use_case_2.mmd).
 
 ### 4.1a Data flow diagrams (DFD)
 ![DFD level 0](diagrams/dfd_level0.png)
-![DFD level 1](diagrams/dfd_level1.png)
+![DFD level 1, part 1](diagrams/dfd_level1_1.png)
+![DFD level 1, part 2](diagrams/dfd_level1_2.png)
+![DFD level 1, part 3](diagrams/dfd_level1_3.png)
+![DFD level 1, part 4](diagrams/dfd_level1_4.png)
 
 - Level 0 (context diagram, source [dfd_level0.mmd](diagrams/dfd_level0.mmd)): MediFind
-  is one process; customers, pharmacy owners and the admin send data in and get data out.
-- Level 1 (source [dfd_level1.mmd](diagrams/dfd_level1.mmd)): six processes (register and
-  log in, approve pharmacy, update stock, search medicine, handle requests, reports and statistics)
-  and the tables they read and write.
+  is one process; visitors, customers, pharmacy owners and the admin send data in and get data out.
+- Level 1: seven processes and the 12 tables (D1 to D12) they read and write, in four parts:
+  1.0 register and log in, 2.0 approve pharmacy ([part 1](diagrams/dfd_level1_1.mmd));
+  3.0 manage catalogue and stock, 4.0 search medicines ([part 2](diagrams/dfd_level1_2.mmd));
+  5.0 handle requests and delivery ([part 3](diagrams/dfd_level1_3.mmd));
+  6.0 alerts, favourites and reports, 7.0 dashboards and statistics ([part 4](diagrams/dfd_level1_4.mmd)).
 
 Figure 4.1a: Data flow diagrams, level 0 and level 1.
 
@@ -227,9 +234,16 @@ The live application is at https://medifind-tzh7.onrender.com. Source:
 [deployment.mmd](diagrams/deployment.mmd).
 
 ### 4.3 Database design
-![ER diagram](diagrams/er_diagram.png)
+![ER diagram, overview](diagrams/er_overview.png)
+![ER diagram, part 1](diagrams/er_part1.png)
+![ER diagram, part 2](diagrams/er_part2.png)
+![ER diagram, part 3](diagrams/er_part3.png)
 
-Figure 4.3: Entity-relationship diagram (12 tables). Source: [er_diagram.mmd](diagrams/er_diagram.mmd).
+Figure 4.3: Entity-relationship diagram (12 tables): the links between the tables (overview), accounts and
+pharmacies (part 1), medicines, stock and searches (part 2), requests and messages (part 3). SearchLog
+has no link to another table, so it is only in part 2. Sources: [er_overview.mmd](diagrams/er_overview.mmd),
+[er_part1.mmd](diagrams/er_part1.mmd), [er_part2.mmd](diagrams/er_part2.mmd),
+[er_part3.mmd](diagrams/er_part3.mmd).
 
 | Table | Purpose |
 |---|---|
@@ -252,10 +266,32 @@ the "Closed today" date and the delivery radius. The Inventory table also has a 
 Important constraints: a pharmacy lists each medicine only once; the licence number is unique; a
 pharmacy or medicine that has requests cannot be deleted, so the request history is kept.
 
+### 4.3a Class diagram
+![Class diagram, part 1](diagrams/class_part1.png)
+![Class diagram, part 2](diagrams/class_part2.png)
+![Class diagram, part 3](diagrams/class_part3.png)
+
+Figure 4.3a: The 12 model classes with their main fields, methods and links: accounts and pharmacies
+(part 1), medicines and stock (part 2), requests and messages (part 3). Sources:
+[class_part1.mmd](diagrams/class_part1.mmd), [class_part2.mmd](diagrams/class_part2.mmd),
+[class_part3.mmd](diagrams/class_part3.mmd).
+
 ### 4.4 Request flow
 ![Request sequence diagram](diagrams/request_sequence.png)
+![Delivery sequence diagram](diagrams/delivery_sequence.png)
 
-Figure 4.4: A customer sends a request, the owner answers once, the customer is notified.
+Figure 4.4: A customer sends a request, the owner answers once, the customer is notified; below, the two
+delivery steps after a "confirmed" or "partial" answer with home delivery. Sources:
+[request_sequence.mmd](diagrams/request_sequence.mmd), [delivery_sequence.mmd](diagrams/delivery_sequence.mmd).
+
+### 4.4a Activity diagrams
+![Activity: customer finds a medicine](diagrams/activity_customer_1.png)
+![Activity: customer requests a medicine](diagrams/activity_customer_2.png)
+![Activity: owner answers a request](diagrams/activity_owner.png)
+
+Figure 4.4a: The customer finds a medicine (part 1) and requests it (part 2); the owner answers a request,
+with home delivery. Sources: [activity_customer_1.mmd](diagrams/activity_customer_1.mmd),
+[activity_customer_2.mmd](diagrams/activity_customer_2.mmd), [activity_owner.mmd](diagrams/activity_owner.mmd).
 
 ### 4.5 Pharmacy approval
 ![Approval flow](diagrams/approval_flow.png)

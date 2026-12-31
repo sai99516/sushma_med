@@ -1,0 +1,23 @@
+%% Use cases, part 2: pharmacy owner and admin
+flowchart LR
+    P["<b>Pharmacy owner</b><br/>(logged in)"]
+    A["<b>Admin</b><br/>(logged in)"]
+    subgraph MediFind
+        U1(["Edit the pharmacy profile, hours and delivery area"])
+        U2(["Switch on Closed today"])
+        U3(["Add, change and delete stock (price, minimum, expiry)"])
+        U4(["Use the quick buttons +1, −1, Out of stock"])
+        U5(["Upload stock as a CSV file"])
+        U6(["Answer a request once: confirm, partial or unavailable"])
+        U7(["Mark out for delivery, then delivered"])
+        U8(["See the prescription photo of a request"])
+        U9(["See the dashboard: low stock, expiry, searches not found"])
+        U10(["Read notifications"])
+        U11(["Approve (with 3 checks) or revoke pharmacies"])
+        U12(["Manage the medicine catalogue"])
+        U13(["See users and all requests"])
+        U14(["Check wrong-stock reports"])
+        U15(["See statistics, download CSV lists"])
+    end
+    P --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U8 & U9 & U10
+    A --- U10 & U11 & U12 & U13 & U14 & U15

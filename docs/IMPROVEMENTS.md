@@ -76,7 +76,7 @@ project folder; that file has been replaced by this page). **Status** says what 
 
 | # | Idea | Before | Now | Why | Status |
 |---|---|---|---|---|---|
-| 33 | Diagrams | Use case, architecture, ER, sequence, approval flow | Also DFD level 0/1, deployment diagram, Gantt chart ([diagrams/](diagrams/)) | Common in project reports | Built (Gantt dates are still examples) |
+| 33 | Diagrams | Use case, architecture, ER, sequence, approval flow | Also DFD level 0/1, class and activity diagrams, deployment diagram, Gantt chart ([diagrams/](diagrams/)) | Common in project reports | Built (Gantt dates are still examples) |
 | 34 | Comparison table | None | MediFind vs Jan Aushadhi Sugam, Tata 1mg, Google Maps ([REPORT_DRAFT.md](REPORT_DRAFT.md#21-comparison-with-well-known-services)) | Shows what is new | Built (check the cells before submitting) |
 | 35 | User test | Only automatic tests | Plan and result tables in [USER_TEST.md](USER_TEST.md) | Real proof it works | Partly (results still to fill in) |
 | 36 | Screenshots + video | Laptop screenshots | Phone screenshots 13–18 and a backup video ([screenshots/](screenshots/), [video/](video/)) | Safe demo if the internet fails | Built |

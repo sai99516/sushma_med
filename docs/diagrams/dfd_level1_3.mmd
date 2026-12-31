@@ -1,0 +1,9 @@
+%% DFD level 1, part 3: requests and delivery. A store or person can be drawn more than once.
+flowchart TB
+    C["Customer"] <-- "request, photo,<br/>answer, status" --> P5(("<b>5.0</b><br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Handle&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br/>requests,<br/>delivery"))
+    O["Pharmacy owner"] <-- "request, photo, one<br/>answer, delivery steps" --> P5
+    D2b[("D2 Pharmacy")] -- "delivery area" --> P5
+    D5b[("D5 Inventory")] -- "is it listed?" --> P5
+    P5 <-- "request, status" --> D9[("D9 AvailabilityRequest")]
+    P5 <-- "photo" --> D10[("D10 PrescriptionImage")]
+    P5 -- "messages" --> D7[("D7 Notification")]

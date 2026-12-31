@@ -1,0 +1,53 @@
+%% ER diagram, part 1: accounts and pharmacies
+erDiagram
+    direction LR
+    User ||--o| Pharmacy : ""
+    User ||--o{ FavouritePharmacy : "saves (customer)"
+    Pharmacy ||--o{ FavouritePharmacy : "saved in"
+    Pharmacy ||--o{ PharmacyApprovalLog : "history"
+    User |o--o{ PharmacyApprovalLog : "changed by"
+    User {
+        int id PK
+        string username UK
+        string email UK
+        string password
+        string role
+        string phone_number
+        datetime created_at
+    }
+    Pharmacy {
+        int id PK
+        int owner_id FK
+        string pharmacy_name
+        string registration_number UK
+        string address
+        string city
+        string state
+        string pincode
+        string phone_number
+        decimal latitude
+        decimal longitude
+        time opens_at
+        time closes_at
+        date closed_on
+        bool delivers
+        int delivery_radius_km
+        bool is_approved
+        string approval_status
+        datetime created_at
+    }
+    FavouritePharmacy {
+        int id PK
+        int customer_id FK
+        int pharmacy_id FK
+        datetime created_at
+    }
+    PharmacyApprovalLog {
+        int id PK
+        int pharmacy_id FK
+        int changed_by_id FK
+        string from_status
+        string to_status
+        string reason
+        datetime created_at
+    }

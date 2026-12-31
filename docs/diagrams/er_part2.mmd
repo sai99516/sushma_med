@@ -1,0 +1,49 @@
+%% ER diagram, part 2: medicines and stock. User and Pharmacy are in part 1.
+erDiagram
+    direction TB
+    Pharmacy ||--o{ Inventory : "lists"
+    Medicine ||--o{ Inventory : "is listed in"
+    Inventory ||--o{ StockReport : "is reported in"
+    User ||--o{ StockReport : "reports, resolves"
+    Medicine {
+        int id PK
+        string medicine_name
+        string generic_name
+        string strength
+        string dosage_form
+        string category
+        string description
+        string schedule
+        bool is_active
+        datetime created_at
+    }
+    Inventory {
+        int id PK
+        int pharmacy_id FK
+        int medicine_id FK
+        int quantity
+        string availability_status
+        decimal price
+        int min_quantity
+        date expiry_date
+        datetime updated_at
+    }
+    StockReport {
+        int id PK
+        int inventory_id FK
+        int reporter_id FK
+        string reason
+        string note
+        bool is_resolved
+        int resolved_by_id FK
+        datetime resolved_at
+        datetime created_at
+    }
+    SearchLog {
+        int id PK
+        string query
+        string city
+        int in_stock_results
+        bool is_demo
+        datetime created_at
+    }

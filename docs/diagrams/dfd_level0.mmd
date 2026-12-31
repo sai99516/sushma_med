@@ -1,13 +1,11 @@
 %% DFD level 0 (context diagram): MediFind as one process and the people around it
-flowchart LR
-    C["Customer"]
-    P["Pharmacy owner"]
-    A["Admin"]
-    S(("0<br/>MediFind<br/>system"))
-
-    C -- "search words, town, location,<br/>availability request, stock alert" --> S
-    S -- "pharmacy-reported stock, distance, map,<br/>request answers, notifications" --> C
-    P -- "registration, stock (form, buttons, CSV),<br/>answers to requests" --> S
-    S -- "requests, notifications,<br/>searched-but-not-found list" --> P
-    A -- "approval with checklist, catalogue changes" --> S
-    S -- "statistics, lists, CSV exports" --> A
+flowchart TB
+    V["<b>Visitor</b>"]
+    C["<b>Customer</b>"]
+    S(("&nbsp;&nbsp;&nbsp;&nbsp;<b>0</b>&nbsp;&nbsp;&nbsp;&nbsp;<br/>&nbsp;&nbsp;<b>MediFind</b>&nbsp;&nbsp;"))
+    P["<b>Pharmacy owner</b>"]
+    A["<b>Admin</b>"]
+    V <-- "<b>in:</b> search words, filters, location<br/><b>out:</b> reported stock, price,<br/>distance, map" --> S
+    C <-- "<b>in:</b> request, address, photo,<br/>alert, favourite, stock report<br/><b>out:</b> answers, delivery steps,<br/>notifications" --> S
+    S <-- "<b>in:</b> registration, stock,<br/>answers, delivery steps<br/><b>out:</b> requests, photo, stock<br/>warnings, searches not found" --> P
+    S <-- "<b>in:</b> approval, catalogue,<br/>checked reports<br/><b>out:</b> statistics, lists,<br/>stock reports, CSV files" --> A

@@ -10,11 +10,12 @@ Checked against the code of version v3.2 (branch `final/v3.2`, 2026-12-31). Runn
 Source: [diagrams/architecture.mmd](diagrams/architecture.mmd). Where it runs online:
 [diagrams/deployment.png](diagrams/deployment.png) (source [deployment.mmd](diagrams/deployment.mmd):
 phone browser, Render web service in the Singapore region, Neon PostgreSQL over SSL). Data flow: [diagrams/dfd_level0.mmd](diagrams/dfd_level0.mmd)
-(context) and [diagrams/dfd_level1.mmd](diagrams/dfd_level1.mmd) (main processes and tables).
+(context) and `dfd_level1_1` to `dfd_level1_4` in [diagrams/](diagrams/) (main processes and tables). Class
+diagram: `class_part1` to `class_part3`; activity diagrams: `activity_customer_1`, `activity_customer_2`, `activity_owner`.
 
 **Diagram pictures.** The `.mmd` files are the source; every diagram also has an up-to-date `.png`.
 After changing a `.mmd`, render its PNG again, for example:
-`npx -y @mermaid-js/mermaid-cli@11.4.2 -i docs/diagrams/er_diagram.mmd -o docs/diagrams/er_diagram.png -b white -s 2`.
+`python scripts/render_diagrams.py er_part1` (without a name: all diagrams).
 
 MediFind is one Django project (one program, one database) that renders HTML on the server.
 
@@ -51,7 +52,7 @@ MediFind is one Django project (one program, one database) that renders HTML on 
 | `templates/` | HTML templates, one folder per app; `base.html` is the shared layout; `404.html`, `500.html`, `offline.html`, `privacy.html`, `pwa/` (manifest and service worker) |
 | `static/` | `css/styles.css` (also the phone card layout), `js/map_popup.js` (safe map popups), `js/app.js`, app icons, one patched Django admin script |
 | `tests/`, `e2e/` | Unit tests and browser tests (see [TESTING.md](TESTING.md)) |
-| `scripts/` | `setup.py` (one-command setup and `--reset`), `take_screenshots.py` (also `--video`), `check_doc_links.py` |
+| `scripts/` | `setup.py` (one-command setup and `--reset`), `take_screenshots.py` (also `--video`), `render_diagrams.py` (diagram PNGs), `check_doc_links.py` |
 | `render.yaml`, `build.sh` | Deployment (see [DEPLOYMENT.md](DEPLOYMENT.md)) |
 | `.github/workflows/ci.yml`, `ruff.toml` | CI and lint settings |
 
@@ -112,9 +113,10 @@ with `Count(..., filter=Q(...))`.
 
 ## 5. Database
 
-![ER diagram](diagrams/er_diagram.png)
+![ER diagram, overview](diagrams/er_overview.png)
 
-Source: [diagrams/er_diagram.mmd](diagrams/er_diagram.mmd). Twelve models, 27 migrations, 15 named indexes. Django's ORM writes the SQL; there is no raw SQL. Times are stored in UTC and shown in
+Source: [diagrams/er_overview.mmd](diagrams/er_overview.mmd); all columns are in
+[er_part1.png](diagrams/er_part1.png), [er_part2.png](diagrams/er_part2.png) and [er_part3.png](diagrams/er_part3.png). Twelve models, 27 migrations, 15 named indexes. Django's ORM writes the SQL; there is no raw SQL. Times are stored in UTC and shown in
 Asia/Kolkata time.
 
 | Model | Key fields and rules |

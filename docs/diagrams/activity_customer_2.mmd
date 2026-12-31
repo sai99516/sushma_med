@@ -1,0 +1,15 @@
+%% Activity diagram, part 2: customer requests the medicine
+flowchart TB
+    S(["From part 1: shop chosen"]) --> D3{"Logged<br/>in?"}
+    D3 -- "no" --> A6["Log in as customer<br/>(new users register first)"]
+    A6 --> A7
+    D3 -- "yes" --> A7["Enter quantity and note, add a prescription photo if wanted"]
+    A7 --> D4{"Home<br/>delivery?"}
+    D4 -- "yes" --> A8["Enter address and phone,<br/>use my location"]
+    A8 --> A9
+    D4 -- "no, pickup" --> A9["Send the request"]
+    A9 --> D5{"All rules<br/>passed?"}
+    D5 -- "no: message" --> A7
+    D5 -- "yes" --> A10["Request is PENDING, the owner is notified"]
+    A10 --> A11["Read the answer in notifications or My Requests"]
+    A11 --> E2(["<b>End</b>"])

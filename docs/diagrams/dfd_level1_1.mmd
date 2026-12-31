@@ -1,0 +1,16 @@
+%% DFD level 1, part 1: accounts and approval. A store or person can be drawn more than once.
+flowchart LR
+    subgraph s2[" "]
+        A2["Admin"] -- "approve (3 checks) or revoke" --> P2(("<b>2.0</b><br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Approve&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br/>pharmacy"))
+        P2 <-- "status" --> D2b[("D2 Pharmacy")]
+        P2 -- "history" --> D3[("D3 PharmacyApprovalLog")]
+        P2 -- "cancel if revoked" --> D9[("D9 AvailabilityRequest")]
+        P2 -- "messages" --> N2[("D7 Notification")]
+    end
+    subgraph s1[" "]
+        C1["Customer"] -- "account data" --> P1(("<b>1.0</b><br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Register&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br/>and log in"))
+        O1["Pharmacy owner"] -- "account and shop data" --> P1
+        P1 <-- "account, role" --> D1[("D1 User")]
+        P1 -- "new shop (PENDING)" --> D2[("D2 Pharmacy")]
+        P1 -- "message" --> N1[("D7 Notification")]
+    end

@@ -1,0 +1,20 @@
+%% ER diagram, overview: the 11 linked tables. SearchLog has no link to a user (see part 2). StockReport also has resolved_by (part 2).
+erDiagram
+    direction LR
+    User ||--o| Pharmacy : "owns"
+    User ||--o{ FavouritePharmacy : "saves"
+    Pharmacy ||--o{ FavouritePharmacy : "is saved in"
+    Pharmacy ||--o{ PharmacyApprovalLog : "has history"
+    User |o--o{ PharmacyApprovalLog : "changed by"
+    Pharmacy ||--o{ Inventory : "lists"
+    Medicine ||--o{ Inventory : "is listed in"
+    Inventory ||--o{ StockReport : "is reported in"
+    User ||--o{ StockReport : "reports"
+    User ||--o{ AvailabilityRequest : "sends"
+    Pharmacy ||--o{ AvailabilityRequest : ""
+    Medicine ||--o{ AvailabilityRequest : "is asked for"
+    AvailabilityRequest ||--o| PrescriptionImage : "has photo"
+    AvailabilityRequest |o--o{ Notification : "is about"
+    User ||--o{ Notification : "receives"
+    User ||--o{ StockAlert : "waits"
+    Medicine ||--o{ StockAlert : "is awaited in"

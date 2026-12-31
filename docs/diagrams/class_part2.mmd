@@ -1,0 +1,48 @@
+%% Class diagram, part 2: medicines and stock. User and Pharmacy are in part 1.
+classDiagram
+    direction TB
+    Pharmacy "1" *-- "*" Inventory
+    Medicine "1" -- "*" Inventory
+    Inventory "1" *-- "*" StockReport
+    User "1" -- "*" StockReport : reporter
+    User "0..1" -- StockReport : resolved_by (*)
+    class Pharmacy
+    class User
+    class Medicine {
+        +string medicine_name
+        +string generic_name
+        +string strength
+        +string dosage_form
+        +string category
+        +string schedule
+        +bool is_active
+        +needs_prescription() bool
+    }
+    class Inventory {
+        +int quantity
+        +string availability_status
+        +decimal price
+        +int min_quantity
+        +date expiry_date
+        +datetime updated_at
+        +save()
+        +is_expired() bool
+        +expires_soon() bool
+        +is_below_minimum() bool
+        +freshness_tier() string
+        +is_stale() bool
+    }
+    class StockReport {
+        +string reason
+        +string note
+        +bool is_resolved
+        +datetime resolved_at
+        +datetime created_at
+    }
+    class SearchLog {
+        +string query
+        +string city
+        +int in_stock_results
+        +bool is_demo
+        +datetime created_at
+    }

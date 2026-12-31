@@ -1,0 +1,76 @@
+{
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Ubuntu, Arial, Helvetica, sans-serif",
+    "fontSize": "16px",
+    "background": "#ffffff",
+    "primaryColor": "#eaf2fb",
+    "primaryBorderColor": "#2f5d8a",
+    "primaryTextColor": "#111111",
+    "secondaryColor": "#f5f5f5",
+    "tertiaryColor": "#ffffff",
+    "lineColor": "#444444",
+    "textColor": "#111111",
+    "clusterBkg": "#ffffff",
+    "clusterBorder": "#888888",
+    "edgeLabelBackground": "#ffffff",
+    "noteBkgColor": "#fff8dc",
+    "noteBorderColor": "#b8a45a",
+    "noteTextColor": "#111111",
+    "attributeBackgroundColorOdd": "#ffffff",
+    "attributeBackgroundColorEven": "#f5f8fc"
+  },
+  "flowchart": {
+    "useMaxWidth": false,
+    "nodeSpacing": 22,
+    "rankSpacing": 34,
+    "padding": 9,
+    "wrappingWidth": 360,
+    "subGraphTitleMargin": {
+      "top": 4,
+      "bottom": 8
+    }
+  },
+  "sequence": {
+    "useMaxWidth": false,
+    "actorMargin": 30,
+    "messageFontSize": 16,
+    "noteFontSize": 16,
+    "actorFontSize": 16,
+    "mirrorActors": false,
+    "width": 120,
+    "height": 65,
+    "messageMargin": 26,
+    "boxMargin": 8,
+    "noteMargin": 8,
+    "diagramMarginX": 10,
+    "diagramMarginY": 10
+  },
+  "er": {
+    "useMaxWidth": false,
+    "fontSize": 16,
+    "entityPadding": 6,
+    "diagramPadding": 8,
+    "minEntityWidth": 60,
+    "minEntityHeight": 40,
+    "nodeSpacing": 40,
+    "rankSpacing": 54
+  },
+  "class": {
+    "useMaxWidth": false,
+    "hideEmptyMembersBox": true
+  },
+  "state": {
+    "useMaxWidth": false
+  },
+  "gantt": {
+    "useMaxWidth": false,
+    "useWidth": 820,
+    "fontSize": 14,
+    "sectionFontSize": 14,
+    "barHeight": 24,
+    "barGap": 6,
+    "leftPadding": 90
+  },
+  "themeCSS": ".edgeTerminals, .edgeTerminals span, .edgeTerminals .nodeLabel{font-size:15px !important} .grid .tick text{font-size:14px !important} .edgeLabel, .edgeLabel p, .labelBkg{background-color:#ffffff !important} .edgeTerminals foreignObject{overflow:visible !important}"
+}

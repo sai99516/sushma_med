@@ -1,0 +1,20 @@
+%% Activity diagram: owner answers a request, with delivery
+flowchart TB
+    S(["<b>Start</b>"]) --> A2["Log in, open a PENDING request: quantity, note, photo, address"]
+    A2 --> D1{"In the<br/>shop?"}
+    D1 -- "all" --> A3["Confirm"]
+    D1 -- "some" --> A4["Partial: enter the units"]
+    D1 -- "none" --> A5["Unavailable"]
+    A3 --> A6["Write a message, send the answer"]
+    A4 --> A6
+    A5 --> A6
+    A6 --> D2{"Still<br/>PENDING?"}
+    D2 -- "no" --> A7["Refused: already<br/>answered or cancelled"]
+    A7 --> E1(["<b>End</b>"])
+    D2 -- "yes" --> A8["Answer is saved once, the customer is notified"]
+    A8 --> D3{"Delivery and<br/>available?"}
+    D3 -- "no" --> E2(["<b>End</b>"])
+    D3 -- "yes" --> A9["Mark out for delivery (OUT_FOR_DELIVERY)"]
+    A9 --> A10["Bring the medicine, check the prescription, take the cash"]
+    A10 --> A11["Mark delivered (DELIVERED)"]
+    A11 --> E3(["<b>End</b>"])

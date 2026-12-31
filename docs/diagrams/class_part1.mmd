@@ -1,0 +1,50 @@
+%% Class diagram, part 1: accounts and pharmacies (main fields, methods and properties)
+classDiagram
+    direction TB
+    AbstractUser <|-- User
+    User "1" -- "0..1" Pharmacy : owner
+    User "1" -- "*" FavouritePharmacy : customer
+    Pharmacy "1" -- FavouritePharmacy : pharmacy (*)
+    Pharmacy "1" *-- "*" PharmacyApprovalLog
+    User -- "*" PharmacyApprovalLog : changed_by (0..1)
+    class AbstractUser {
+        <<Django>>
+    }
+    class User {
+        +string email
+        +string role
+        +string phone_number
+        +datetime created_at
+        +is_customer() bool
+        +is_pharmacy_owner() bool
+        +is_admin_user() bool
+    }
+    class Pharmacy {
+        +string pharmacy_name
+        +string registration_number
+        +string address, city, pincode
+        +decimal latitude, longitude
+        +time opens_at, closes_at
+        +date closed_on
+        +bool delivers
+        +int delivery_radius_km
+        +string approval_status
+        +bool is_approved
+        +save()
+        +is_open_now() bool
+        +is_closed_today() bool
+        +offers_delivery() bool
+        +delivers_to(lat, lng) bool
+        +delivery_distance_km(lat, lng) float
+        +whatsapp_number() string
+        +is_demo() bool
+    }
+    class FavouritePharmacy {
+        +datetime created_at
+    }
+    class PharmacyApprovalLog {
+        +string from_status
+        +string to_status
+        +string reason
+        +datetime created_at
+    }

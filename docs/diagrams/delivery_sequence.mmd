@@ -1,0 +1,16 @@
+%% Sequence, part 2: delivery steps after the answer (only home-delivery requests)
+sequenceDiagram
+    actor O as Pharmacy owner
+    participant W as MediFind
+    participant DB as Database
+    actor C as Customer
+    Note over O,C: Request is CONFIRMED or PARTIAL, with home delivery
+    O->>W: Mark out for delivery
+    W->>DB: OUT_FOR_DELIVERY, only<br/>if CONFIRMED or PARTIAL
+    W->>DB: Notification for customer
+    W-->>C: "... is out for delivery"
+    O->>C: Brings the medicine, checks the original prescription, takes cash
+    O->>W: Mark delivered
+    W->>DB: DELIVERED, only<br/>if OUT_FOR_DELIVERY
+    W->>DB: Notification for customer
+    W-->>C: "... was marked as delivered"

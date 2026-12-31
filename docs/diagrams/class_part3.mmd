@@ -1,0 +1,44 @@
+%% Class diagram, part 3: requests, notifications and alerts. User, Pharmacy: part 1. Medicine: part 2.
+classDiagram
+    direction TB
+    User "1" -- "*" AvailabilityRequest : customer
+    Pharmacy "1" -- "*" AvailabilityRequest
+    Medicine "1" -- "*" AvailabilityRequest
+    AvailabilityRequest "1" *-- "0..1" PrescriptionImage
+    AvailabilityRequest "0..1" -- "*" Notification
+    User "1" -- "*" Notification : user
+    User "1" -- "*" StockAlert : customer
+    Medicine "1" -- "*" StockAlert
+    class User
+    class Pharmacy
+    class Medicine
+    class AvailabilityRequest {
+        +int quantity_requested
+        +string request_message
+        +string status
+        +int available_quantity
+        +string cancel_reason
+        +string pharmacy_response
+        +bool is_delivery
+        +string delivery_address
+        +string delivery_phone
+        +decimal delivery_lat, delivery_lng
+        +datetime created_at
+        +status_label() string
+        +can_go_out_for_delivery() bool
+        +can_be_delivered() bool
+    }
+    class PrescriptionImage {
+        +binary image
+        +int size_bytes
+        +int width, height
+        +datetime created_at
+    }
+    class Notification {
+        +string message
+        +bool is_read
+        +datetime created_at
+    }
+    class StockAlert {
+        +datetime created_at
+    }
