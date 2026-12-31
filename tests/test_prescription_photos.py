@@ -224,3 +224,45 @@ class ThirtyDayRuleTests(PhotoBase):
             with self.assertLogs('medfind', 'ERROR'):
                 self.assertEqual(self.client.get(reverse('customer_dashboard')).status_code, 200)
             self.assertEqual(purge.call_count, 2)
+
+
+class DemoShopWarningTests(PhotoBase):
+    WARNING = 'Demo shop: do not send a real prescription, address or phone number'
+    PRIVATE = 'Only this pharmacy and you can see it'
+    PRIVATE_DETAIL = 'only the customer and this pharmacy can see it'
+
+    def check_demo_pages(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, self.WARNING, count=2)  # address and photo
+        self.assertNotContains(response, self.PRIVATE)
+        self.assertContains(response, 'deleted 30 days after the request is closed')
+
+    def test_demo_shop(self):
+        self.pharmacy.pharmacy_name = '[DEMO] Sri Sai Medicals'
+        self.pharmacy.save()
+        self.check_demo_pages()
+        self.send(_jpeg())
+        detail = self.client.get(reverse('request_detail', args=[AvailabilityRequest.objects.get().pk]))
+        self.assertContains(detail, 'prescriptionPhoto')
+        self.assertNotContains(detail, self.PRIVATE_DETAIL)
+
+    def test_renamed_demo_shop_keeps_the_warning(self):
+        self.pharmacy.registration_number = 'DEMO-AP-BPT-101'
+        self.pharmacy.save()
+        self.check_demo_pages()
+
+    def test_demo_shop_without_delivery_warns_at_the_photo(self):
+        self.pharmacy.pharmacy_name, self.pharmacy.delivers = '[DEMO] Sri Sai Medicals', False
+        self.pharmacy.save()
+        self.assertContains(self.client.get(self.url), self.WARNING, count=1)
+
+    def test_real_shop_keeps_the_old_text(self):
+        response = self.client.get(self.url)
+        self.assertNotContains(response, 'Demo shop')
+        self.assertContains(response, self.PRIVATE)
+        self.send(_jpeg())
+        detail = self.client.get(reverse('request_detail', args=[AvailabilityRequest.objects.get().pk]))
+        self.assertContains(detail, self.PRIVATE_DETAIL)
+
+    def test_privacy_page_mentions_demo_shops(self):
+        self.assertContains(self.client.get(reverse('privacy')), 'Demo shops</strong>')

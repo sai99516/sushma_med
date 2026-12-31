@@ -161,6 +161,14 @@ class Pharmacy(models.Model):
         return self.is_open_at(timezone.localtime().time())
 
     @property
+    def is_demo(self):
+        """
+        Made-up shop from seed_data. Its owner password is public, so what a customer sends is not
+        private. The registration number counts too: a demo owner can change the name, not the number.
+        """
+        return self.pharmacy_name.startswith('[DEMO]') or self.registration_number.startswith('DEMO-')
+
+    @property
     def offers_delivery(self):
         """v3 feature 1: delivers, with a radius and a map location to measure from."""
         from .services import is_valid_coordinate

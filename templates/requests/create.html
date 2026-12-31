@@ -69,6 +69,7 @@
                 </button>
                 <span id="deliveryGeoFeedback" class="small text-muted"></span>
               </div>
+              {% if pharmacy.is_demo %}<div class="alert alert-warning py-2 small mb-3 demo-shop-warning"><i class="bi bi-exclamation-triangle me-1"></i>Demo shop: do not send a real prescription, address or phone number</div>{% endif %}
               <div class="mb-3">
                 <label class="form-label fw-bold small text-muted" for="{{ extra_form.delivery_address.id_for_label }}">{{ extra_form.delivery_address.label }}</label>
                 {{ extra_form.delivery_address }}
@@ -88,11 +89,12 @@
           </div>
         {% endif %}
 
-        <!-- v3 feature 10: prescription photo (only this pharmacy and you can see it) -->
+        <!-- v3 feature 10: prescription photo -->
         <div class="mb-4">
           <label class="form-label fw-bold small text-muted" for="{{ extra_form.prescription.id_for_label }}">{{ extra_form.prescription.label }}</label>
+          {% if pharmacy.is_demo %}<div class="alert alert-warning py-2 small mb-2 demo-shop-warning"><i class="bi bi-exclamation-triangle me-1"></i>Demo shop: do not send a real prescription, address or phone number</div>{% endif %}
           {{ extra_form.prescription }}
-          <div class="form-text small">Only this pharmacy and you can see it. It is shrunk, its location data is removed, and it is deleted 30 days after the request is closed.</div>
+          <div class="form-text small">{% if not pharmacy.is_demo %}Only this pharmacy and you can see it. {% endif %}It is shrunk, its location data is removed, and it is deleted 30 days after the request is closed.</div>
           {{ extra_form.prescription.errors }}
         </div>
 

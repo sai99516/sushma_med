@@ -14,7 +14,7 @@
 {% endif %}
 {% if req_obj.has_photo %}
   <div class="col-12 mt-2 pt-2 border-top" id="prescriptionPhoto">
-    <span class="small text-muted fw-bold"><i class="bi bi-image me-1"></i>Prescription photo (only the customer and this pharmacy can see it):</span>
+    <span class="small text-muted fw-bold"><i class="bi bi-image me-1"></i>Prescription photo{% if not req_obj.pharmacy.is_demo %} (only the customer and this pharmacy can see it){% endif %}:</span>
     <div class="mt-1">
       <a href="{% url 'prescription_image' req_obj.pk %}" target="_blank" rel="noopener">
         <img src="{% url 'prescription_image' req_obj.pk %}" alt="Prescription photo for request #{{ req_obj.pk }}" class="img-fluid rounded border" style="max-height: 320px;">
