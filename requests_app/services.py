@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Any, Dict, Optional, Tuple
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
@@ -329,6 +330,7 @@ def update_delivery_status(request_id: int, pharmacy: Pharmacy, new_status: str)
 # ---------------------------------------------------------------------------
 
 PRESCRIPTION_KEEP_DAYS = 30
+PURGE_EVERY_SECONDS = 6 * 60 * 60
 
 
 def closed_request_q() -> Q:
@@ -339,14 +341,36 @@ def closed_request_q() -> Q:
     )
 
 
-def purge_old_prescriptions(days: int = PRESCRIPTION_KEEP_DAYS) -> int:
-    """Deletes photos of requests closed more than `days` ago. Cheap; runs when a request is sent."""
+def old_prescriptions(days: int = PRESCRIPTION_KEEP_DAYS):
+    """Photos of requests closed more than `days` ago."""
     since = timezone.now() - timedelta(days=days)
     closed_ids = AvailabilityRequest.objects.filter(closed_request_q(), updated_at__lt=since).values('pk')
-    deleted, _ = PrescriptionImage.objects.filter(request__in=closed_ids).delete()
+    return PrescriptionImage.objects.filter(request__in=closed_ids)
+
+
+def visible_prescriptions():
+    """Photos that may still be shown: an old photo is hidden even before the purge deletes it."""
+    return PrescriptionImage.objects.exclude(pk__in=old_prescriptions().values('pk'))
+
+
+def purge_old_prescriptions(days: int = PRESCRIPTION_KEEP_DAYS) -> int:
+    """Deletes photos of requests closed more than `days` ago. Cheap; runs when a request is sent."""
+    deleted, _ = old_prescriptions(days).delete()
     if deleted:
         logger.info("Deleted %d old prescription photo(s)", deleted)
     return deleted
+
+
+def purge_old_prescriptions_if_due() -> None:
+    """
+    Called by the home page and the dashboards, because the free server sleeps and cannot run a
+    timer. At most once every 6 hours per server process; a failure never breaks the page.
+    """
+    try:
+        if cache.add('prescription_purge_done', True, PURGE_EVERY_SECONDS):
+            purge_old_prescriptions()
+    except Exception:
+        logger.exception("Could not delete old prescription photos")
 
 
 def can_view_prescription(user, req_obj: AvailabilityRequest) -> bool:

@@ -24,6 +24,7 @@ from .services import (
     remove_stock_alert,
     respond_to_availability_inquiry,
     update_delivery_status,
+    visible_prescriptions,
 )
 
 logger = logging.getLogger('medfind')
@@ -300,7 +301,7 @@ def _request_for_participant(request, pk):
         raise Http404
     req_obj = get_object_or_404(
         AvailabilityRequest.objects.select_related('customer', 'medicine', 'pharmacy')
-        .annotate(has_photo=Exists(PrescriptionImage.objects.filter(request=OuterRef('pk')))),
+        .annotate(has_photo=Exists(visible_prescriptions().filter(request=OuterRef('pk')))),
         pk=pk,
     )
     if not can_view_prescription(request.user, req_obj):
@@ -342,10 +343,10 @@ def delivery_step_view(request, pk):
 def prescription_image_view(request, pk):
     """
     v3 feature 10: the photo itself. Only the customer and the pharmacy owner of this request;
-    everyone else (admins too) gets 404. Never cached by the browser or the service worker.
+    everyone else (admins too) gets 404, and so does everybody 30 days after the request is closed. Never cached by the browser or the service worker.
     """
     req_obj = _request_for_participant(request, pk)
-    photo = PrescriptionImage.objects.filter(request=req_obj).first()
+    photo = visible_prescriptions().filter(request=req_obj).first()
     if photo is None:
         raise Http404
     response = HttpResponse(bytes(photo.image), content_type=photo.content_type)

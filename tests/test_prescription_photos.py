@@ -1,11 +1,14 @@
 """Prescription photos: size limit, memory, the 30-day rule and the demo shop warning."""
+import datetime
 import io
 import struct
 from unittest import mock
 
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image, ImageFile
 
 from requests_app.images import compress_prescription
@@ -153,3 +156,71 @@ class PhotoMemoryTests(PhotoBase):
     def test_transparent_png_gets_a_white_background(self):
         data, _, _ = compress_prescription(_upload((3000, 2000), 'PNG', mode='RGBA', color=(0, 0, 0, 0)))
         self.assertEqual(Image.open(io.BytesIO(data)).getpixel((50, 50)), (255, 255, 255))
+
+
+class ThirtyDayRuleTests(PhotoBase):
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.send(_jpeg())
+        self.req = AvailabilityRequest.objects.get()
+        self.photo_url = reverse('prescription_image', args=[self.req.pk])
+
+    def close(self, days_ago, status='CANCELLED'):
+        AvailabilityRequest.objects.filter(pk=self.req.pk).update(
+            status=status, updated_at=timezone.now() - datetime.timedelta(days=days_ago))
+
+    def test_old_photo_is_404_at_once_for_everybody(self):
+        self.close(days_ago=31)
+        detail = reverse('request_detail', args=[self.req.pk])
+        for user in (self.customer, self.pharmacy.owner, self.admin):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(self.photo_url).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.photo_url).status_code, 404)
+        self.client.force_login(self.customer)
+        self.assertNotContains(self.client.get(detail), 'prescriptionPhoto')  # no broken picture
+        self.assertTrue(PrescriptionImage.objects.exists())  # hidden without any purge
+
+    def test_photo_is_visible_until_day_30_and_while_the_request_is_open(self):
+        self.close(days_ago=29)
+        self.assertEqual(self.client.get(self.photo_url).status_code, 200)
+        self.close(days_ago=60, status='PENDING')
+        self.assertEqual(self.client.get(self.photo_url).status_code, 200)
+
+    def test_home_page_and_dashboards_delete_old_photos(self):
+        self.close(days_ago=31)
+        photo = PrescriptionImage.objects.get()
+        for name, user in (('home', None), ('customer_dashboard', self.customer),
+                           ('pharmacy_dashboard', self.pharmacy.owner), ('admin_dashboard', self.admin)):
+            with self.subTest(page=name):
+                cache.clear()
+                PrescriptionImage.objects.all().delete()
+                photo.pk = None
+                photo.save(force_insert=True)
+                self.client.logout()
+                if user:
+                    self.client.force_login(user)
+                self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+                self.assertFalse(PrescriptionImage.objects.exists())
+
+    def test_purge_runs_at_most_once_in_6_hours(self):
+        with mock.patch('requests_app.services.purge_old_prescriptions') as purge:
+            self.client.get(reverse('home'))
+            self.client.get(reverse('home'))
+            self.client.get(reverse('customer_dashboard'))
+            self.assertEqual(purge.call_count, 1)
+            later = timezone.now().timestamp() + 6 * 60 * 60 + 60
+            with mock.patch('django.core.cache.backends.locmem.time.time', return_value=later):
+                self.client.get(reverse('home'))
+            self.assertEqual(purge.call_count, 2)
+
+    def test_pages_open_when_the_purge_fails(self):
+        with mock.patch('requests_app.services.purge_old_prescriptions', side_effect=RuntimeError('database')) as purge:
+            with self.assertLogs('medfind', 'ERROR'):
+                self.assertEqual(self.client.get(reverse('home')).status_code, 200)
+            cache.clear()
+            with self.assertLogs('medfind', 'ERROR'):
+                self.assertEqual(self.client.get(reverse('customer_dashboard')).status_code, 200)
+            self.assertEqual(purge.call_count, 2)
