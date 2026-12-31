@@ -66,3 +66,29 @@ class WrongTextTests(FinalFixesBase):
                     self.assertContains(response, 'No response yet')
                 else:
                     self.assertNotContains(response, 'No response yet')
+
+
+class DashboardTotalsTests(FinalFixesBase):
+    """One request in each of the 7 states: the parts must add up to the total."""
+
+    def setUp(self):
+        for status in AvailabilityRequest.ALL_STATUSES:
+            self.make_request(status)
+
+    def test_admin_dashboard_adds_up(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('admin_dashboard'))
+        ctx = response.context
+        self.assertEqual((ctx['active_requests'], ctx['completed_requests'], ctx['cancelled_requests']), (1, 5, 1))
+        self.assertEqual(ctx['total_requests'], 7)
+        self.assertContains(response, '1 cancelled, 7 in total')
+
+    def test_customer_dashboard_adds_up(self):
+        self.client.force_login(self.customer)
+        response = self.client.get(reverse('customer_dashboard'))
+        parts = ('pending', 'confirmed', 'partial', 'unavailable', 'cancelled', 'out_for_delivery', 'delivered')
+        counts = [response.context[f'{part}_requests'] for part in parts]
+        self.assertEqual(counts, [1] * 7)
+        self.assertEqual(sum(counts), response.context['total_requests'])
+        text = ' '.join(response.content.decode().split())
+        self.assertIn('1 partly available, 1 out for delivery, 1 delivered, 1 cancelled', text)

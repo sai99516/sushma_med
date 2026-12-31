@@ -136,7 +136,6 @@
             <thead class="table-light">
               <tr>
                 <th>Medicine Formulation</th>
-                <th>Category</th>
                 <th>Reported Stock</th>
                 <th>MRP</th>
                 <th>Status</th>
@@ -153,12 +152,12 @@
                       </a>
                     </strong><br>
                     <span class="small text-muted">{{ item.medicine.generic_name }} ({{ item.medicine.strength }})</span>
+                    <br><span class="badge bg-secondary-subtle text-secondary small">{{ item.medicine.category }}</span>
                     {% if item.medicine.needs_prescription %}
                       <!-- Item 28 -->
                       <br><span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-file-medical me-1"></i>Prescription needed</span>
                     {% endif %}
                   </td>
-                  <td data-label="Category"><span class="badge bg-secondary-subtle text-secondary small">{{ item.medicine.category }}</span></td>
                   <td data-label="Reported Stock">
                     <strong>{{ item.quantity }}</strong> units
                     <div class="small text-muted" style="font-size: 0.75rem;">

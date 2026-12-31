@@ -94,6 +94,14 @@
     </div>
   </div>
 
+  <!-- The other request states, so the numbers add up to the total -->
+  <div class="col-12">
+    <p class="small text-muted mb-0" id="otherRequestStates">
+      Also in the total: {{ partial_requests }} partly available, {{ out_for_delivery_requests }} out for delivery,
+      {{ delivered_requests }} delivered, {{ cancelled_requests }} cancelled.
+    </p>
+  </div>
+
   <!-- 3. Left Column: Recent Inquiries Table & Quick Actions -->
   <div class="col-lg-8">
 

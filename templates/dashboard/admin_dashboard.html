@@ -90,6 +90,7 @@
     <div class="stat-tile flex-column text-center p-3">
       <div class="stat-value fs-3" style="color: var(--med-success);">{{ completed_requests }}</div>
       <div class="stat-label small">Completed Requests</div>
+      <div class="small text-muted">{{ cancelled_requests }} cancelled, {{ total_requests }} in total</div>
     </div>
   </div>
   <div class="col-md-3 col-xl">
@@ -114,8 +115,7 @@
           <table class="table med-table align-middle table-cards">
             <thead>
               <tr>
-                <th>Pharmacy</th>
-                <th>Reg / License #</th>
+                <th>Pharmacy / License #</th>
                 <th>City</th>
                 <th>Owner</th>
                 <th class="text-end">Action</th>
@@ -124,13 +124,13 @@
             <tbody>
               {% for p in pending_pharmacies_list %}
                 <tr>
-                  <td data-label="Pharmacy">
+                  <td data-label="Pharmacy / License #">
                     <strong class="text-dark">{{ p.pharmacy_name }}</strong><br>
+                    <code class="text-break">{{ p.registration_number }}</code><br>
                     <span class="text-muted small">{{ p.phone_number }}</span>
                   </td>
-                  <td data-label="Reg / License #"><code>{{ p.registration_number }}</code></td>
                   <td data-label="City">{{ p.city }}</td>
-                  <td data-label="Owner">{{ p.owner.username }}</td>
+                  <td class="text-break" style="min-width: 10.5rem;" data-label="Owner">{{ p.owner.username }}</td>
                   <td class="text-end" data-label="Action">
                     {# Item 26: approving needs the licence checklist, which is on the verification page #}
                     <a href="{% url 'admin_pharmacy_list' %}?status=pending&q={{ p.registration_number|urlencode }}" class="btn btn-success">

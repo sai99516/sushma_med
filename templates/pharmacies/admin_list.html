@@ -44,7 +44,6 @@
           <th>Reg / License #</th>
           <th>Location</th>
           <th>Owner</th>
-          <th>Contact</th>
           <th>Registered</th>
           <th>Status</th>
           <th class="text-end">Verification Action</th>
@@ -60,8 +59,7 @@
             </td>
             <td data-label="Reg / License #"><code>{{ p.registration_number }}</code></td>
             <td data-label="Location">{{ p.city }}, {{ p.state }}<br><span class="small text-muted">{{ p.pincode }}</span></td>
-            <td data-label="Owner">{{ p.owner.username }}<br><span class="small text-muted">{{ p.owner.email }}</span></td>
-            <td data-label="Contact">{{ p.phone_number }}</td>
+            <td class="text-break" style="min-width: 11.5rem;" data-label="Owner">{{ p.owner.username }}<br><span class="small text-muted">{{ p.owner.email }}</span><br><span class="small text-nowrap">{{ p.phone_number }}</span></td>
             <td class="small text-muted" data-label="Registered">{{ p.created_at|date:"M d, Y" }}</td>
             <td data-label="Status">
               {% if p.approval_status == 'APPROVED' %}
@@ -116,7 +114,7 @@
           </tr>
         {% empty %}
           <tr>
-            <td colspan="8" class="text-center py-5">
+            <td colspan="7" class="text-center py-5">
               <div class="empty-state">
                 <div class="empty-state-icon"><i class="bi bi-building"></i></div>
                 <h6 class="fw-bold text-dark">No pharmacies found</h6>

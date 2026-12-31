@@ -55,6 +55,8 @@ def get_customer_dashboard_metrics(user, unread_count=None) -> Dict[str, Any]:
         partial=Count('id', filter=Q(status='PARTIAL')),
         unavailable=Count('id', filter=Q(status='UNAVAILABLE')),
         cancelled=Count('id', filter=Q(status='CANCELLED')),
+        out_for_delivery=Count('id', filter=Q(status='OUT_FOR_DELIVERY')),
+        delivered=Count('id', filter=Q(status='DELIVERED')),
     )
 
     recent_requests = AvailabilityRequest.objects.filter(
@@ -90,6 +92,8 @@ def get_customer_dashboard_metrics(user, unread_count=None) -> Dict[str, Any]:
         'partial_requests': req_counts['partial'] or 0,
         'unavailable_requests': req_counts['unavailable'] or 0,
         'cancelled_requests': req_counts['cancelled'] or 0,
+        'out_for_delivery_requests': req_counts['out_for_delivery'] or 0,
+        'delivered_requests': req_counts['delivered'] or 0,
         'favourite_pharmacies': list(get_favourite_pharmacies(user)[:6]),  # v3 feature 8
         'unread_notifications_count': unread_notifications_count,
         'recent_requests': recent_requests,
@@ -230,9 +234,9 @@ def get_admin_dashboard_metrics() -> Dict[str, Any]:
     request_counts = AvailabilityRequest.objects.aggregate(
         total=Count('id'),
         active=Count('id', filter=Q(status='PENDING')),
-        confirmed=Count('id', filter=Q(status='CONFIRMED')),
-        partial=Count('id', filter=Q(status='PARTIAL')),
-        unavailable=Count('id', filter=Q(status='UNAVAILABLE')),
+        # Completed = the pharmacy answered, including home deliveries on the way or done.
+        completed=Count('id', filter=Q(status__in=(
+            'CONFIRMED', 'PARTIAL', 'UNAVAILABLE', 'OUT_FOR_DELIVERY', 'DELIVERED'))),
         cancelled=Count('id', filter=Q(status='CANCELLED')),
     )
 
@@ -255,11 +259,6 @@ def get_admin_dashboard_metrics() -> Dict[str, Any]:
     cat_labels = [c['category'] for c in category_counts]
     cat_data = [c['count'] for c in category_counts]
 
-    # Completed = confirmed + partial + unavailable (pharmacy responded)
-    completed_requests = (
-        (request_counts['confirmed'] or 0) + (request_counts['partial'] or 0) + (request_counts['unavailable'] or 0)
-    )
-
     return {
         'total_customers': user_counts['customers'] or 0,
         'total_pharmacy_owners': user_counts['pharmacy_owners'] or 0,
@@ -271,7 +270,7 @@ def get_admin_dashboard_metrics() -> Dict[str, Any]:
         'total_inventory': total_inventory,
         'total_requests': request_counts['total'] or 0,
         'active_requests': request_counts['active'] or 0,
-        'completed_requests': completed_requests,
+        'completed_requests': request_counts['completed'] or 0,
         'cancelled_requests': request_counts['cancelled'] or 0,
         'pending_pharmacies_list': pending_pharmacies_list,
         'recent_requests': recent_requests,
