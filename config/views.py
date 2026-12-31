@@ -71,7 +71,7 @@ def offline_view(request):
 
 def privacy_view(request):
     """Item 31: privacy notice in plain words (India DPDP Act 2023)."""
-    return render(request, 'privacy.html')
+    return render(request, 'privacy.html', {'contact_email': settings.CONTACT_EMAIL})
 
 
 @require_GET

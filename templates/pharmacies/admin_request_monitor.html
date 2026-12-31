@@ -95,8 +95,10 @@
             <td class="small text-muted" data-label="Pharmacy Response">
               {% if req.pharmacy_response %}
                 {{ req.pharmacy_response|truncatechars:60 }}
-              {% else %}
+              {% elif req.status == 'PENDING' %}
                 <em>No response yet</em>
+              {% else %}
+                <em>No message</em>
               {% endif %}
             </td>
             <td class="small text-muted" data-label="Submitted">{{ req.created_at|date:"M d, Y h:i A" }}</td>

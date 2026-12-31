@@ -53,6 +53,9 @@ services:
         sync: false
       - key: PYTHON_VERSION
         value: "3.11.9"
+      # Contact address on the privacy page. Empty = the page shows no "Contact" part.
+      - key: CONTACT_EMAIL
+        sync: false
       # Email for password reset (review N6). Fill these in the Render dashboard.
       - key: EMAIL_BACKEND
         value: "django.core.mail.backends.smtp.EmailBackend"

@@ -236,6 +236,9 @@ EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'MediFind <noreply@localhost>')
 SERVER_EMAIL = os.environ.get('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
 
+# Shown on the privacy page. Empty = the page has no "Contact" part.
+CONTACT_EMAIL = os.environ.get('CONTACT_EMAIL', '').strip()
+
 # Login rate limiting (review known #6): simple cache-based counter,
 # no extra dependency. After LOGIN_RATE_LIMIT_ATTEMPTS failed logins for the
 # same username or IP, further attempts are blocked for LOGIN_RATE_LIMIT_WINDOW seconds.

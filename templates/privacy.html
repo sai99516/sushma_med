@@ -58,8 +58,10 @@
           (pharmacy records are kept because customers' request history points to them).</li>
       </ul>
 
+      {% if contact_email %}
       <h2 class="h5 fw-bold mt-4">Contact</h2>
-      <p>For any privacy question or complaint, contact the MediFind admin: [TODO: contact email].</p>
+      <p>For any privacy question or complaint, contact the MediFind admin: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+      {% endif %}
 
       <p class="small text-muted mt-4 mb-0">
         MediFind does not sell medicines. It shows pharmacy-reported stock, which is not a guaranteed reservation
