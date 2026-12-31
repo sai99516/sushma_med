@@ -2,20 +2,20 @@
 
 How to run the tests, what they cover, and the latest results.
 
-- **Unit/integration tests** (`tests/`, 376 tests in 27 files): Django's test client sends requests to
+- **Unit/integration tests** (`tests/`, 377 tests in 27 files): Django's test client sends requests to
   the views and checks the responses and database rows. Each run uses a fresh test database.
-- **Browser tests** (`e2e/`, 79 tests in 9 files): a real Chromium browser (driven by Playwright) clicks
+- **Browser tests** (`e2e/`, 83 tests in 9 files): a real Chromium browser (driven by Playwright) clicks
   through the running app like a user.
 
 ## 1. Run them
 
 ```bash
-python manage.py test tests                     # all 376 unit tests
+python manage.py test tests                     # all 377 unit tests
 python manage.py test tests.test_security       # one file
 
 pip install -r requirements-dev.txt             # pytest, playwright, ruff
 python -m playwright install chromium
-python -m pytest e2e                            # all 79 browser tests
+python -m pytest e2e                            # all 83 browser tests
 python -m ruff check .                          # lint (settings in ruff.toml)
 python scripts/check_doc_links.py               # every link in the Markdown docs points to a real file
 ```
@@ -41,7 +41,7 @@ tests on every push.
 
 ## 2. What the tests cover
 
-### `tests/` (376)
+### `tests/` (377)
 
 | File | Tests | Covers |
 |---|---|---|
@@ -49,7 +49,7 @@ tests on every push.
 | `test_improvements_customer.py` | 25 | Price (MRP), directions and WhatsApp links, other brands, opening hours and "Open now", back-in-stock alerts, suggestions and "did you mean", search log, prescription badge, Schedule X hidden, licence on the shop page, "we don't sell" note |
 | `test_prescription_photos.py` | 19 | 8 MB limit, pixel limits read before loading, phone JPEG types, upright and no hidden data, 404 for everybody 30 days after the request is closed, clean-up from the home page and dashboards, demo shop warning |
 | `test_demo_refresh.py` | 15 | `seed_data` on an old database: recent dates, real data unchanged, demo shops restored, two runs give the same result, stops when a demo name belongs to a real person, `build.sh` with `DEMO_SEED` on, off and failing |
-| `test_final_fixes.py` | 13 | Contact email on the privacy page, corrected texts, dashboard totals add up in all 7 request states, password reset with and without email set up |
+| `test_final_fixes.py` | 14 | Contact email on the privacy page, corrected texts, same words for unanswered requests in the owner inbox and the admin monitor, dashboard totals add up in all 7 request states, password reset with and without email set up |
 | `test_login_safety.py` | 8 | Django admin login uses the limited login page, one person cannot block everybody, one account is still limited, faked addresses do not help |
 | `test_v3_upgrade_fill.py` | 2 | v3 demo fields filled once after an upgrade from v2 data, `/favicon.ico` |
 | `test_improvements_owner_admin.py` | 22 | Price on stock, quick stock buttons, CSV upload (all-or-nothing, size limit, sample file), searched-but-not-found card, hours without re-approval, licence checklist, CSV exports (no passwords, formula-safe), admin statistics, Schedule X refused |
@@ -73,7 +73,7 @@ tests on every push.
 | `test_demo_logins.py` | 2 | Demo logins shown only with DEBUG=True |
 | `test_regressions_e2e.py` | 2 | Two bugs found in the browser (admin script, quantity input limits) |
 
-### `e2e/` (79)
+### `e2e/` (83)
 
 | File | Tests | Covers |
 |---|---|---|
@@ -83,7 +83,7 @@ tests on every push.
 | `test_auth.py` | 13 | Registration, login, lockout, Sign Out, password reset by console email, profile, change password |
 | `test_pharmacy.py` | 10 | Dashboard and chart, stock add/set/delete, answer once, partial answer, re-approval after address change, revoked pharmacy |
 | `test_admin.py` | 6 | Dashboard chart, approve with the checklist (double click, stale tab), revoke, catalogue, lists, Django admin |
-| `test_improvements.py` | 6 | Quick stock buttons and back-in-stock alert, CSV upload all-or-nothing, phone layout (cards, folding filters), text size remembered, offline page and manifest, privacy page and delete account |
+| `test_improvements.py` | 10 | Menu never cut off from 320 to 1440 px (visitor, customer, owner, admin), quick stock buttons and back-in-stock alert, CSV upload all-or-nothing, phone layout (cards, folding filters), text size remembered, offline page and manifest, privacy page and delete account |
 | `test_customer.py` | 5 | Request rules, tabs, cancel dialog, notifications |
 | `test_00_demo_script.py` | 1 | The 5-minute demo from [MEDIFIND_PRESENTATION.md](../MEDIFIND_PRESENTATION.md) |
 
@@ -131,7 +131,7 @@ The sample test cases T1–T11 (search, requests, security) are in the report,
 
 ## 4. Latest results
 
-All 376 unit tests passed on 2026-12-31 (v3.2, branch `final/v3.2`), on SQLite and on PostgreSQL 17.12, and all 79 browser tests passed on the same application code; ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. The first run on PostgreSQL had one failure, in the test and not in the app: it read the index names from a table that only SQLite has. The upgrade was also tested on PostgreSQL: a database made with the code of `main`, with demo data 40 days old and one real shop and customer, was migrated and refreshed twice; the demo data was recent again, the real rows were unchanged and there were no double rows.
+All 377 unit tests (on SQLite) and all 83 browser tests passed on 2026-12-31 on the final code of v3.2 (branch `final/v3.2`); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. Before the last small page fixes, the 376 unit tests of that time also ran on PostgreSQL 17.12. One failed, because of the test and not the app (it read the index names from a table that only SQLite has); after the correction it passed there too. The upgrade was also tested on PostgreSQL: a database made with the code of `main`, with demo data 40 days old and one real shop and customer, was migrated and refreshed twice; the demo data was recent again, the real rows were unchanged and there were no double rows.
 
 - Not covered in the browser: real email delivery, Firefox/Safari, the 10-per-hour request limit and the
   login limit of 20 per address without a proxy (both covered by unit tests), installing the app on a real phone, and production

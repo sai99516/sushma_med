@@ -124,9 +124,9 @@ Never run `seed_data` against a production database with real users: it creates 
 ## Running the tests
 
 ```bash
-python manage.py test tests            # 376 unit/integration tests (27 files)
+python manage.py test tests            # 377 unit/integration tests (27 files)
 
-pip install -r requirements-dev.txt    # browser tests (79 in 9 files, Playwright + Chromium) and ruff
+pip install -r requirements-dev.txt    # browser tests (83 in 9 files, Playwright + Chromium) and ruff
 python -m playwright install chromium
 python -m pytest e2e                   # builds its own temporary database
 python -m ruff check .                 # lint

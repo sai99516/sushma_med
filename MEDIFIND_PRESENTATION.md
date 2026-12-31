@@ -3,7 +3,7 @@
 Matches the code of version v3.2 (branch `final/v3.2`, 2026-12-31). **Live demo: https://medifind-tzh7.onrender.com**
 (Render free web service + Neon free PostgreSQL). The demo script below is also an automated browser
 test (`e2e/test_00_demo_script.py`), and its pages and logins were checked on the live site.
-Test counts: 376 unit tests (27 files) and 79 browser tests (9 files).
+Test counts: 377 unit tests (27 files) and 83 browser tests (9 files).
 Latest results: see [docs/TESTING.md](docs/TESTING.md#4-latest-results). Run the tests yourself before quoting numbers (see section 6, Q11).
 Diagrams for the slides: [docs/diagrams/](docs/diagrams/); screenshots: [docs/screenshots/](docs/screenshots/);
 backup video: [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm) (screenshots and
@@ -206,7 +206,7 @@ Tips:
      WhatsApp share, Android APK via PWABuilder.
 6. **Demo** (section 3).
 7. **Testing and security**
-   - 376 unit/integration tests and 79 browser tests (Playwright); lint and CI on every push.
+   - 377 unit/integration tests and 83 browser tests (Playwright); lint and CI on every push.
      A test-case table is in the report (section 6.2).
    - Role checks plus owner-scoped queries (404 for other users' data), POST-only actions, CSRF,
      login rate limit, safe map popups, safe CSV upload and export, safe production defaults.
@@ -283,7 +283,7 @@ Tips:
     same limit. A second limit (20 per address with any username) works only without a proxy: on Render many
     visitors may share one address, and one person could block everybody.
 11. **How did you test it?**
-    376 Django tests (`python manage.py test tests`) and 79 Playwright browser tests (`python -m pytest e2e`)
+    377 Django tests (`python manage.py test tests`) and 83 Playwright browser tests (`python -m pytest e2e`)
     that fail on any console error. Details and the test-case table in `docs/TESTING.md`.
 12. **What database do you use?**
     SQLite locally, PostgreSQL in production (a free Neon database, connected with `sslmode=require`);

@@ -30,7 +30,7 @@ optional prescription photo that only the shop can see.
 The system is built with Python and the Django web framework, uses SQLite locally and PostgreSQL in
 production, and shows pharmacies on OpenStreetMap maps with Leaflet. Distance is calculated with the
 Haversine formula inside the database. The application has three user roles, 12 database tables and 62
-URLs, and is tested by 376 automated unit tests and 79 browser tests. It runs online on Render's free
+URLs, and is tested by 377 automated unit tests and 83 browser tests. It runs online on Render's free
 plan with a Neon PostgreSQL database. [TODO: one sentence on what you
 learned or the main result.]
 
@@ -421,9 +421,9 @@ in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
 ## Chapter 6. Testing
 
 ### 6.1 Approach
-- **Unit and integration tests** (376 tests in 27 files) use Django's test client to call pages and
+- **Unit and integration tests** (377 tests in 27 files) use Django's test client to call pages and
   check the responses and the database.
-- **Browser tests** (79 tests in 9 files) start the real application on a temporary database and use
+- **Browser tests** (83 tests in 9 files) start the real application on a temporary database and use
   Playwright to click through it in Chromium like a user. A test fails on any browser console error or
   unexpected error response.
 - **Lint** with ruff, and a GitHub Actions workflow that runs everything on every push.
@@ -476,9 +476,9 @@ Table 6.1: Sample test cases. The automated test behind each case T12–T40 (fil
 listed in [TESTING.md, section 3](TESTING.md#3-test-cases-for-the-new-features).
 
 ### 6.3 Results
-Test counts: 376 unit tests (27 files) and 79 browser tests (9 files).
+Test counts: 377 unit tests (27 files) and 83 browser tests (9 files).
 
-All 376 unit tests passed on 2026-12-31 (v3.2, branch `final/v3.2`), on SQLite and on PostgreSQL 17.12, and all 79 browser tests passed on the same application code; ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. The first run on PostgreSQL had one failure, in the test and not in the app: it read the index names from a table that only SQLite has. The upgrade was also tested on PostgreSQL: a database made with the code of `main`, with demo data 40 days old and one real shop and customer, was migrated and refreshed twice; the demo data was recent again, the real rows were unchanged and there were no double rows.
+All 377 unit tests (on SQLite) and all 83 browser tests passed on 2026-12-31 on the final code of v3.2 (branch `final/v3.2`); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. Before the last small page fixes, the 376 unit tests of that time also ran on PostgreSQL 17.12. One failed, because of the test and not the app (it read the index names from a table that only SQLite has); after the correction it passed there too. The upgrade was also tested on PostgreSQL: a database made with the code of `main`, with demo data 40 days old and one real shop and customer, was migrated and refreshed twice; the demo data was recent again, the real rows were unchanged and there were no double rows.
 
 Earlier, manual testing found seven more issues (for example the map tiles were refused by
 OpenStreetMap and cancelled requests showed the wrong reason); all were fixed and covered by new tests.
