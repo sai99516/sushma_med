@@ -1,7 +1,8 @@
 # How MediFind works (user guide and rules)
 
 What each kind of user can do in MediFind, and the rules the code enforces.
-Checked against the code on `main` (v2.1, 2026-12-04). Screenshots are in [screenshots/](screenshots/).
+Checked against the code of version v3.2 (2026-12-31). Screenshots are in [screenshots/](screenshots/)
+(made on 2026-12-04, before v3).
 Try it online: https://medifind-tzh7.onrender.com (logins in [section 7](#7-demo-data)).
 
 MediFind helps people find out which nearby pharmacy **reports** having a medicine.
@@ -18,9 +19,9 @@ It shows pharmacy-reported stock, which is not a guaranteed reservation — call
 | Visitor | not logged in | – |
 | Customer | `User.role == 'CUSTOMER'` | `/dashboard/customer/` |
 | Pharmacy owner | `User.role == 'PHARMACY'` | `/dashboard/pharmacy/` |
-| Admin | `User.role == 'ADMIN'` **or** `is_superuser` (`accounts/models.py:31`) | `/dashboard/admin-portal/` |
+| Admin | `User.role == 'ADMIN'` **or** `is_superuser` (`User.is_admin_user`, `accounts/models.py`) | `/dashboard/admin-portal/` |
 
-`/dashboard/` sends each logged-in user to the right dashboard (`dashboard/views.py:27`).
+`/dashboard/` sends each logged-in user to the right dashboard (`dashboard_dispatcher_view()`, `dashboard/views.py`).
 Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-and-permissions).
 
 ## 2. Visitor (anyone)
@@ -42,7 +43,7 @@ Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-a
   - With the browser's location (the user must allow it): a radius filter (1, 2, 5, 10 or 25 km, small
     distances for small towns) and "sort by distance".
   - **Order:** In Stock, then Low Stock, then Out of Stock; within each group, the most recently
-    updated first (`medicines/services.py:31`). With "sort by distance" the nearest comes first.
+    updated first (`STOCK_RANK`, `medicines/services.py`). With "sort by distance" the nearest comes first.
   - 10 results per page, with a list view and a map view.
   - Each result shows the pharmacy-reported stock, the **MRP** (if the pharmacy gave a price), a
     "Prescription needed" badge for Schedule H/H1 medicines (see below), the **Open now / Closed now /
@@ -92,7 +93,7 @@ Schedule H, Schedule H1 or Schedule X.
 - **Schedule X** (strong drugs with a high risk of misuse) is never listed. The catalogue form refuses
   it, and search, the medicine page (404), stock alerts and the stock upload skip it.
 
-**Stock status** is set automatically when stock is saved (`inventory/models.py:58`):
+**Stock status** is set automatically when stock is saved (`Inventory.save()`, `inventory/models.py`):
 
 | Quantity | Status |
 |---|---|
@@ -100,7 +101,7 @@ Schedule H, Schedule H1 or Schedule X.
 | 1 to 10 | Low Stock (1–10 units) |
 | 0 | Out of Stock |
 
-**Freshness** ("how old is this report?") uses one rule (`inventory/models.py:80-114`):
+**Freshness** ("how old is this report?") uses one rule (`Inventory.freshness_tier`, `inventory/models.py`):
 
 | Last update | Tier | Wording |
 |---|---|---|
@@ -118,9 +119,10 @@ the database stores UTC.
   upper/lower case. Password: at least 8 characters and Django's password validators (not too common,
   not all digits, not too similar to the username). Phone is optional; if given, 7–15 digits
   (`+`, spaces, dashes, dots and brackets allowed).
-- **Log in / out.** Sign Out is a button (a POST form) in the user menu.
+- **Log in / out.** After 5 wrong passwords for one username from one address, the login is blocked for up to
+  15 minutes (all roles; Django admin uses the same login page). Sign Out is a button (a POST form) in the user menu.
 - **Availability request** ("Is this medicine there?"): the "Request Availability" button on a search
-  result opens `/requests/create/<pharmacy_id>/<medicine_id>/`. Rules (`requests_app/services.py:26`,
+  result opens `/requests/create/<pharmacy_id>/<medicine_id>/`. Rules (`create_availability_inquiry()`, `requests_app/services.py`;
   `requests_app/forms.py`):
   - the pharmacy must be approved and must list the medicine (any quantity);
   - only **customer** accounts can send requests (admins are redirected);
@@ -134,10 +136,13 @@ the database stores UTC.
   still ask and pick it up. The pharmacy delivers itself and you pay the delivery person in cash; MediFind
   does not sell or deliver anything. For prescription medicines the form says **"show the original
   prescription to the delivery person"**.
-- **Prescription photo** (optional, any request): JPG or PNG, at most 2 MB. It is turned upright, made
+- **Prescription photo** (optional, any request): JPG or PNG, at most 8 MB. It is turned upright, made
   smaller (at most 1600 px) and saved again as a JPEG without its hidden data (camera, date, GPS). Only
   **you and that pharmacy's owner** can open it (admins cannot). It is stored in the database (the free
-  host has no lasting disk) and deleted 30 days after the request is closed.
+  host has no lasting disk). 30 days after the request is closed nobody can open it any more, and it is
+  deleted.
+- **Demo shops** show a warning next to the address and the photo: do not send a real prescription, address
+  or phone number, because everybody can log in to a demo shop.
 - **Request details** (`/requests/<id>/`, the "Details" link): the request, the answer, the delivery
   details and the photo. Only the customer and that pharmacy's owner can open it.
 - **Favourite shops:** "Save to favourites" on a shop page; the customer dashboard lists them with the
@@ -161,6 +166,8 @@ the database stores UTC.
 - **Notifications** (`/accounts/notifications/`): unread count in the navbar bell, filters
   (all / unread / read), "Mark Read" for one, "Mark All as Read".
 - **Profile** (`/accounts/profile/`), change password, and reset password by email.
+  The reset works only where email is set up (locally the email is printed in the terminal). The online demo
+  has no email, so the page says that password reset is not available and to contact the administrator.
 - **Delete my account** (`/accounts/delete/`, from the profile page, customers only): the customer types
   the password again, then the account, its requests, stock alerts and notifications are deleted.
   Pharmacy owners and admins cannot do this themselves; they ask the admin.
@@ -191,7 +198,7 @@ stored in `cancel_reason`.
 
 A request is **answered once**: only a PENDING request can change. The change is a conditional
 database update (`... WHERE status='PENDING'`) inside a transaction, so a cancel and an answer at the
-same moment cannot overwrite each other (`requests_app/services.py:114`).
+same moment cannot overwrite each other (`respond_to_availability_inquiry()`, `requests_app/services.py`).
 
 ## 4. Pharmacy owner
 
@@ -241,7 +248,7 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
   what to buy. Searches are anonymous.
 - **Profile changes** (`/pharmacies/profile/edit/` or the profile page): if an **approved** pharmacy
   changes its name, address, city, pincode, latitude or longitude, it goes back to **Pending**, is hidden
-  from search and the owner is notified (`pharmacies/services.py:346`). Changing only the phone or state
+  from search and the owner is notified (`apply_pharmacy_profile_update()`, `pharmacies/services.py`). Changing only the phone or state
   keeps it approved.
 - A **revoked** pharmacy is hidden from the public and cannot add, edit or delete stock or answer requests.
 
@@ -274,7 +281,7 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
   Approve and Revoke are separate buttons. Clicking one twice changes nothing the second time
   ("already approved"). Revoke has an optional **reason** (up to 500 characters) that is added to the
   owner's notification. Revoking cancels the pharmacy's pending requests and notifies those customers and
-  the owner (`pharmacies/services.py:290`).
+  the owner (`set_pharmacy_approval()`, `pharmacies/services.py`).
 - **Approval history:** every status change (approve, revoke, and "back to Pending" after an owner edit)
   is stored with who, when, the old and new status and the reason. The owner and admins see it on the
   pharmacy page; it is also read-only in Django admin.
@@ -289,7 +296,7 @@ same moment cannot overwrite each other (`requests_app/services.py:114`).
 - **Wrong-stock reports** (`/inventory/reports/`, "Stock Reports (N)" button on the dashboard): open
   reports first, with the medicine, shop, reason, note, what is shown now and who reported it.
   "Mark checked" closes a report.
-- **Django admin** (`/admin/`): needs `is_staff`. Prescription photos are not registered there, and the
+- **Django admin** (`/admin/`): needs `is_staff`; you log in on the normal login page. Prescription photos are not registered there, and the
   delivery address, phone and location are hidden on the request page. Approval fields are read-only there; the
   "Approve/Revoke selected" actions use the same service as the portal, so notifications still go out.
 
@@ -354,7 +361,7 @@ online demo when `DEMO_SEED=True` and `DEMO_ADMIN_PASSWORD` (12+ characters) are
   children's syrups and drops. Many generics have several brands (for example Dolo 650, Calpol 650 and
   Pacimol 650; Glycomet 500 and Glyciphage 500; Candid and Clocip cream), so "other brands" has
   something to show.
-- **613 stock rows** with an example MRP: about 72% In Stock, 18% Low Stock and 10% Out of Stock. The
+- **613 stock rows** with an example MRP: about 72% In Stock, 18% Low Stock and 11% Out of Stock. The
   stock of most shops is picked by a fixed random seed, so every run makes the same data. Some rows are
   backdated (30 hours to 4 days) to show the freshness badges. Demo stories:
   - **Lantus Solostar is out of stock everywhere** (try the back-in-stock alert, then add stock as an
@@ -363,10 +370,10 @@ online demo when `DEMO_SEED=True` and `DEMO_ADMIN_PASSWORD` (12+ characters) are
     16 (Ponnur), Clopilet 75 (Chirala), Permite Cream (Chirala), Istavel 100 (Bapatla, Repalle),
     Regestrone 5mg (Bapatla, Parchur);
   - ORS is in stock in every town.
-- **10 requests** in every state (pending, confirmed, partially available, unavailable, cancelled), a
+- **10 requests** in five states (pending, confirmed, partially available, unavailable, cancelled), a
   few notifications, and **30 example searches** (for example "lantus", "thyronorm" and "vertin" with
   nothing found nearby), so the "Searched nearby but not found" card and the admin statistics have
-  something to show. The searches are added only once.
+  something to show.
 - These logins:
 
 26 users in all (1 admin, 3 customers, 22 owners):
@@ -382,17 +389,18 @@ The login page, home page and footer show these logins only when `DEBUG=True`, s
 not list them. Everyone who has the link can use the `password123` logins online: never enter real data
 there.
 
-**v3 demo fields** (`medicines/demo_extras.py`, filled by `seed_data` and by `fill_demo_extras`): 12 of
+**v3 demo fields** (`medicines/demo_extras.py`, filled by `seed_data`): 12 of
 the 20 approved shops deliver (3 to 8 km; village shops do not); every stock row has an expiry date
-(about 3% expired and hidden, about 6% expiring within 30 days, the rest 3 to 24 months away); about a
-third of rows have a minimum stock. **Clock Tower Medicals** (`clocktower_owner`) always has 1 expired row,
+(about 3% expired and hidden, about 8% expiring within 30 days, the rest 3 to 24 months away); a bit
+more than a third of the rows have a minimum stock. **Clock Tower Medicals** (`clocktower_owner`) always has 1 expired row,
 2 rows expiring soon and 2 rows below the minimum, for the dashboard demo. Medicines used in the demo
 stories (Dolo 650, Lantus, Levoflox 500, Vertin 16, …) never get an expired date. The dates are relative
-to the day the fields were filled, so over the months more rows expire, like real stock.
+to the day `seed_data` last ran, so they are fresh again after every run.
 
-Running `seed_data` again does not make duplicates. It resets the demo passwords and sets the seeded
-stock rows back to their demo quantities. It never overwrites a delivery setting, minimum or expiry
-date that is already set.
+Running `seed_data` again (online: every deploy) makes no duplicates. It gives the demo accounts, demo shops
+(name, hours, approval state: Patel Nagar and Maya Bazar are pending again), demo stock, example requests
+and searches their original values with recent dates. Changes made to demo shops are lost; real shops, users,
+requests and searches are never changed. Details: [DEPLOYMENT.md](DEPLOYMENT.md#things-to-know-about-the-free-plan-and-the-demo-data).
 
 "Open now" uses India time (`TIME_ZONE = 'Asia/Kolkata'`). Each shop has one opening time for every
 day; closed days (for example Sunday) cannot be set.
@@ -402,8 +410,8 @@ day; closed days (for example Sunday) cannot be set.
 - **Phone layout:** tables turn into cards, the search filters fold away, and buttons are bigger (about
   44 pixels tall) so they are easy to tap.
 - **Install as an app:** the browser offers "Install" or "Add to Home screen" (web app manifest). MediFind
-  then opens full screen with its own icon. An **Android APK** can be made from the same site with
-  PWABuilder (a Trusted Web Activity, no browser bar): see [ANDROID_APK.md](ANDROID_APK.md).
+  then opens full screen with its own icon. The **Android app (APK)** is published in release v3.1; it is
+  the same site, packed with PWABuilder (a Trusted Web Activity, no browser bar): see [ANDROID_APK.md](ANDROID_APK.md).
 - **Weak internet:** a service worker saves the CSS, JavaScript and icons, so pages load faster. If a page
   cannot load, a simple offline page is shown. Pages themselves are **never** saved, so private data and
   old stock are never shown from the phone's memory.

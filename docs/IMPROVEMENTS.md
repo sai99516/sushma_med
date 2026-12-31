@@ -29,7 +29,7 @@ project folder; that file has been replaced by this page). **Status** says what 
 | 8 | Online link | Ran only on a laptop with commands | https://medifind-tzh7.onrender.com (Render + Neon, see [DEPLOYMENT.md](DEPLOYMENT.md)) | No setup for anyone | Built |
 | 9 | Weak internet | Blank page with no internet | Simple offline page, cached CSS/JS | Internet is weak in small towns | Built |
 | 10 | Bigger text | One text size | **A+** button for larger text | Helps elderly users | Built |
-| 11 | Native Android app | None | Android APK made from the PWA with PWABuilder (Trusted Web Activity, no browser bar, `/.well-known/assetlinks.json`); see [ANDROID_APK.md](ANDROID_APK.md) | A "real" app without a second code base | Partly (v3: the site is ready; building and signing the APK is a manual step) |
+| 11 | Native Android app | None | Android APK made from the PWA with PWABuilder (Trusted Web Activity, no browser bar, `/.well-known/assetlinks.json`); see [ANDROID_APK.md](ANDROID_APK.md) | A "real" app without a second code base | Built (v3.1: signed APK published on GitHub Releases) |
 
 ## For customers
 
@@ -80,14 +80,14 @@ project folder; that file has been replaced by this page). **Status** says what 
 | 34 | Comparison table | None | MediFind vs Jan Aushadhi Sugam, Tata 1mg, Google Maps ([REPORT_DRAFT.md](REPORT_DRAFT.md#21-comparison-with-well-known-services)) | Shows what is new | Built (check the cells before submitting) |
 | 35 | User test | Only automatic tests | Plan and result tables in [USER_TEST.md](USER_TEST.md) | Real proof it works | Partly (results still to fill in) |
 | 36 | Screenshots + video | Laptop screenshots | Phone screenshots 13–18 and a backup video ([screenshots/](screenshots/), [video/](video/)) | Safe demo if the internet fails | Built |
-| 37 | Test case table | Tests only in code | T1–T27 in the report and [TESTING.md](TESTING.md#3-test-cases-for-the-new-features) | Easy to show testing | Built |
+| 37 | Test case table | Tests only in code | T1–T40 in the report, T12–T40 also in [TESTING.md](TESTING.md#3-test-cases-for-the-new-features) | Easy to show testing | Built |
 
 **Summary (2026-12-04):** 31 built, 1 partly (35), 5 future work (11, 17, 19, 23, 24).
 
-## v3 features (2026-12-05, branch `feat/v3`)
+## v3 features (2026-12-05)
 
-Ten more features, all built and tested (`tests/test_v3_features.py`, `e2e/test_v3.py`). Items 11 and 19
-above moved from future work to partly built.
+Ten more features, all built and tested (`tests/test_v3_features.py`, `e2e/test_v3.py`). Item 11
+above moved from future work to built (APK released in v3.1) and item 19 to partly built.
 
 | # | Feature | What it does |
 |---|---|---|
@@ -100,6 +100,16 @@ above moved from future work to partly built.
 | v3-7 | Expiry date | One date per stock row; expired stock is never shown or requestable; "Expiring in 30 days" for the owner |
 | v3-8 | Favourite shops | Save/remove on the shop page; listed on the customer dashboard |
 | v3-9 | Share on WhatsApp | Shop and medicine pages (the link never includes the user's location) |
-| v3-10 | Prescription photo | JPG/PNG up to 2 MB, re-saved as a small JPEG without EXIF/GPS, stored in the database (Render free has no lasting disk), visible only to the customer and that shop's owner, deleted 30 days after the request closes |
+| v3-10 | Prescription photo | JPG/PNG up to 8 MB (v3.2; before: 2 MB), re-saved as a small JPEG without EXIF/GPS, stored in the database (Render free has no lasting disk), visible only to the customer and that shop's owner, deleted 30 days after the request closes |
 
-**Summary now:** 31 built + 10 v3 features built; 3 partly (11, 19, 35); 3 future work (17, 23, 24).
+**Summary now:** 32 built + 10 v3 features built; 2 partly (19, 35); 3 future work (17, 23, 24).
+
+## v3.2 (2026-12-31): corrections, no new features
+
+- Prescription photos up to 8 MB with less server memory; hidden at once 30 days after the request is
+  closed; demo shops warn not to send real data.
+- Login: Django admin uses the normal login page with its limit; one person cannot block the login for
+  everybody.
+- Password reset says clearly when email is not set up; contact address on the privacy page is a setting.
+- The demo data is made fresh again on every deploy, and real data is never touched.
+- Django 5.2.20, correct texts and totals on the dashboards.

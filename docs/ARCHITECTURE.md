@@ -1,7 +1,7 @@
 # Architecture
 
 How MediFind is built: the parts, the database, who may open what, and the security controls.
-Checked against the code on `main` (v2.1, 2026-12-04), updated for the v3 features (branch `feat/v3`, 2026-12-05). Running online at https://medifind-tzh7.onrender.com.
+Checked against the code of version v3.2 (branch `final/v3.2`, 2026-12-31). Running online at https://medifind-tzh7.onrender.com.
 
 ## 1. The big picture
 
@@ -18,7 +18,7 @@ After changing a `.mmd`, render its PNG again, for example:
 
 MediFind is one Django project (one program, one database) that renders HTML on the server.
 
-- **Back end:** Python 3.11, Django 5.2.19 (exact versions in `requirements.txt`).
+- **Back end:** Python 3.11, Django 5.2.20 (exact versions in `requirements.txt`).
 - **Database:** SQLite file `db.sqlite3` locally; PostgreSQL in production when `DATABASE_URL` is set
   (online: Neon, with `sslmode=require`).
 - **Front end:** Django templates with Bootstrap 5.3.3, Bootstrap Icons, Leaflet 1.9.4 maps with
@@ -44,9 +44,9 @@ MediFind is one Django project (one program, one database) that renders HTML on 
 | `config/` | `settings.py` (all settings, read from environment variables; map centre Bapatla, distance choices 1–25 km), `urls.py`, and `views.py` (manifest, service worker, offline and privacy pages) |
 | `accounts/` | `User` model with a `role`, registration, login/logout, profile, delete account, notifications page, role decorators, validators |
 | `medicines/` | `Medicine` catalogue (with drug schedule) and `SearchLog`, public search, suggestions and detail pages, admin catalogue pages, the `seed_data` command |
-| `pharmacies/` | `Pharmacy` and `PharmacyApprovalLog` models, directory and detail pages, profile edit, admin pages, distance helpers |
-| `inventory/` | `Inventory` (stock and price of one medicine at one pharmacy), the owner's stock pages, quick stock buttons and CSV upload |
-| `requests_app/` | `AvailabilityRequest`, `Notification` and `StockAlert` models; create, list, inbox, respond, cancel; back-in-stock alerts |
+| `pharmacies/` | `Pharmacy`, `PharmacyApprovalLog` and `FavouritePharmacy` models, directory and detail pages, profile edit, admin pages, distance helpers |
+| `inventory/` | `Inventory` (stock and price of one medicine at one pharmacy) and `StockReport`, the owner's stock pages, quick stock buttons and CSV upload |
+| `requests_app/` | `AvailabilityRequest`, `Notification`, `StockAlert` and `PrescriptionImage` models; create, list, inbox, respond, cancel; back-in-stock alerts |
 | `dashboard/` | Home page, the three role dashboards, admin statistics and CSV exports (`exports.py`) (no models) |
 | `templates/` | HTML templates, one folder per app; `base.html` is the shared layout; `404.html`, `500.html`, `offline.html`, `privacy.html`, `pwa/` (manifest and service worker) |
 | `static/` | `css/styles.css` (also the phone card layout), `js/map_popup.js` (safe map popups), `js/app.js`, app icons, one patched Django admin script |
@@ -63,9 +63,9 @@ customer request list query the database directly in the view.
 ## 3. How one request travels (searching "Dolo")
 
 1. The browser asks for `GET /medicines/search/?q=Dolo&city=Bapatla`.
-2. `config/urls.py` → `medicines/urls.py` → `search_medicines_view` (`medicines/views.py:24`).
+2. `config/urls.py` → `medicines/urls.py` → `search_medicines_view` (`medicines/views.py`).
    If the city box holds only digits, it is used as a pincode.
-3. The service `search_medicine_inventory()` (`medicines/services.py:39`) starts from stock rows of
+3. The service `search_medicine_inventory()` (`medicines/services.py`) starts from stock rows of
    **approved** pharmacies and **active** medicines (never Schedule X), applies the search and filters, adds a stock rank
    (In Stock 0, Low 1, Out 2) and, with the user's location, a distance computed in the database. It
    orders and paginates in the database (10 per page) and builds map pins for that page. The first
@@ -96,8 +96,8 @@ with `Count(..., filter=Q(...))`.
 - **Haversine formula:** the straight-line ("great circle") distance between two latitude/longitude
   points on a sphere of radius 6371 km. It is not road distance. The radius choices are 1, 2, 5, 10
   and 25 km (small towns); maps open on Bapatla (`MAP_DEFAULT_CENTER` in `config/settings.py`).
-- `calculate_haversine_distance()` (`pharmacies/services.py:37`) is the Python version.
-  `haversine_expression()` (`pharmacies/services.py:93`) builds the same formula as a database
+- `calculate_haversine_distance()` (`pharmacies/services.py`) is the Python version.
+  `haversine_expression()` (same file) builds the same formula as a database
   expression, so the radius filter, sorting and pagination run in the database, after a cheap
   latitude/longitude box (`bounding_box()`).
 - The user's location comes from the browser (HTML5 Geolocation) only after the user allows it. It is
@@ -124,13 +124,13 @@ Asia/Kolkata time.
 | **FavouritePharmacy** | customer + pharmacy (unique together), `created_at`. The customer's saved shops |
 | **PharmacyApprovalLog** | one row per approval change: pharmacy, from/to status, `changed_by` (SET_NULL), optional `reason` (max 500), time |
 | **Medicine** | name, generic name, strength, dosage form, category, `schedule` (`OTC` / `H` / `H1` / `X`, default OTC), `is_active` (False = archived). Name + strength (ignoring case) + form are unique. Property `needs_prescription` (H or H1) |
-| **SearchLog** | one row per keyword search (first page only): `query`, `city`, `in_stock_results`, `created_at`. **No user is stored.** Feeds the owner's "searched but not found" card and the admin statistics |
+| **SearchLog** | one row per keyword search (first page only): `query`, `city`, `in_stock_results`, `created_at`, `is_demo` (example search from `seed_data`). **No user is stored.** Feeds the owner's "searched but not found" card and the admin statistics |
 | **Inventory** | pharmacy + medicine (unique together), `quantity`, optional `price` (MRP in rupees, not negative), `availability_status` computed in `save()` (>10 In Stock, 1–10 Low, 0 Out), `updated_at` (drives freshness); optional `min_quantity` (owner's minimum) and `expiry_date` (one date per row; expired = hidden from the public by `Inventory.objects.not_expired()` / `not_expired_q()`). `save()` also starts the back-in-stock alerts (below) |
 | **StockReport** | a customer's "wrong stock" report: inventory row, reporter, `reason`, `note` (max 300), `is_resolved`, `resolved_by`, times |
 | **AvailabilityRequest** | customer, pharmacy and medicine (pharmacy and medicine are PROTECT, so history is kept); `quantity_requested` (1–1000); `status` (`PENDING` / `CONFIRMED` / `PARTIAL` / `UNAVAILABLE` / `CANCELLED` / `OUT_FOR_DELIVERY` / `DELIVERED`); `is_delivery`, `delivery_address`, `delivery_phone`, `delivery_lat`/`delivery_lng` (home delivery); `available_quantity` (only for PARTIAL, 1 to requested − 1); `cancel_reason` (`CUSTOMER` / `STOCK_REMOVED` / `PHARMACY_REVOKED`); messages up to 1000 characters |
 | **Notification** | user, message, `is_read`, optional `request` link (so the owner's "new request" notification is marked read when the request is opened or answered) |
 | **StockAlert** | customer + medicine (unique together), `created_at`. "Tell me when this medicine is back in stock" at any approved pharmacy. Sent once, then deleted |
-| **PrescriptionImage** | one-to-one with a request: `image` (binary JPEG, at most 1600 px, no EXIF), `size_bytes`, width, height. In its own table so request lists never load the bytes. Stored in the database because Render's free plan has no lasting disk; deleted 30 days after the request is closed |
+| **PrescriptionImage** | one-to-one with a request: `image` (binary JPEG, at most 1600 px, no EXIF), `size_bytes`, width, height. In its own table so request lists never load the bytes. Stored in the database because Render's free plan has no lasting disk; not shown and deleted 30 days after the request is closed |
 
 **Back-in-stock trigger.** `Inventory.save()` reads the old quantity first. If the row was new or had
 0 units and now has more than 0, it calls `requests_app.services.send_back_in_stock_alerts()`. That
@@ -157,6 +157,7 @@ and Django admin refuse them, and public pages, requests and alerts exclude them
 `Medicine.schedule` and `SearchLog`, `Pharmacy.opens_at`/`closes_at`, and `StockAlert`. The three
 `*_v3_features` ones add delivery, "Closed today" and `FavouritePharmacy` (pharmacies), minimum,
 expiry and `StockReport` (inventory), and the delivery fields and `PrescriptionImage` (requests_app).
+`medicines` 0005 (v3.2) adds `SearchLog.is_demo`.
 New columns have a database default (`db_default`), so the old code keeps working while a deploy
 switches over. Apply with `python manage.py migrate`; check with
 `python manage.py makemigrations --check`.
@@ -179,14 +180,14 @@ Every query for private data also includes the owner (for example
 | Area | URLs | Who |
 |---|---|---|
 | Public | `/`, `/medicines/search/`, `/medicines/suggest/`, `/medicines/<id>/`, `/pharmacies/`, `/pharmacies/<id>/`, `/privacy/`, `/offline/`, `/manifest.webmanifest`, `/sw.js`, `/.well-known/assetlinks.json` | everyone; a non-approved pharmacy only for its owner and admins; the licence number is shown on the shop page, the approval history only to owner and admins; a Schedule X medicine gives 404 |
-| Accounts | register, login (visitors); logout (POST); profile, notifications, password change; password reset; `/accounts/delete/` (customers only, POST with the password) | logged-in users, except register/login/reset |
+| Accounts | register, login (visitors); logout (POST); profile, notifications, password change; password reset (only where email is set up, else a message); `/accounts/delete/` (customers only, POST with the password) | logged-in users, except register/login/reset |
 | Customer | `/requests/create/<pharmacy>/<medicine>/` (customers only), `/requests/my-requests/`, `/requests/<id>/cancel/` (POST, PENDING only), `/requests/alerts/<medicine>/add/` and `/remove/` (POST, customers only), `/pharmacies/<id>/favourite/` (POST), `/inventory/<id>/report/` (customers only) | customers (admins can view the list) |
 | Request details | `/requests/<id>/` and `/requests/<id>/prescription/` (the photo) | **only** the request's customer and the owner of its pharmacy (anyone else, admins too, gets 404) |
 | Pharmacy | `/inventory/` (+ add, edit, delete, `<id>/quick/` (POST: +1, −1, out of stock), `upload/`, `upload/sample.csv`), `/requests/pharmacy-inbox/`, `/requests/<id>/respond/`, `/requests/<id>/delivery/` (POST: out for delivery, delivered), `/pharmacies/profile/edit/`, `/pharmacies/profile/closed-today/` (POST) | pharmacy owners; a revoked pharmacy cannot change stock or answer |
 | Admin | `/dashboard/admin-portal/` (with statistics), `/dashboard/admin-portal/export/<pharmacies/users/requests>.csv`, `/pharmacies/manage/list/`, `/pharmacies/manage/<id>/toggle-approval/` (POST; approve needs the three checklist ticks: licence, address, phone), `/pharmacies/manage/users/`, `/pharmacies/manage/requests/`, `/medicines/manage/` (+ add, edit), `/inventory/reports/` (+ `<id>/resolve/`, POST) | admins |
-| Django admin | `/admin/` | `is_staff` users |
+| Django admin | `/admin/` | `is_staff` users; everybody else goes to the normal login page (`config/urls.py`) |
 
-There are 61 app URLs; anything else shows the 404 page.
+There are 62 app URLs (without Django admin's own); anything else shows the 404 page.
 
 ## 7. Security
 
@@ -197,9 +198,15 @@ No external penetration test has been done. The controls in the code:
   cookies and `X-Frame-Options: DENY`. Always on: no-sniff, HTTP-only session cookie, the referrer policy
   above.
 - **Passwords:** Django's PBKDF2 hashing and its four password validators (minimum 8 characters).
-- **Login rate limit** (`accounts/views.py:79-155`): 5 failed logins per IP + username, or 20 per IP,
-  give HTTP 429 for 15 minutes. Behind Render's proxy the client IP comes from `X-Forwarded-For`
-  (`TRUSTED_PROXY_COUNT=1`). The counter lives in local memory, so it is per server process.
+- **Login rate limit** (`login_view()` and `_login_is_blocked()`, `accounts/views.py`): 5 failed logins per
+  username + address give HTTP 429 for 15 minutes. Behind Render's proxy the address is the last one in
+  `X-Forwarded-For` (`TRUSTED_PROXY_COUNT=1`); it may be shared by many visitors, so the second limit (20 per
+  address with any username) is off there and on only without a proxy. The counter lives in local memory, so
+  it is per server process.
+- **Django admin login:** `/admin/login/` never checks a password itself; it sends everybody who is not staff
+  to the normal login page, which has the limit, and then back to `/admin/`.
+- **Password reset:** Django's token emails, only where email is set up (`email_is_set_up()`,
+  `accounts/views.py`). Without it the page says so and a POST sends nothing.
 - **CSRF and POST-only actions:** logout, mark read, cancel request, approve/revoke, stock delete, quick
   stock buttons, stock alerts and delete account only change data on POST, with a CSRF token. The quick
   buttons keep the list filters but only follow a `next` address on this site. `?next=` after login is followed only to this site.
@@ -210,16 +217,21 @@ No external penetration test has been done. The controls in the code:
 - **CSV upload (stock):** at most 1 MB and 1000 rows, fixed header, every row checked first; if any row
   is wrong, nothing is imported (all-or-nothing, one transaction) and the wrong rows are listed.
 - **CSV export (admin):** a cell that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a `'`
-  in front, so a spreadsheet does not run it as a formula (`safe_cell()`, `dashboard/exports.py:17`).
+  in front, so a spreadsheet does not run it as a formula (`safe_cell()`, `dashboard/exports.py`).
   The users export has no password column.
 - **Service worker:** never caches HTML pages (they can hold private data and stock that must not go
   stale); it caches only same-site `/static/` files and the offline page. POST and other sites are not
   touched.
-- **Prescription photos:** JPG/PNG only, at most 2 MB, checked by Pillow (real image, not more than 40
-  million pixels, so an "image bomb" is refused before decoding), turned upright and saved again as a
+- **Prescription photos:** JPG/PNG only, at most 8 MB, checked by Pillow (a real image). The pixel size is
+  read from the file header first, so an "image bomb" is refused before decoding: at most 52 megapixels for
+  a normal phone JPEG, 16 for PNG and unusual JPEG types. Large JPEGs are loaded in reduced size, because the
+  free server has only 512 MB of memory. The photo is turned upright and saved again as a
   JPEG of at most 1600 px; saving again drops EXIF (camera, date, GPS). Served only to the request's
   customer and pharmacy owner, with `Cache-Control: private, no-store` and `nosniff`; not in Django admin.
-  Deleted 30 days after the request is closed (`purge_old_prescriptions()`, run when a request is sent).
+  30 days after the request is closed the photo gives 404 for everybody (`visible_prescriptions()`). It is
+  deleted by `purge_old_prescriptions()`, which runs when a request is sent and, at most once in 6 hours per
+  server process, when the home page or a dashboard is opened. Demo shops (`Pharmacy.is_demo`) warn the
+  customer not to send real data, because their passwords are public.
 - **Delivery details:** address, phone and location are shown only to the customer and that pharmacy's
   owner (hidden in Django admin and the admin request monitor). The radius check runs on the server.
 - **Android app:** `/.well-known/assetlinks.json` lists only the package from `ANDROID_PACKAGE_NAME` and
@@ -242,22 +254,23 @@ No external penetration test has been done. The controls in the code:
 
 | I want … | Look in |
 |---|---|
-| Stock status rule and back-in-stock trigger | `Inventory.save()`, `inventory/models.py:58` |
-| Freshness rule (24h / 48h) | `inventory/models.py:80-113` |
-| Search order | `STOCK_RANK`, `medicines/services.py:31` |
-| Approve / revoke and history | `set_pharmacy_approval()`, `pharmacies/services.py:290`; `PharmacyApprovalLog`, `pharmacies/models.py:165` |
+| Stock status rule and back-in-stock trigger | `Inventory.save()`, `inventory/models.py` |
+| Freshness rule (24h / 48h) | `Inventory.freshness_tier`, `is_stale` and `freshness_label`, `inventory/models.py` |
+| Search order | `STOCK_RANK`, `medicines/services.py` |
+| Approve / revoke and history | `set_pharmacy_approval()`, `pharmacies/services.py`; `PharmacyApprovalLog`, `pharmacies/models.py` |
 | Licence checklist | `APPROVAL_CHECKS`, `pharmacies/views.py` |
-| Quick stock buttons, CSV upload | `quick_update_stock()`, `import_stock_csv()`, `inventory/services.py:124` and `:202` |
-| Back-in-stock alerts | `send_back_in_stock_alerts()`, `requests_app/services.py:268` |
+| Quick stock buttons, CSV upload | `quick_update_stock()`, `import_stock_csv()`, `inventory/services.py` |
+| Back-in-stock alerts | `send_back_in_stock_alerts()`, `requests_app/services.py` |
 | Other brands, suggestions, "did you mean" | `get_other_brands()`, `suggest_medicine_names()`, `did_you_mean()` in `medicines/services.py` |
 | Admin statistics, CSV exports | `get_admin_statistics()`, `dashboard/services.py`; `dashboard/exports.py` |
 | Install, offline, privacy | `config/views.py`, `templates/pwa/`, `templates/offline.html`, `templates/privacy.html` |
-| Re-approval after a profile edit | `apply_pharmacy_profile_update()`, `pharmacies/services.py:346` |
-| Request rules | `create_availability_inquiry()`, `requests_app/services.py:26` |
-| "Answered once" and partial answers | `respond_to_availability_inquiry()`, `requests_app/services.py:114` |
-| Cancel when stock is deleted | `inventory_delete_view()`, `inventory/views.py:160` |
+| Re-approval after a profile edit | `apply_pharmacy_profile_update()`, `pharmacies/services.py` |
+| Request rules | `create_availability_inquiry()`, `requests_app/services.py` |
+| "Answered once" and partial answers | `respond_to_availability_inquiry()`, `requests_app/services.py` |
+| Cancel when stock is deleted | `inventory_delete_view()`, `inventory/views.py` |
 | Settings and their defaults | `config/settings.py` and [DEPLOYMENT.md](DEPLOYMENT.md) |
-| Demo data | `medicines/management/commands/seed_data.py`; v3 fields: `medicines/demo_extras.py` and `fill_demo_extras` |
+| Demo data | `medicines/management/commands/seed_data.py` (creates and refreshes); list of demo shops and v3 fields: `medicines/demo_extras.py` |
+| Login limit, password reset | `login_view()`, `PasswordResetView`, `accounts/views.py` |
 | v3: delivery request and steps | `create_availability_inquiry()`, `update_delivery_status()` in `requests_app/services.py`; `DeliveryRequestForm` in `requests_app/forms.py` |
 | v3: "Open now" filter, "Closed today", favourites | `open_now_q()`, `pharmacies/models.py`; `set_closed_today()`, `toggle_favourite()` in `pharmacies/services.py` |
 | v3: expiry, minimum, wrong-stock reports | `not_expired_q()`, `inventory/models.py`; `get_stock_alerts()`, `report_wrong_stock()` in `inventory/services.py` |

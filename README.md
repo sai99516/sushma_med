@@ -21,6 +21,7 @@ the first page can take about a minute while the free service wakes up). Demo lo
 [Demo logins](#demo-logins) below.
 
 MediFind is a Django web app that helps people find medicines at nearby pharmacies.
+This page describes version **v3.2** (2026-12-31).
 
 - **Customers** search medicines by name, city, pincode or distance, see the
   **pharmacy-reported** stock level, the MRP and when it was last updated, and send an
@@ -28,8 +29,8 @@ MediFind is a Django web app that helps people find medicines at nearby pharmaci
   Directions (Google Maps) and WhatsApp buttons, opening hours with an "Open now" badge and an
   "Open now only" filter, other brands of the same medicine, search suggestions and a back-in-stock
   alert. **v3:** ask a shop that delivers for **home delivery** (inside its radius, cash on delivery,
-  delivered by the pharmacy itself), attach a **prescription photo** (only that shop and the customer can
-  see it), save **favourite shops**, **share** a shop or medicine on WhatsApp, and **report wrong stock**.
+  delivered by the pharmacy itself), attach a **prescription photo** (JPG or PNG, up to 8 MB; only that
+  shop and the customer can see it), save **favourite shops**, **share** a shop or medicine on WhatsApp, and **report wrong stock**.
 - **Pharmacy owners** register (one pharmacy per owner), wait for admin approval,
   keep their stock and prices up to date (quick +1 / −1 / Out of stock buttons, or a CSV file)
   and answer requests. **v3:** home delivery yes/no with a radius, Out for delivery / Delivered steps,
@@ -42,8 +43,8 @@ MediFind is a Django web app that helps people find medicines at nearby pharmaci
 The demo data is local to Bapatla district, Andhra Pradesh: 22 made-up "[DEMO]" pharmacies (20
 approved, 2 pending) in 10 towns (Bapatla, Chirala, Vetapalem, Karlapalem, Ponnur, Repalle,
 Nizampatnam, Suryalanka, Pittalavanipalem, Parchur), 81 medicines and 613 stock rows. The live demo
-has the same data. It works well on a phone and can be installed as an app; an Android APK can be made
-from it with PWABuilder ([docs/ANDROID_APK.md](docs/ANDROID_APK.md)).
+has the same data. It works well on a phone and can be installed as an app; the Android
+app (APK, release v3.1) is made from it with PWABuilder ([docs/ANDROID_APK.md](docs/ANDROID_APK.md)).
 
 MediFind does not sell medicines. Stock shown is reported by pharmacies. It is not a reservation
 and not medical advice. Home delivery, where a shop offers it, is done by the pharmacy itself.
@@ -118,12 +119,12 @@ with `password123`, locally and online. Only the admin password differs. The log
 logins only when DEBUG=True, so the online login page does not show them.
 
 All demo logins are listed in [docs/USER_GUIDE.md](docs/USER_GUIDE.md#7-demo-data).
-Never run `seed_data` against a production database.
+Never run `seed_data` against a production database with real users: it creates logins with public passwords.
 
 ## Running the tests
 
 ```bash
-python manage.py test tests            # 319 unit/integration tests (22 files)
+python manage.py test tests            # 376 unit/integration tests (27 files)
 
 pip install -r requirements-dev.txt    # browser tests (79 in 9 files, Playwright + Chromium) and ruff
 python -m playwright install chromium
@@ -139,26 +140,28 @@ Details: [docs/TESTING.md](docs/TESTING.md).
 Live at https://medifind-tzh7.onrender.com. `render.yaml` is a Render Blueprint (free web service,
 Singapore region). The database is an external **Neon** PostgreSQL (free, does not expire; SSL
 required), whose connection string goes into the `DATABASE_URL` variable. `build.sh` runs on every
-deploy. With `DEMO_SEED=True` the build also adds the demo data and fills the v3 demo fields
-(`fill_demo_extras`: only `[DEMO]` shops, only empty fields, deletes nothing).
+deploy. With `DEMO_SEED=True` the build also runs `seed_data`, which creates the demo data or makes it
+fresh again (dates, stock, demo shops, example requests and searches). It never changes real shops,
+users or requests.
 Step-by-step guide and every environment variable: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Known limitations
 
 - Stock is self-reported by pharmacies; freshness is shown as "updated X ago".
   Anything older than 24h is marked "confirm before visiting".
-- Login rate limiting uses Django's local-memory cache, so it is per process
-  (not shared between several gunicorn workers or instances).
+- Login rate limiting (5 wrong passwords per username and address, 15 minutes) uses Django's
+  local-memory cache, so it is per process (not shared between several gunicorn workers or instances).
 - Notifications (requests and back-in-stock alerts) are in-app only. There is no SMS and no
-  email for them (email is only for password reset).
+  email for them. Email is only for password reset, and the online demo has no email: there the reset
+  page says that it is not available.
 - English only; no Telugu pages yet.
 - No native Android app (the APK is the website in a Trusted Web Activity), no billing-software link,
   no online ordering or payment (delivery is cash on delivery by the pharmacy), no reminders, no
   delivery tracking.
 - The delivery radius is a straight line from the shop, checked against the location the customer's
   browser shares; the shop can still answer Unavailable.
-- Prescription photos are stored in the database (Render's free disk does not last); they are deleted
-  30 days after the request is closed.
+- Prescription photos are stored in the database (Render's free disk does not last); 30 days after
+  the request is closed nobody can open them any more, and they are deleted.
 - Free Render plan: the web service sleeps after about 15 minutes without visitors (the first load
   then takes about a minute). The free Neon database has 0.5 GB of storage.
 - The project has no backup script; see the manual `pg_dump` commands in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#4-backups).

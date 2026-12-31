@@ -2,7 +2,7 @@
 
 How to run the tests, what they cover, and the latest results.
 
-- **Unit/integration tests** (`tests/`, 319 tests in 22 files): Django's test client sends requests to
+- **Unit/integration tests** (`tests/`, 376 tests in 27 files): Django's test client sends requests to
   the views and checks the responses and database rows. Each run uses a fresh test database.
 - **Browser tests** (`e2e/`, 79 tests in 9 files): a real Chromium browser (driven by Playwright) clicks
   through the running app like a user.
@@ -10,7 +10,7 @@ How to run the tests, what they cover, and the latest results.
 ## 1. Run them
 
 ```bash
-python manage.py test tests                     # all 319 unit tests
+python manage.py test tests                     # all 376 unit tests
 python manage.py test tests.test_security       # one file
 
 pip install -r requirements-dev.txt             # pytest, playwright, ruff
@@ -32,17 +32,26 @@ What `e2e/conftest.py` does:
 `e2e/test_00_demo_script.py` runs first (by file name) because it approves the seeded pending pharmacy
 "[DEMO] Patel Nagar Pharmacy" (owner `patelnagar_owner`).
 
+The unit tests also run on PostgreSQL, the production database: start a local, empty PostgreSQL and set
+`DATABASE_URL=postgresql://USER@127.0.0.1:5432/DB` before the command (Django makes its own `test_DB`
+database and deletes it). Never use the Neon address for this.
+
 GitHub Actions (`.github/workflows/ci.yml`) runs ruff, Django checks, the unit tests and the browser
 tests on every push.
 
 ## 2. What the tests cover
 
-### `tests/` (319)
+### `tests/` (376)
 
 | File | Tests | Covers |
 |---|---|---|
 | `test_v3_features.py` | 46 | v3: delivery badge and owner form, delivery request inside/outside the radius, Out for Delivery → Delivered (no skipping, owner only), new status tabs, "Open now" filter (day, night, 24 h, no hours) and "Closed today", wrong-stock reports, minimum stock, expiry (hidden everywhere, not requestable, CSV keeps it), favourites, WhatsApp share (no location in the link), prescription photo (compressed, EXIF removed, upright, bad files refused, only customer and owner can open it, not in Django admin, purge after 30 days), manifest and `assetlinks.json`, `fill_demo_extras` (only [DEMO], only empty fields, idempotent, dry run, production guard) |
 | `test_improvements_customer.py` | 25 | Price (MRP), directions and WhatsApp links, other brands, opening hours and "Open now", back-in-stock alerts, suggestions and "did you mean", search log, prescription badge, Schedule X hidden, licence on the shop page, "we don't sell" note |
+| `test_prescription_photos.py` | 19 | 8 MB limit, pixel limits read before loading, phone JPEG types, upright and no hidden data, 404 for everybody 30 days after the request is closed, clean-up from the home page and dashboards, demo shop warning |
+| `test_demo_refresh.py` | 15 | `seed_data` on an old database: recent dates, real data unchanged, demo shops restored, two runs give the same result, stops when a demo name belongs to a real person, `build.sh` with `DEMO_SEED` on, off and failing |
+| `test_final_fixes.py` | 13 | Contact email on the privacy page, corrected texts, dashboard totals add up in all 7 request states, password reset with and without email set up |
+| `test_login_safety.py` | 8 | Django admin login uses the limited login page, one person cannot block everybody, one account is still limited, faked addresses do not help |
+| `test_v3_upgrade_fill.py` | 2 | v3 demo fields filled once after an upgrade from v2 data, `/favicon.ico` |
 | `test_improvements_owner_admin.py` | 22 | Price on stock, quick stock buttons, CSV upload (all-or-nothing, size limit, sample file), searched-but-not-found card, hours without re-approval, licence checklist, CSV exports (no passwords, formula-safe), admin statistics, Schedule X refused |
 | `test_improvements_shell.py` | 20 | Install manifest and icons, service worker (never caches HTML), offline page, text size button, privacy page, delete account |
 | `test_manual_testing.py` | 19 | Referrer policy and OSM attribution, cancel reasons, partial availability, status texts, "All (N)" totals, owner notification read, migration count in the docs |
@@ -115,17 +124,17 @@ The sample test cases T1–T11 (search, requests, security) are in the report,
 | T34 | Stock row expired yesterday | Not in search, medicine page, shop page, home count, other-brands count; request refused | `::MinimumAndExpiryTests::test_expired_stock_is_hidden_and_cannot_be_requested` | Pass |
 | T35 | Quantity 20, minimum 25 | "Below your minimum" on the dashboard and in the stock list | `::MinimumAndExpiryTests::test_below_minimum_on_dashboard_and_list` | Pass |
 | T36 | Upload a 3000×2000 phone photo with EXIF | Saved as JPEG, at most 1600 px, upright, no EXIF | `::PrescriptionPhotoTests::test_photo_is_compressed_stripped_and_turned_upright` | Pass |
-| T37 | 2.1 MB file, a text file named .jpg, a GIF | Each refused with a clear message; no request saved | `::PrescriptionPhotoTests::test_bad_files_are_refused` | Pass |
+| T37 | A file over 8 MB, a text file named .jpg, a GIF | Each refused with a clear message; no request saved | `::PrescriptionPhotoTests::test_bad_files_are_refused` | Pass |
 | T38 | Another customer, another owner, the admin open the photo URL | 404 for all of them; 200 for the customer and the shop owner, with `Cache-Control: private, no-store` | `::PrescriptionPhotoTests::test_only_customer_and_owner_can_view` | Pass |
 | T39 | `fill_demo_extras` run twice | Only [DEMO] shops and empty fields filled; second run fills nothing; quantities and "updated" times unchanged | `::FillDemoExtrasTests` | Pass |
 | T40 | `/.well-known/assetlinks.json` with and without a fingerprint | `[]` without; the package and only valid fingerprints with | `::AndroidAppTests` | Pass |
 
 ## 4. Latest results
 
-All 319 unit tests and all 79 browser tests passed on 2026-12-05 (`feat/v3`, v3); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. On the first full run two unit tests and one browser test failed because they had not been updated for v3: the migration-count check read the version number in a DEPLOYMENT.md sentence as a migration count, a query-count limit did not allow the new cascade check of `StockReport` when a stock row is deleted, and the home-page count test still counted expired stock. After those fixes all tests passed. (On v2.1 one browser test once failed because the Leaflet file could not be downloaded from the CDN, `unpkg.com`; the same can happen again and passes on a re-run.)
+All 376 unit tests passed on 2026-12-31 (v3.2, branch `final/v3.2`), on SQLite and on PostgreSQL 17.12, and all 79 browser tests passed on the same application code; ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. The first run on PostgreSQL had one failure, in the test and not in the app: it read the index names from a table that only SQLite has. The upgrade was also tested on PostgreSQL: a database made with the code of `main`, with demo data 40 days old and one real shop and customer, was migrated and refreshed twice; the demo data was recent again, the real rows were unchanged and there were no double rows.
 
 - Not covered in the browser: real email delivery, Firefox/Safari, the 10-per-hour request limit and the
-  20-per-IP login limit (both covered by unit tests), installing the app on a real phone, and production
+  login limit of 20 per address without a proxy (both covered by unit tests), installing the app on a real phone, and production
   settings. Real map tiles were checked by `scripts/take_screenshots.py`.
 
 The history of every bug found and fixed is in [MEDIFIND_REVIEW.md](../MEDIFIND_REVIEW.md).

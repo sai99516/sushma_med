@@ -4,8 +4,8 @@ How to configure MediFind with environment variables and how to put it online fo
 **Render** (free web service) and the database on **Neon** (free PostgreSQL, does not expire).
 For the local setup see the project [README](../README.md).
 
-**Live demo: https://medifind-tzh7.onrender.com**, deployed from `main` (v2.1, 2026-12-04) with the
-steps in section 2: Render free web service `medifind` (Singapore) and a Neon free PostgreSQL project
+**Live demo: https://medifind-tzh7.onrender.com**, deployed from `main` with the
+steps in section 2 (v3.2 goes online when `final/v3.2` is merged into `main`): Render free web service `medifind` (Singapore) and a Neon free PostgreSQL project
 (AWS Singapore), connected over SSL.
 
 ## 1. Environment variables
@@ -29,11 +29,12 @@ variables win over `.env`. Yes/no values accept `true`, `1`, `yes` or `on`.
 | `SECURE_HSTS_SECONDS` | `31536000` | HSTS time (only when DEBUG is False) |
 | `USE_MANIFEST_STATIC` | True when `DATABASE_URL` is set and DEBUG is False | Hashed, compressed static files; needs `collectstatic` |
 | `TRUSTED_PROXY_COUNT` | `0` | Reverse proxies in front of the app. Render: `1` (used for the login rate limit) |
-| `LOGIN_RATE_LIMIT_ATTEMPTS` / `_IP_ATTEMPTS` / `_WINDOW` | `5` / `20` / `900` | Failed logins per IP + username, per IP, and seconds the counters last |
+| `LOGIN_RATE_LIMIT_ATTEMPTS` / `_IP_ATTEMPTS` / `_WINDOW` | `5` / `0` (= off) when `TRUSTED_PROXY_COUNT` is above 0, else `20` / `900` | Failed logins per username + address, per address with any username, and seconds the counters last. Do not set `_IP_ATTEMPTS` on Render: many visitors may share one address there, and then one person could block the login for everybody |
 | `EMAIL_BACKEND` | console (prints emails in the terminal) | `django.core.mail.backends.smtp.EmailBackend` to really send |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | `localhost`, `587`, `True`, `False` | SMTP server (password reset only) |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_USE_SSL` | empty, `587`, `True`, `False` | SMTP server (password reset only). Without `EMAIL_HOST` (or with the console backend when DEBUG is False) the reset page says that password reset by email is not available |
 | `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | empty | SMTP login |
 | `DEFAULT_FROM_EMAIL`, `SERVER_EMAIL`, `EMAIL_TIMEOUT` | `MediFind <noreply@localhost>`, same, `10` | Sender and timeout |
+| `CONTACT_EMAIL` | empty (`sync: false` in `render.yaml`) | Contact address on the privacy page. Empty: the page has no "Contact" part |
 | `PYTHON_VERSION` | `3.11.9` in `render.yaml` | Render only: which Python to install |
 | `DEMO_SEED` | unset (`True` in `render.yaml`) | `True`: `build.sh` runs `seed_data` on every deploy, and `seed_data` may run with DEBUG=False (online demo only) |
 | `DEMO_ADMIN_PASSWORD` | none (you type it in the Render dashboard) | Password of the demo `admin` user online. Needs at least 12 characters, or `seed_data` stops |
@@ -51,7 +52,7 @@ runs the web service and connects to Neon over SSL.
 | File | Job |
 |---|---|
 | `render.yaml` | Render Blueprint: one free web service `medifind` (start command `gunicorn config.wsgi:application`) in the **Singapore** region (closest to India), with the variables above. No database: `DATABASE_URL` has `sync: false`, so Render asks you for the Neon connection string |
-| `build.sh` | Runs on every deploy: stops with an error if `DATABASE_URL` is missing on Render, then `pip install -r requirements.txt`, `collectstatic`, `migrate` (27 migrations, creates the tables in Neon), and, when `DEMO_SEED=True`, `seed_data` and then `fill_demo_extras` (v3 demo fields) |
+| `build.sh` | Runs on every deploy: stops with an error if `DATABASE_URL` is missing on Render, then `pip install -r requirements.txt`, `collectstatic`, `migrate` (27 migrations, creates the tables in Neon), and, when `DEMO_SEED=True`, `seed_data` (creates or refreshes the demo data). If `seed_data` fails, the build stops with a clear error and no demo data is changed |
 | `config/settings.py` | Reads `DATABASE_URL` and makes PostgreSQL connections use `sslmode=require` when DEBUG is False |
 | `.github/workflows/ci.yml` | GitHub Actions: lint, checks and both test suites on every push |
 
@@ -104,11 +105,16 @@ runs the web service and connects to Neon over SSL.
    - `DEMO_ADMIN_PASSWORD`: a strong password with **at least 12 characters**. This is the password
      of the `admin` user online (not `admin123`). Without it, or if it is shorter, `seed_data` stops
      and the deploy fails.
-   - `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`: optional. You can
-     leave them empty; then only the password reset emails do not work.
+   - `CONTACT_EMAIL`: optional, the contact address on the privacy page.
+   - `ANDROID_SHA256_FINGERPRINTS`: optional, only for the Android app ([ANDROID_APK.md](ANDROID_APK.md)).
+
+   There are no `EMAIL_*` values: Render's free plan
+   [blocks the SMTP ports](https://render.com/docs/outbound-connections) (25, 465, 587), so the online
+   reset page says that password reset is not available. If an older service still has `EMAIL_*` values,
+   delete them; with an `EMAIL_HOST` the page would show the form again, but no email would arrive.
 8. Click **Apply** (or **Create**) and **wait for the build**. It takes a few minutes. The log shows
    `build.sh`: install, collect static files, migrate ("Applying ... OK" lines: the tables are now in
-   Neon), "Adding demo data", "Build completed successfully!".
+   Neon), "Adding or refreshing demo data", "Build completed successfully!".
 9. **Check the address.** Open the `medifind` service and copy its real address. The live demo got
    `https://medifind-tzh7.onrender.com`, and `render.yaml` already has these values:
    - `ALLOWED_HOSTS` = `medifind-tzh7.onrender.com` (no `https://`, no `/`)
@@ -153,32 +159,26 @@ settings, `TRUSTED_PROXY_COUNT=1`, `DEMO_SEED=True` and `PYTHON_VERSION`.
 - **The demo passwords are public.** Every demo customer and owner has the password `password123`, and
   it is written in this repository. Anyone with the link can log in to those accounts. This is fine for
   a demo, but **never put real data** (real people, real phone numbers, real stock) in this deployment.
-- **`seed_data` runs on every deploy** while `DEMO_SEED=True`. It does not create duplicates
-  (`get_or_create`), but it **resets** the demo passwords (and the admin password to
-  `DEMO_ADMIN_PASSWORD`) and puts the stock quantities of the seeded rows back to the demo numbers.
-  Your own new pharmacies, medicines and requests stay. If you do not want this, set `DEMO_SEED` to
-  `False` in the dashboard after the first deploy.
-- **v3 demo fields** (home delivery, minimum stock, expiry dates): the v3 database migrations add these columns
-  empty. `build.sh` then runs `python manage.py fill_demo_extras` (only when `DEMO_SEED=True`), which
-  fills **only** those fields, **only** for pharmacies whose name starts with `[DEMO]` and their stock
-  rows, and **only** where the field is still empty. It deletes nothing and does not change quantities,
-  prices or "updated" times, so it is safe on every deploy (the second run fills nothing). See what it
-  would do first, from your own computer against Neon:
+- **`seed_data` runs on every deploy** while `DEMO_SEED=True` and makes the demo data fresh again, in one
+  transaction (if a step fails, nothing is changed and the build stops):
+  - the 22 demo shops get back their name, address, hours and approval state, so **"[DEMO] Patel Nagar
+    Pharmacy" and "[DEMO] Maya Bazar Pharmacy" are pending again**;
+  - the demo stock gets back its quantities, prices, "updated" times, delivery, minimum and expiry dates;
+  - the 10 example requests and the 30 example searches get recent dates;
+  - the demo accounts get back their details and passwords (`admin`: `DEMO_ADMIN_PASSWORD`).
 
-  ```bash
-  DEBUG=False SECRET_KEY=any-local-value ALLOWED_HOSTS=localhost DEMO_SEED=True     DATABASE_URL="NEON_CONNECTION_STRING" python manage.py fill_demo_extras --dry-run
-  ```
-
-  An owner's own delivery setting, minimum or expiry date is never overwritten. Expiry dates are counted
-  from the day they were filled, so over the months more demo rows become "expired" (hidden), like real
-  stock.
+  Changes that visitors made to demo shops and demo accounts are lost. Everything else stays as it is: real
+  shops, users, requests, photos, searches and notifications. A demo shop is recognised by its registration
+  number **and** its owner account, not by its name. If a demo username or number belongs to somebody else,
+  the refresh stops with an explanation. To switch it off, set `DEMO_SEED` to `False` in the dashboard.
+- **Deploy again on the day of a demo** (Render: **Manual Deploy**). 24 hours after a deploy the demo stock
+  starts to show "confirm before visiting", because nobody updates it.
+- `python manage.py fill_demo_extras` (with `--dry-run` to only look) still exists for older databases: it
+  fills only empty delivery, minimum and expiry fields of the demo shops. `build.sh` does not need it any more.
 - **Prescription photos are stored in Neon** (Render's free disk is wiped on every deploy). Each photo is
-  about 100–300 KB after compression, so the 0.5 GB limit allows a few thousand; photos are deleted
-  30 days after their request is closed.
-- **A redeploy does not undo the approval demo.** Once you approve "[DEMO] Patel Nagar Pharmacy" online,
-  it stays approved (and its new stock and requests stay), because `seed_data` does not change
-  existing pharmacies. Rehearse the approval step locally; online, use the second pending shop
-  ("[DEMO] Maya Bazar Pharmacy", `mayabazar_owner`) if Patel Nagar is already approved.
+  usually 100–600 KB after compression, so the 0.5 GB limit allows roughly a thousand. 30 days after its
+  request is closed a photo gives 404 at once; it is deleted the next time somebody sends a request or
+  opens the home page or a dashboard (at most one clean-up per 6 hours from these pages).
 
 ### Without demo data (a real deployment)
 
@@ -195,7 +195,7 @@ DEBUG=False SECRET_KEY=any-local-value ALLOWED_HOSTS=localhost \
 `DEMO_ADMIN_PASSWORD` are set.
 
 `TRUSTED_PROXY_COUNT=1` matters: without it every visitor seems to come from Render's proxy, and the
-login rate limit would block everyone after 5 failed logins.
+limit of 20 failed logins per address would then block the login for everybody.
 
 ## 3. Test production settings locally
 
@@ -209,7 +209,8 @@ gunicorn config.wsgi:application
 
 ## 4. Backups
 
-**Before merging v3 into `main`** (which deploys and runs the new migrations on Neon), take a backup:
+**Before merging a new version into `main`** (which deploys and runs new migrations on Neon; v3.2 adds
+`medicines` 0005), take a backup:
 in the Neon dashboard create a **branch** of the main branch (an instant copy you can switch back to),
 or run the `pg_dump` command below.
 
@@ -227,11 +228,14 @@ backup).
 
 ## 5. Known limits
 
-- The login rate limit uses an in-memory cache, so several Gunicorn workers each count separately.
+- The login rate limit uses an in-memory cache, so several Gunicorn workers each count separately. It counts
+  per username and address, so somebody can still try a few passwords on many usernames.
+- No password reset by email on Render's free plan (SMTP ports are blocked). An admin can set a new password
+  in Django admin.
 - Free Render plan: the service sleeps after about 15 minutes idle. The free Neon database does not
   expire, but has 0.5 GB of storage and sleeps after about 5 minutes idle (see section 2).
 - The service worker (offline page) works only over HTTPS or on `localhost`. Render gives HTTPS.
-- Uploads: Django checks the 2 MB photo limit after the file has arrived; there is no upload limit in
+- Uploads: Django checks the 8 MB photo limit after the file has arrived; there is no upload limit in
   front of the app on the free plan.
 - `static/admin/js/admin/RelatedObjectLookups.js` patches a Django admin file; delete it after
   upgrading to Django 6.x.

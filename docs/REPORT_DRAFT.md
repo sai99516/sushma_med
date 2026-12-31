@@ -1,4 +1,4 @@
-# MediFind: A Web Application to Find Medicines at Nearby Pharmacies
+# MediFind: A Location-Based Medicine Availability and Pharmacy Inventory Management System
 
 **Draft of the final-year project report.** Places marked **[TODO]** need your own details. Follow
 your university's template for the title page, certificate, declaration, acknowledgement, page numbers
@@ -29,8 +29,8 @@ optional prescription photo that only the shop can see.
 
 The system is built with Python and the Django web framework, uses SQLite locally and PostgreSQL in
 production, and shows pharmacies on OpenStreetMap maps with Leaflet. Distance is calculated with the
-Haversine formula inside the database. The application has three user roles, 12 database tables and 61
-pages, and is tested by 319 automated unit tests and 79 browser tests. It runs online on Render's free
+Haversine formula inside the database. The application has three user roles, 12 database tables and 62
+URLs, and is tested by 376 automated unit tests and 79 browser tests. It runs online on Render's free
 plan with a Neon PostgreSQL database. [TODO: one sentence on what you
 learned or the main result.]
 
@@ -65,7 +65,7 @@ search, maps, requests, notifications, back-in-stock alerts and approval, usable
 installable as a web app (PWA). Home delivery is in scope only as a request to a
 pharmacy that delivers itself (cash on delivery). Out of scope: online payments and orders,
 reservations, delivery by MediFind, automatic stock sync with pharmacy billing systems, SMS, a Telugu
-version and a native Android app (an APK wrapping the website is prepared with PWABuilder).
+version and a native Android app (the published Android app is an APK that wraps the website, made with PWABuilder).
 
 ### 1.5 Organisation of the report
 Chapter 2 looks at existing systems. Chapter 3 lists the requirements. Chapter 4 describes the design,
@@ -127,7 +127,7 @@ correct references. Do not add sources you have not read.]
 ### 3.2 Functional requirements
 | ID | Requirement |
 |---|---|
-| FR1 | Users can register as customer or pharmacy owner, log in, log out, edit their profile and reset their password |
+| FR1 | Users can register as customer or pharmacy owner, log in, log out, edit their profile and reset their password (by email, where email is set up) |
 | FR2 | Anyone can search medicines by name, generic name, category, dosage form, strength, city, pincode and stock status |
 | FR3 | With the user's permission, the system uses the browser location to show distances, filter by radius (1, 2, 5, 10 or 25 km) and sort by nearest |
 | FR4 | Results show the pharmacy-reported stock level (In Stock, Low Stock, Out of Stock) and how long ago it was updated; reports older than 24 hours carry a warning |
@@ -229,21 +229,25 @@ The live application is at https://medifind-tzh7.onrender.com. Source:
 ### 4.3 Database design
 ![ER diagram](diagrams/er_diagram.png)
 
-Figure 4.3: Entity-relationship diagram (9 tables). Source: [er_diagram.mmd](diagrams/er_diagram.mmd).
+Figure 4.3: Entity-relationship diagram (12 tables). Source: [er_diagram.mmd](diagrams/er_diagram.mmd).
 
 | Table | Purpose |
 |---|---|
 | User | All accounts, with a role (customer, pharmacy owner, admin) |
 | Pharmacy | One pharmacy per owner, with address, pincode, coordinates and approval status |
 | PharmacyApprovalLog | History of approval changes: who, when, from/to status, reason |
+| FavouritePharmacy | A shop saved by a customer (one per customer and pharmacy) |
 | Medicine | The shared medicine catalogue, with the drug schedule (OTC, H, H1, X) |
 | SearchLog | One row per search: words, town, number of in-stock results, time (no user stored) |
 | Inventory | Quantity and price (MRP) of one medicine at one pharmacy, with automatic stock status and last update time |
-| AvailabilityRequest | A customer's question to a pharmacy and the pharmacy's answer |
+| StockReport | A customer's "wrong stock" report about one stock row, closed by the admin |
+| AvailabilityRequest | A customer's question to a pharmacy and the pharmacy's answer, with the delivery details |
+| PrescriptionImage | The prescription photo of a request (one per request), stored as a small JPEG |
 | Notification | In-app messages to users |
 | StockAlert | A customer's "tell me when this medicine is back in stock" (one per customer and medicine) |
 
-The Pharmacy table also has opening and closing times (for the "Open now" badge).
+The Pharmacy table also has opening and closing times (for the "Open now" badge),
+the "Closed today" date and the delivery radius. The Inventory table also has a minimum stock and an expiry date.
 
 Important constraints: a pharmacy lists each medicine only once; the licence number is unique; a
 pharmacy or medicine that has requests cannot be deleted, so the request history is kept.
@@ -349,8 +353,11 @@ available (between 1 and the requested quantity minus 1).
 ### 5.8 Security
 Role decorators protect every page; private data is always looked up together with its owner, so
 another user's data gives "not found". Forms use CSRF tokens; data-changing actions accept only POST.
-Map popups insert text safely to prevent script injection. Repeated failed logins are blocked for 15
-minutes. Production settings are safe by default (HTTPS, secure cookies, no debug pages). New in this
+Map popups insert text safely to prevent script injection. After 5 failed logins for one username from one
+address, the login is blocked for 15 minutes; Django admin uses the same login page. Prescription photos (at
+most 8 MB) are checked before they are loaded, saved again without hidden data such as the location, and
+shown only to the customer and the shop; 30 days after the request is closed they are no longer shown and are
+deleted. Production settings are safe by default (HTTPS, secure cookies, no debug pages). New in this
 version:
 - CSV upload: at most 1 MB and 1000 rows, all-or-nothing.
 - CSV export: cells that start like a formula (`=`, `+`, `-`, `@`) get a `'` in front, so a spreadsheet
@@ -378,7 +385,7 @@ in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
 ## Chapter 6. Testing
 
 ### 6.1 Approach
-- **Unit and integration tests** (319 tests in 22 files) use Django's test client to call pages and
+- **Unit and integration tests** (376 tests in 27 files) use Django's test client to call pages and
   check the responses and the database.
 - **Browser tests** (79 tests in 9 files) start the real application on a temporary database and use
   Playwright to click through it in Chromium like a user. A test fails on any browser console error or
@@ -424,7 +431,7 @@ in `pharmacies/services.py` and the answer logic in `requests_app/services.py`.]
 | T34 | Stock row expired yesterday | Never shown as available; request refused | Pass |
 | T35 | Quantity 20, minimum 25 | "Below your minimum" on the dashboard | Pass |
 | T36 | Upload a large phone photo with EXIF | Saved as JPEG, at most 1600 px, no EXIF | Pass |
-| T37 | 2.1 MB file, fake .jpg, GIF | Refused with a clear message | Pass |
+| T37 | File over 8 MB, fake .jpg, GIF | Refused with a clear message | Pass |
 | T38 | Other users and the admin open a prescription photo | 404; only the customer and the shop owner see it | Pass |
 | T39 | Demo-data filler run twice | Only empty [DEMO] fields filled; second run changes nothing | Pass |
 | T40 | `/.well-known/assetlinks.json` | `[]` without a fingerprint; package and fingerprint with one | Pass |
@@ -433,9 +440,9 @@ Table 6.1: Sample test cases. The automated test behind each case T12–T40 (fil
 listed in [TESTING.md, section 3](TESTING.md#3-test-cases-for-the-new-features).
 
 ### 6.3 Results
-Test counts: 319 unit tests (22 files) and 79 browser tests (9 files).
+Test counts: 376 unit tests (27 files) and 79 browser tests (9 files).
 
-All 319 unit tests and all 79 browser tests passed on 2026-12-05 (`feat/v3`, v3); ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. On the first full run two unit tests and one browser test failed because they had not been updated for v3: the migration-count check read the version number in a DEPLOYMENT.md sentence as a migration count, a query-count limit did not allow the new cascade check of `StockReport` when a stock row is deleted, and the home-page count test still counted expired stock. After those fixes all tests passed. (On v2.1 one browser test once failed because the Leaflet file could not be downloaded from the CDN, `unpkg.com`; the same can happen again and passes on a re-run.)
+All 376 unit tests passed on 2026-12-31 (v3.2, branch `final/v3.2`), on SQLite and on PostgreSQL 17.12, and all 79 browser tests passed on the same application code; ruff, `manage.py check`, `makemigrations --check` and the doc link check were clean. The first run on PostgreSQL had one failure, in the test and not in the app: it read the index names from a table that only SQLite has. The upgrade was also tested on PostgreSQL: a database made with the code of `main`, with demo data 40 days old and one real shop and customer, was migrated and refreshed twice; the demo data was recent again, the real rows were unchanged and there were no double rows.
 
 Earlier, manual testing found seven more issues (for example the map tiles were refused by
 OpenStreetMap and cancelled requests showed the wrong reason); all were fixed and covered by new tests.
@@ -451,6 +458,9 @@ problems and what you changed. Copy the result table from USER_TEST.md.]
 ---
 
 ## Chapter 7. Results
+
+[TODO: the screenshots were made on 2026-12-04, before v3. Add new ones of the v3 features (home delivery,
+prescription photo, "Closed today", stock reports) if you want to show them.]
 
 | Figure | Screen |
 |---|---|

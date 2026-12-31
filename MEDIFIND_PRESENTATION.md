@@ -1,12 +1,13 @@
 # MediFind – Presentation Pack
 
-Matches the code on branch `feat/v3` (v3, 2026-12-05; `main` is v2.1 until it is merged). **Live demo: https://medifind-tzh7.onrender.com**
+Matches the code of version v3.2 (branch `final/v3.2`, 2026-12-31). **Live demo: https://medifind-tzh7.onrender.com**
 (Render free web service + Neon free PostgreSQL). The demo script below is also an automated browser
 test (`e2e/test_00_demo_script.py`), and its pages and logins were checked on the live site.
-Test counts: 319 unit tests (22 files) and 79 browser tests (9 files).
+Test counts: 376 unit tests (27 files) and 79 browser tests (9 files).
 Latest results: see [docs/TESTING.md](docs/TESTING.md#4-latest-results). Run the tests yourself before quoting numbers (see section 6, Q11).
 Diagrams for the slides: [docs/diagrams/](docs/diagrams/); screenshots: [docs/screenshots/](docs/screenshots/);
-backup video: [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm).
+backup video: [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm) (screenshots and
+video were made on 2026-12-04, before v3).
 
 ---
 
@@ -37,7 +38,7 @@ DEBUG=True, so not on the live site). 26 users: 1 admin, 3 customers, 22 owners.
 Seed data: 22 made-up pharmacies marked [DEMO] in 10 towns of Bapatla district (Bapatla, Chirala,
 Vetapalem, Karlapalem, Ponnur, Repalle, Nizampatnam, Suryalanka, Pittalavanipalem, Parchur; 20
 approved, 2 pending), 81 medicines, 613 stock rows with prices (some backdated to show the freshness badges), 10
-requests in every state and 30 example searches. Story data: Lantus Solostar is out of stock everywhere
+requests in five states and 30 example searches. Story data: Lantus Solostar is out of stock everywhere
 (for the back-in-stock alert); Dolo 650 is out at some shops while Calpol 650 and Pacimol 650, the same
 medicine, are in stock (for "other brands"); Levoflox 500 is only in Repalle and Vertin 16 only in
 Ponnur (distance matters).
@@ -63,11 +64,12 @@ Ponnur (distance matters).
 - **v3:** "Open now only" filter on medicine search and on `/pharmacies/`; "Home delivery up to N km"
   badge on shop pages and results; "Closed today" badge; **Share on WhatsApp** on shop and medicine
   pages. Expired stock is never shown as available.
-- An Android app (APK) can be made from the site with PWABuilder ([docs/ANDROID_APK.md](docs/ANDROID_APK.md)).
+- The Android app (APK, release v3.1) is the site packed with PWABuilder ([docs/ANDROID_APK.md](docs/ANDROID_APK.md)).
 
 **Customer**
-- Register, log in, Sign Out (button), edit profile, change or reset password, delete my account (needs
-  the password).
+- Register, log in, Sign Out (button), edit profile, change password, delete my account (needs
+  the password). Password reset by email works only where email is set up; the online demo says that it is
+  not available.
 - Availability request (customers only; quantity 1–1000 + note) to an approved pharmacy that lists the
   medicine. No duplicate pending request for the same medicine and pharmacy; at most 10 requests per hour.
 - "Notify me when back in stock" on a medicine no shop has; one in-app notification when a shop has it
@@ -79,9 +81,10 @@ Ponnur (distance matters).
   phone and location (must be inside the shop's radius). Cash on delivery; the pharmacy delivers
   itself. Statuses Out for delivery → Delivered. Prescription medicines: "show the prescription at
   delivery".
-- **v3:** **Prescription photo** (JPG/PNG, up to 2 MB) with a request. It is compressed and stored in
+- **v3:** **Prescription photo** (JPG/PNG, up to 8 MB) with a request. It is compressed and stored in
   the database (not on disk); only the customer and that shop's owner can open it (not even the admin).
-  Deleted 30 days after the request is closed.
+  30 days after the request is closed nobody can open it any more and it is deleted. Demo shops show the
+  warning "do not send a real prescription, address or phone number".
 - **v3:** **Favourite shops** (save on the shop page, listed on the dashboard) and **Report wrong
   stock** on a stock row (the owner gets a notification without the customer's name).
 
@@ -112,15 +115,15 @@ Ponnur (distance matters).
   notifies everyone affected. Every change is kept in an approval history shown to the owner and admins.
 - Medicine catalogue: add, edit, archive (no delete), with the drug schedule (OTC, H, H1; Schedule X is
   refused). Users list and all-requests monitor (with a Partially Available filter). Django admin at
-  `/admin/`.
+  `/admin/` (it uses the normal login page, with the same login limit).
 - **v3:** **Stock Reports** page: wrong-stock reports from customers, marked resolved by the admin.
 
 ## 3. Demo script (about 5 minutes)
 
 Works the same locally (`http://127.0.0.1:8000`) and on the live site
 (`https://medifind-tzh7.onrender.com`); the URLs below are paths on either. Online, log in as `admin`
-with the private `DEMO_ADMIN_PASSWORD`. **Online, approving Patel Nagar is permanent** (a redeploy does
-not set it back to Pending): rehearse locally, or, if Patel Nagar is already approved online, do the
+with the private `DEMO_ADMIN_PASSWORD`. **Online, an approval of Patel Nagar stays until the next
+deploy**, which sets it back to Pending: after a rehearsal, start a **Manual Deploy** in Render, or do the
 same steps with `mayabazar_owner` ("[DEMO] Maya Bazar Pharmacy", Repalle).
 
 | Time | Who | Do this | URL |
@@ -151,7 +154,7 @@ same steps with `mayabazar_owner` ("[DEMO] Maya Bazar Pharmacy", Repalle).
 1. Open now: search "Dolo", tick **Open now only**; the same on `/pharmacies/`.
 2. Delivery: open "[DEMO] Clock Tower Medicals" (badge "Home delivery up to 5 km"). As `customer1`,
    request Telma 40 there, tick **Home delivery**, "Use my location" (or allow a Bapatla location),
-   address, phone and a prescription photo. As `clocktower_owner`, open the request: address and photo
+   address, phone and a photo (made-up address and phone and a test picture, never a real prescription). As `clocktower_owner`, open the request: address and photo
    are shown; confirm, then **Mark out for delivery** and **Mark delivered**. The customer sees each step.
 3. Closed today: as `clocktower_owner`, click **Closed today** on the dashboard; the shop gets the
    badge and drops out of "Open now". Click **Open again today** to undo.
@@ -203,7 +206,7 @@ Tips:
      WhatsApp share, Android APK via PWABuilder.
 6. **Demo** (section 3).
 7. **Testing and security**
-   - 319 unit/integration tests and 79 browser tests (Playwright); lint and CI on every push.
+   - 376 unit/integration tests and 79 browser tests (Playwright); lint and CI on every push.
      A test-case table is in the report (section 6.2).
    - Role checks plus owner-scoped queries (404 for other users' data), POST-only actions, CSRF,
      login rate limit, safe map popups, safe CSV upload and export, safe production defaults.
@@ -217,8 +220,9 @@ Tips:
 - No payment, online ordering or reservation. MediFind does not sell medicines; home delivery is
   arranged and done by the pharmacy itself, cash on delivery. A prescription photo is only shown to the
   shop, which must still check the original paper prescription at delivery.
-- Notifications (also back-in-stock alerts) are in-app only. Email is used only for password reset, and
-  only after the `EMAIL_*` variables are set on the server.
+- Notifications (also back-in-stock alerts) are in-app only. Email is used only for password reset,
+  and only where the `EMAIL_*` settings are filled in. Render's free plan blocks SMTP, so online the reset
+  page says that it is not available.
 - English only. The Android app is the website in a Trusted Web Activity (made with PWABuilder), not a
   native app; it is not in the Play Store yet.
 - "Open now" uses the hours the owner entered and the "Closed today" switch; holidays are not known.
@@ -241,42 +245,45 @@ Tips:
 
 1. **How do you stop one pharmacy from editing another's stock?**
    Edit, delete and the quick buttons look the row up together with the logged-in owner's pharmacy
-   (`get_object_or_404(..., pharmacy=pharmacy)`, `inventory/views.py:130` and `:166`). Anything else is 404.
+   (`inventory_edit_view()` and `inventory_delete_view()` in `inventory/views.py`, `quick_update_stock()` in
+   `inventory/services.py`). Anything else is 404.
 2. **How do you know the stock is correct?**
    We don't. It is reported by the pharmacy. We show when it was last updated, warn after 24h, and let
    the customer ask the pharmacy to confirm.
 3. **How is "In Stock / Low / Out" decided?**
-   In `Inventory.save()`: more than 10 is In Stock, 1–10 Low Stock, 0 Out of Stock (`inventory/models.py:58`).
+   In `Inventory.save()`: more than 10 is In Stock, 1–10 Low Stock, 0 Out of Stock (`inventory/models.py`).
    The same `save()` sends the back-in-stock alerts when a row goes from 0 to more than 0.
 4. **How is the search ordered?**
    By an explicit rank: In Stock, Low Stock, Out of Stock, then newest update (`STOCK_RANK`,
-   `medicines/services.py:31`). With location, "sort by distance" puts the nearest first.
+   `medicines/services.py`). With location, "sort by distance" puts the nearest first.
 5. **How do you calculate distance?**
    Haversine formula on the browser's location and the pharmacy's latitude/longitude. In Python
-   (`pharmacies/services.py:37`) and as a database expression for filtering and sorting (`:93`).
+   (`calculate_haversine_distance()`) and as a database expression for filtering and sorting
+   (`haversine_expression()`), both in `pharmacies/services.py`.
 6. **Why must pharmacies be approved, and what if one changes its address?**
    To keep fake pharmacies out. The admin ticks licence, address and phone checks before approving.
    Public queries filter on approval. Changing name, address or location sends an approved pharmacy
-   back to Pending (`pharmacies/services.py:346`). A revoked pharmacy is hidden and cannot change stock
+   back to Pending (`apply_pharmacy_profile_update()`, `pharmacies/services.py`). A revoked pharmacy is hidden and cannot change stock
    or answer requests. Every change is stored with who, when and a reason (`PharmacyApprovalLog`,
-   `pharmacies/models.py:165`).
+   `pharmacies/models.py`).
 7. **How are roles handled?**
    `User.role` plus decorators in `accounts/decorators.py`. Admin = role ADMIN or superuser
-   (`accounts/models.py:31`); `is_staff` alone is not enough. Admins may also open customer pages.
+   (`User.is_admin_user`, `accounts/models.py`); `is_staff` alone is not enough. Admins may also open customer pages.
 8. **Can a pharmacy change its answer, or answer a cancelled request?**
    No. Only a PENDING request can change, through a conditional database update in a transaction
-   (`requests_app/services.py:114`).
+   (`respond_to_availability_inquiry()`, `requests_app/services.py`).
 9. **Is it safe against CSRF, SQL injection and XSS?**
    CSRF middleware and tokens on every POST form; ORM only, no raw SQL; templates auto-escape, map data
    goes through `json_script`, and popups use `textContent` (`static/js/map_popup.js`). Tested with a
    stored XSS payload in the browser tests. CSV exports escape cells that look like formulas. No
    external penetration test yet.
 10. **What stops someone guessing passwords?**
-    5 failed logins per IP + username (20 per IP) are blocked for up to 15 minutes with HTTP 429
-    (`login_view`, `accounts/views.py:122`). Behind Render's proxy the real client IP is taken from
-    `X-Forwarded-For` (`TRUSTED_PROXY_COUNT=1`).
+    After 5 failed logins for one username from one address, more attempts are blocked for up to 15 minutes
+    with HTTP 429 (`login_view()`, `accounts/views.py`). `/admin/` uses the same login page, so it has the
+    same limit. A second limit (20 per address with any username) works only without a proxy: on Render many
+    visitors may share one address, and one person could block everybody.
 11. **How did you test it?**
-    319 Django tests (`python manage.py test tests`) and 79 Playwright browser tests (`python -m pytest e2e`)
+    376 Django tests (`python manage.py test tests`) and 79 Playwright browser tests (`python -m pytest e2e`)
     that fail on any console error. Details and the test-case table in `docs/TESTING.md`.
 12. **What database do you use?**
     SQLite locally, PostgreSQL in production (a free Neon database, connected with `sslmode=require`);
@@ -301,10 +308,10 @@ Tips:
     The user's location is never stored, and searches are logged without the user.
 18. **Where is the prescription photo stored, and who can see it?**
     In the database (Render's free plan has no permanent disk): re-encoded as a JPEG (max 1600 px, EXIF
-    and location removed), max 2 MB upload, JPG/PNG only (`requests_app/images.py`). Only the customer
+    and location removed), max 8 MB upload, JPG/PNG only (`requests_app/images.py`). Only the customer
     and the owner of that shop can open it; anyone else gets 404, also the admin
-    (`can_view_prescription`, `requests_app/services.py`). It is never cached and is deleted 30 days
-    after the request is closed.
+    (`can_view_prescription`, `requests_app/services.py`). It is never cached. 30 days after the
+    request is closed it gives 404 for everybody and is deleted.
 19. **How do you check the delivery address is in range?**
     The browser sends the location; the server checks it with Haversine against the shop's radius
     (`Pharmacy.delivers_to`, `pharmacies/models.py`) and refuses the request if it is too far.
@@ -322,13 +329,13 @@ Tips:
 5. If you use the online demo (https://medifind-tzh7.onrender.com), open it a minute early: the free
    plan sleeps and the first page can take about a minute to load. Check that "[DEMO] Patel Nagar
    Pharmacy" is still pending (it is not in the Nearby Pharmacies list); if not, use Maya Bazar (see
-   section 3). After an online rehearsal, a **Manual Deploy** in Render resets the demo passwords and
-   the seeded stock (Lantus out of stock again), but not approvals.
+   section 3). A **Manual Deploy** in Render on the morning of the demo (and after a rehearsal) makes
+   the demo data fresh: both pending shops, stock (Lantus out of stock again), dates and demo passwords.
 6. Keep the backup video [docs/video/medifind_phone_demo.webm](docs/video/medifind_phone_demo.webm)
    (silent, made with `python scripts/take_screenshots.py --video`) and the phone screenshots ready in
    case the internet fails.
 
-## 8. Android app download (v3.1)
+## 8. Android app download (release v3.1)
 
 - The Android app is published on GitHub Releases: **https://github.com/sai99516/sushma_med/releases/download/v3.1/MediFind.apk** (release page: https://github.com/sai99516/sushma_med/releases/tag/v3.1).
 - QR codes for the slides or a printout: [docs/qr/medifind_apk_download.png](docs/qr/medifind_apk_download.png)

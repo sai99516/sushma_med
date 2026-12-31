@@ -47,7 +47,10 @@ at the top.
 
 ## 2. Make the APK (by hand, about 15 minutes)
 
-1. Deploy the site (merge `feat/v3`). Check that `https://medifind-tzh7.onrender.com/manifest.webmanifest`
+This is already done for the published v3.1 app. A new version of the website (for example v3.2) needs no
+new APK. Follow these steps only for a new app version, with the **same signing key**.
+
+1. Deploy the site (done: it runs from `main`). Check that `https://medifind-tzh7.onrender.com/manifest.webmanifest`
    loads. Open the site once first; the free Render service may need a minute to wake up.
 2. Go to https://www.pwabuilder.com, enter `https://medifind-tzh7.onrender.com` and start. The report
    should show the manifest, the service worker and HTTPS as passed. Optional warnings (for example
@@ -55,10 +58,11 @@ at the top.
 3. Choose **Package for stores → Android → Generate package** and fill in:
    - **Package ID: `app.medifind.twa`** (must match `ANDROID_PACKAGE_NAME`)
    - App name `MediFind`, launcher name `MediFind`
-   - Version `1.0.0`, version code `1`
+   - Version `1.0.0`, version code `1` (higher for an update)
    - Display mode `standalone`
    - **Location delegation: on** ("Use my location" and the delivery location need it)
-   - **Signing key: "Create new"**. Fill in your name and organisation; PWABuilder makes the key.
+   - **Signing key: "Create new"** for the very first APK only (fill in your name and organisation; PWABuilder
+     makes the key). For an update choose your own existing key.
    The option names may differ a little between PWABuilder versions.
 4. Download the zip. It contains (names may vary slightly):
    - `app-release-signed.apk`: install this on phones (sideloading)
