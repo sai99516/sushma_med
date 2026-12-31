@@ -1,7 +1,12 @@
 from django.contrib import admin
+from django.contrib.admin.views.decorators import staff_member_required
 from django.urls import include, path
 from dashboard.views import home_view
 from . import views as shell_views
+
+# Django admin has no login limit of its own, so /admin/login/ sends everybody who is not staff to the
+# normal login page, which has one. After the login, staff come back to /admin/.
+admin.site.login = staff_member_required(admin.site.login, login_url='login')
 
 urlpatterns = [
     path('admin/', admin.site.urls),

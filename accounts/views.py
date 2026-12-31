@@ -127,8 +127,9 @@ def _login_rate_keys(request, username):
 
 def _login_is_blocked(keys):
     ip_key, ip_user_key = keys
+    ip_limit = settings.LOGIN_RATE_LIMIT_IP_ATTEMPTS  # 0 = off, see settings
     return (
-        (cache.get(ip_key) or 0) >= settings.LOGIN_RATE_LIMIT_IP_ATTEMPTS
+        (ip_limit > 0 and (cache.get(ip_key) or 0) >= ip_limit)
         or (cache.get(ip_user_key) or 0) >= settings.LOGIN_RATE_LIMIT_ATTEMPTS
     )
 

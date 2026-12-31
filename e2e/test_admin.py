@@ -172,10 +172,10 @@ def test_admin_users_and_requests_lists(page):
 
 def test_django_admin_login(page):
     page.goto("/admin/")
-    assert "/admin/login/" in page.url
-    page.locator("#id_username").fill(ADMIN[0])
-    page.locator("#id_password").fill(ADMIN[1])
-    page.get_by_role("button", name="Log in").click()
+    assert "/accounts/login/?next=" in page.url  # the normal login page, which has the login limit
+    page.locator("input[name=username]").fill(ADMIN[0])
+    page.locator("input[name=password]").fill(ADMIN[1])
+    page.get_by_role("button", name="Sign In").click()
     page.wait_for_load_state()
     expect(page.locator("#site-name, h1").first).to_be_visible()
     expect(page.get_by_text("Site administration")).to_be_visible()

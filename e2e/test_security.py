@@ -135,8 +135,7 @@ def test_owner_cannot_touch_other_pharmacy_stock_or_requests(page, monitor):
 def test_customer_cannot_open_django_admin(page):
     login(page, make_customer().username)
     page.goto("/admin/")
-    assert "/admin/login/" in page.url
-    expect(page.locator("main, #content").first).to_contain_text(re.compile("not authorized|authenticated as", re.I))
+    assert url_path(page) == "/dashboard/customer/"
 
 
 def test_get_logout_is_405_and_keeps_session(page, monitor):
