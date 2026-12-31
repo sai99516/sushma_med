@@ -2,6 +2,7 @@ import logging
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
@@ -25,6 +26,30 @@ logger = logging.getLogger('medfind')
 
 # Both profile forms have a phone_number field; distinct ids avoid duplicate HTML ids (review P6).
 PHARMACY_FORM_AUTO_ID = 'id_pharmacy_%s'
+
+
+def email_is_set_up():
+    """
+    True when a password reset email can reach the user: SMTP needs EMAIL_HOST, and the
+    console backend (email printed in the terminal) only helps on a local copy.
+    """
+    if settings.EMAIL_BACKEND.endswith('.smtp.EmailBackend'):
+        return bool(settings.EMAIL_HOST)
+    if settings.EMAIL_BACKEND.endswith('.console.EmailBackend'):
+        return settings.DEBUG
+    return True
+
+
+class PasswordResetView(auth_views.PasswordResetView):
+    """Django's password reset. Without email it shows a clear message and never sends anything."""
+
+    def post(self, request, *args, **kwargs):
+        if not email_is_set_up():
+            return self.get(request, *args, **kwargs)
+        return super().post(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(email_is_set_up=email_is_set_up(), **kwargs)
 
 
 def register_customer_view(request):

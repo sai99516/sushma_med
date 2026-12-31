@@ -1,5 +1,10 @@
 """Tests for the final fixes before the project report (wrong text, dashboard numbers, password reset)."""
+import io
+import re
+from unittest import mock
+
 from django.conf import settings
+from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -92,3 +97,60 @@ class DashboardTotalsTests(FinalFixesBase):
         self.assertEqual(sum(counts), response.context['total_requests'])
         text = ' '.join(response.content.decode().split())
         self.assertIn('1 partly available, 1 out for delivery, 1 delivered, 1 cancelled', text)
+
+
+SMTP = 'django.core.mail.backends.smtp.EmailBackend'
+CONSOLE = 'django.core.mail.backends.console.EmailBackend'
+
+
+class PasswordResetTests(FinalFixesBase):
+    MESSAGE = 'Password reset by email is not available on this demo site. Please contact the administrator.'
+
+    def assert_reset_is_off(self):
+        # Nothing may be sent: the test fails if the view reaches the sending code.
+        with mock.patch('django.contrib.auth.forms.PasswordResetForm.save') as save:
+            for response in (self.client.get(reverse('password_reset')),
+                             self.client.post(reverse('password_reset'), {'email': self.customer.email})):
+                self.assertContains(response, self.MESSAGE)
+                self.assertNotContains(response, 'name="email"')
+                self.assertNotContains(response, '<form method="POST">')
+        save.assert_not_called()
+
+    @override_settings(DEBUG=False, EMAIL_BACKEND=CONSOLE)
+    def test_off_online_without_email_settings(self):
+        self.assert_reset_is_off()
+
+    @override_settings(DEBUG=False, EMAIL_BACKEND=SMTP, EMAIL_HOST='')
+    def test_off_with_smtp_but_no_host(self):
+        self.assert_reset_is_off()
+
+    @override_settings(DEBUG=False, EMAIL_BACKEND=SMTP, EMAIL_HOST='smtp.example.com')
+    def test_form_is_shown_with_smtp_host(self):
+        response = self.client.get(reverse('password_reset'))
+        self.assertContains(response, 'name="email"')
+        self.assertNotContains(response, self.MESSAGE)
+
+    @override_settings(DEBUG=True, EMAIL_BACKEND=CONSOLE)
+    def test_local_console_still_prints_the_email(self):
+        with mock.patch('sys.stdout', new_callable=io.StringIO) as out:
+            response = self.client.post(reverse('password_reset'), {'email': self.customer.email})
+        self.assertRedirects(response, reverse('password_reset_done'))
+        self.assertIn('/accounts/password-reset-confirm/', out.getvalue())
+
+    def test_on_the_old_flow_still_works(self):
+        # The test runner uses an in-memory mailbox, which counts as "email is set up".
+        response = self.client.post(reverse('password_reset'), {'email': self.customer.email})
+        self.assertRedirects(response, reverse('password_reset_done'))
+        self.assertEqual(len(mail.outbox), 1)
+        link = re.search(r'/accounts/password-reset-confirm/\S+/', mail.outbox[0].body).group()
+        response = self.client.get(link, follow=True)
+        self.client.post(response.redirect_chain[-1][0],
+                         {'new_password1': 'N3w!Passw0rd#x', 'new_password2': 'N3w!Passw0rd#x'})
+        self.customer.refresh_from_db()
+        self.assertTrue(self.customer.check_password('N3w!Passw0rd#x'))
+
+    def test_render_blueprint_has_no_email_settings(self):
+        text = (settings.BASE_DIR / 'render.yaml').read_text()
+        self.assertNotIn('EMAIL_HOST', text)
+        self.assertNotIn('EMAIL_BACKEND', text)
+        self.assertIn('- key: CONTACT_EMAIL\n        sync: false', text)
