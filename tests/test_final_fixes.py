@@ -72,6 +72,20 @@ class WrongTextTests(FinalFixesBase):
                 else:
                     self.assertNotContains(response, 'No response yet')
 
+    def test_owner_inbox_uses_the_same_words(self):
+        self.client.force_login(self.pharmacy.owner)
+        for status in AvailabilityRequest.ALL_STATUSES:
+            with self.subTest(status=status):
+                self.make_request(status)
+                response = self.client.get(reverse('pharmacy_inbox'), {'status': status})
+                self.assertEqual(len(response.context['requests']), 1)
+                self.assertNotContains(response, 'Not answered yet')
+                if status == 'PENDING':
+                    self.assertContains(response, 'No response yet')
+                else:
+                    self.assertContains(response, 'No message')
+                    self.assertNotContains(response, 'No response yet')
+
 
 class DashboardTotalsTests(FinalFixesBase):
     """One request in each of the 7 states: the parts must add up to the total."""
