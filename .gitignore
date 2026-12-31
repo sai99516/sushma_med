@@ -30,4 +30,4 @@ e2e/screenshots/
 signing-key-info.txt
 *.aab
 *.apk
-docs/book/reference/
+docs/book/
