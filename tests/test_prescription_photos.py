@@ -1,12 +1,38 @@
 """Prescription photos: size limit, memory, the 30-day rule and the demo shop warning."""
+import io
+import struct
+from unittest import mock
 
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from PIL import Image, ImageFile
 
+from requests_app.images import compress_prescription
 from requests_app.models import AvailabilityRequest, PrescriptionImage
 from tests.test_v3_features import V3Base, _jpeg
 
 MB = 1024 * 1024
+
+
+def _upload(size, fmt='JPEG', mode='RGB', color=(200, 200, 200), **options):
+    buf = io.BytesIO()
+    Image.new(mode, size, color).save(buf, format=fmt, **options)
+    return SimpleUploadedFile('rx.png' if fmt == 'PNG' else 'rx.jpg', buf.getvalue())
+
+
+def _one_scan_per_colour_jpeg(width, height):
+    """A valid small JPEG with 3 scans: the decoder must keep all of it in memory."""
+    def segment(marker, body):
+        return bytes([0xFF, marker]) + struct.pack('>H', len(body) + 2) + body
+    data = b'\xff\xd8' + segment(0xDB, b'\0' + b'\x10' * 64)
+    data += segment(0xC0, struct.pack('>BHHB', 8, height, width, 3) + b''.join(bytes([c, 0x11, 0]) for c in (1, 2, 3)))
+    for table in (0x00, 0x10):
+        data += segment(0xC4, bytes([table, 1] + [0] * 16))
+    blocks = ((width + 7) // 8) * ((height + 7) // 8)
+    for c in (1, 2, 3):
+        data += segment(0xDA, bytes([1, c, 0, 0, 63, 0])) + b'\0' * ((blocks * 2 + 7) // 8)
+    return SimpleUploadedFile('rx.jpg', data + b'\xff\xd9')
 
 
 class PhotoBase(V3Base):
@@ -50,3 +76,80 @@ class PhotoSizeLimitTests(PhotoBase):
                 self.assertContains(response, 'value="15.920000"')
                 self.assertTrue(response.context['extra_form']['is_delivery'].value())
         self.assertFalse(AvailabilityRequest.objects.exists())
+
+
+class PhotoMemoryTests(PhotoBase):
+    """Peak memory was measured by hand; here: what is refused from the header, and the reduced loading."""
+
+    def loaded_sizes(self, upload):
+        """Compresses the upload; returns (result, sizes in which picture files were really decoded)."""
+        sizes = []
+        original = ImageFile.ImageFile.load
+
+        def load(img):
+            if img.tile:
+                sizes.append(img.size)
+            return original(img)
+        with mock.patch.object(ImageFile.ImageFile, 'load', load):
+            return compress_prescription(upload), sizes
+
+    def test_phone_photos_are_accepted_and_loaded_in_reduced_size(self):
+        for size, loaded in (((4032, 3024), (4032, 3024)), ((8000, 6000), (4000, 3000)), ((8160, 6144), (4080, 3072))):
+            with self.subTest(size=size):
+                (_, width, height), sizes = self.loaded_sizes(_upload(size))
+                self.assertEqual(sizes, [loaded])
+                self.assertEqual((width, height), (1600, round(1600 * size[1] / size[0])))
+
+    def test_too_many_pixels_are_refused_before_loading(self):
+        big = (8000, 5000)
+        for name, upload, limit in (
+            ('png', _upload(big, 'PNG'), 16),
+            ('progressive', _upload(big, progressive=True), 16),
+            ('cmyk', _upload(big, mode='CMYK', color=(0, 0, 0, 0)), 16),
+            ('scan per colour', _one_scan_per_colour_jpeg(*big), 16),
+            ('jpeg', _upload((9000, 6000)), 52),
+        ):
+            with self.subTest(name=name), mock.patch.object(ImageFile.ImageFile, 'load') as load:
+                with self.assertRaisesMessage(ValidationError, f'at most {limit} megapixels'):
+                    compress_prescription(upload)
+                load.assert_not_called()
+
+    def test_other_jpeg_types_work_below_the_lower_limit(self):
+        for name, upload in (
+            ('png', _upload((4000, 4000), 'PNG')),
+            ('progressive', _upload((800, 600), progressive=True)),
+            ('cmyk', _upload((800, 600), mode='CMYK', color=(0, 0, 0, 0))),
+            ('grey', _upload((800, 600), mode='L', color=200)),
+            ('scan per colour', _one_scan_per_colour_jpeg(800, 600)),
+        ):
+            with self.subTest(name=name):
+                data, _, _ = compress_prescription(upload)
+                self.assertEqual(Image.open(io.BytesIO(data)).mode, 'RGB')
+
+    def test_phone_jpeg_with_a_second_picture_inside(self):
+        buf = io.BytesIO()
+        Image.new('RGB', (800, 600)).save(
+            buf, format='MPO', save_all=True, append_images=[Image.new('RGB', (80, 60))])
+        self.assertEqual(Image.open(buf).format, 'MPO')
+        _, width, height = compress_prescription(SimpleUploadedFile('rx.jpg', buf.getvalue()))
+        self.assertEqual((width, height), (800, 600))
+
+    def test_large_photo_is_upright_and_has_no_hidden_data(self):
+        picture = Image.new('RGB', (4000, 3000), 'white')
+        picture.paste('red', (0, 0, 2000, 3000))  # left half red: on top after turning
+        exif = Image.Exif()
+        exif[0x010F], exif[0x0112] = 'PhoneMaker', 6
+        buf = io.BytesIO()
+        picture.save(buf, format='JPEG', exif=exif.tobytes(), comment=b'secret comment')
+        data, width, height = compress_prescription(SimpleUploadedFile('rx.jpg', buf.getvalue()))
+        self.assertEqual((width, height), (1200, 1600))
+        result = Image.open(io.BytesIO(data))
+        self.assertEqual(dict(result.getexif()), {})
+        self.assertNotIn(b'PhoneMaker', data)
+        self.assertNotIn(b'secret', data)
+        self.assertGreater(result.getpixel((600, 1400))[1], 240)  # bottom white
+        self.assertLess(result.getpixel((600, 200))[1], 15)       # top red
+
+    def test_transparent_png_gets_a_white_background(self):
+        data, _, _ = compress_prescription(_upload((3000, 2000), 'PNG', mode='RGBA', color=(0, 0, 0, 0)))
+        self.assertEqual(Image.open(io.BytesIO(data)).getpixel((50, 50)), (255, 255, 255))
