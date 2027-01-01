@@ -102,12 +102,14 @@ with `Count(..., filter=Q(...))`.
   expression, so the radius filter, sorting and pagination run in the database, after a cheap
   latitude/longitude box (`bounding_box()`).
 - The user's location comes from the browser (HTML5 Geolocation) only after the user allows it. It is
-  sent as `lat`/`lng` in the URL and is never stored.
+  sent as `lat`/`lng` in the URL. A search does not store it; a home-delivery request does
+  (`delivery_lat`, `delivery_lng`).
 - OpenStreetMap's tile policy needs a Referer, so `SECURE_REFERRER_POLICY` is
   `strict-origin-when-cross-origin`, every `L.tileLayer` sets the same `referrerPolicy`, and every map
   shows "© OpenStreetMap contributors".
 - **Directions** and **WhatsApp** are only links: "Directions" opens Google Maps with the shop's
-  coordinates (only for shops that have coordinates); WhatsApp opens `wa.me` (on the medicine page
+  coordinates (only for shops that have coordinates), and the map link of a home-delivery request opens it with the
+  customer's delivery location, so Google gets that location; WhatsApp opens `wa.me` (on the medicine page
   with a short pre-filled message)
   (`Pharmacy.whatsapp_number` adds 91 to a 10-digit mobile number; landlines get no WhatsApp button).
 
@@ -132,7 +134,7 @@ Asia/Kolkata time.
 | **AvailabilityRequest** | customer, pharmacy and medicine (pharmacy and medicine are PROTECT, so history is kept); `quantity_requested` (1–1000); `status` (`PENDING` / `CONFIRMED` / `PARTIAL` / `UNAVAILABLE` / `CANCELLED` / `OUT_FOR_DELIVERY` / `DELIVERED`); `is_delivery`, `delivery_address`, `delivery_phone`, `delivery_lat`/`delivery_lng` (home delivery); `available_quantity` (only for PARTIAL, 1 to requested − 1); `cancel_reason` (`CUSTOMER` / `STOCK_REMOVED` / `PHARMACY_REVOKED`); messages up to 1000 characters |
 | **Notification** | user, message, `is_read`, optional `request` link (so the owner's "new request" notification is marked read when the request is opened or answered) |
 | **StockAlert** | customer + medicine (unique together), `created_at`. "Tell me when this medicine is back in stock" at any approved pharmacy. Sent once, then deleted |
-| **PrescriptionImage** | one-to-one with a request: `image` (binary JPEG, at most 1600 px, no EXIF), `size_bytes`, width, height. In its own table so request lists never load the bytes. Stored in the database because Render's free plan has no lasting disk; not shown and deleted 30 days after the request is closed |
+| **PrescriptionImage** | one-to-one with a request: `image` (binary JPEG, at most 1600 px, no EXIF), `size_bytes`, width, height. In its own table so request lists never load the bytes. Stored in the database because Render's free plan has no lasting disk; hidden 30 days after the request is closed and deleted soon after that |
 
 **Back-in-stock trigger.** `Inventory.save()` reads the old quantity first. If the row was new or had
 0 units and now has more than 0, it calls `requests_app.services.send_back_in_stock_alerts()`. That

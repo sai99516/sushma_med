@@ -100,7 +100,7 @@ above moved from future work to built (APK released in v3.1) and item 19 to part
 | v3-7 | Expiry date | One date per stock row; expired stock is never shown or requestable; "Expiring in 30 days" for the owner |
 | v3-8 | Favourite shops | Save/remove on the shop page; listed on the customer dashboard |
 | v3-9 | Share on WhatsApp | Shop and medicine pages (the link never includes the user's location) |
-| v3-10 | Prescription photo | JPG/PNG up to 8 MB (v3.2; before: 2 MB), re-saved as a small JPEG without EXIF/GPS, stored in the database (Render free has no lasting disk), visible only to the customer and that shop's owner, deleted 30 days after the request closes |
+| v3-10 | Prescription photo | JPG/PNG up to 8 MB (v3.2; before: 2 MB), re-saved as a small JPEG without EXIF/GPS, stored in the database (Render free has no lasting disk), visible only to the customer and that shop's owner, hidden 30 days after the request closes and deleted soon after that |
 
 **Summary now:** 32 built + 10 v3 features built; 2 partly (19, 35); 3 future work (17, 23, 24).
 

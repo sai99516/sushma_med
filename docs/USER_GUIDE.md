@@ -52,7 +52,7 @@ Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-a
   - Only **approved** pharmacies and **active** (not archived) medicines appear. **Schedule X**
     medicines are never listed (see below). **Expired stock** (a stock row whose expiry date has passed)
     is never shown anywhere public and cannot be requested.
-  - Each first-page search is saved for statistics as the search words, the town and the number of
+  - Each search with words is saved once (first page only) for statistics as the search words, the town and the number of
     in-stock results. No user is stored with it.
 - **Medicine detail** (`/medicines/<id>/`): every approved pharmacy that lists the medicine, in the same
   stock order, plus a map. "Use my location" adds the distance to each pharmacy and sorts nearest first
@@ -74,7 +74,8 @@ Who may open which page is listed in [ARCHITECTURE.md](ARCHITECTURE.md#6-roles-a
   search results or the pharmacy directory. A pharmacy that is not approved is visible only to its owner
   and admins; anyone else is redirected to search with a message.
 - **Privacy** (`/privacy/`, link in the footer): what MediFind stores, why, who sees it, and how to delete
-  it, in plain words (India's DPDP Act 2023). The location from "Use my location" is not stored.
+  it, in plain words (India's DPDP Act 2023). The location used for a search is
+  not stored; a home-delivery request saves the delivery location.
 
 **Opening hours** (`pharmacies/models.py`): one opening and one closing time for every day. The same
 time for both means "Open 24 hours"; a closing time earlier than the opening time means open overnight.
@@ -244,7 +245,8 @@ same moment cannot overwrite each other (`respond_to_availability_inquiry()`, `r
   minimum; expired, hidden from customers; expiring in 30 days), stock counts, a doughnut chart,
   low/out-of-stock list,
   recent requests, and a **"Searched nearby but not found"** card: the top 10 searches in the last 30
-  days, in the pharmacy's town (or with no town), that found nothing in stock. It helps the owner decide
+  days, in the pharmacy's town (or with no town), that found nothing in stock with the
+  search filters used (another pharmacy may have it). It helps the owner decide
   what to buy. Searches are anonymous.
 - **Profile changes** (`/pharmacies/profile/edit/` or the profile page): if an **approved** pharmacy
   changes its name, address, city, pincode, latitude or longitude, it goes back to **Pending**, is hidden
@@ -258,7 +260,7 @@ same moment cannot overwrite each other (`respond_to_availability_inquiry()`, `r
   pending pharmacies with "Review & approve" buttons, recent requests, and a bar chart of medicines per
   category.
 - **Statistics** (on the admin dashboard): top 10 searched medicines in the last 30 days (with how many
-  of those searches found nothing in stock), **unanswered requests** (pending for more than 24 hours, the
+  of those searches found nothing in stock with the filters used), **unanswered requests** (pending for more than 24 hours, the
   10 oldest listed) and **busy towns** (requests in the last 30 days per pharmacy town, top 5).
 - **CSV downloads** (`/dashboard/admin-portal/export/<kind>.csv`, buttons on the dashboard and the
   pharmacy list): pharmacies, users and requests. Passwords are never exported. A cell that starts with

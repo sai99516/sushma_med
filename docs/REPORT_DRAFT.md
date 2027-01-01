@@ -25,7 +25,7 @@ of Andhra Pradesh (22 demo pharmacies in 10 towns of Bapatla district), where sm
 MediFind also shows the price, opening hours, directions and other brands of the same medicine, sends
 an in-app alert when a medicine is back in stock, and can be installed on a phone as an app. Shops that
 deliver can take home-delivery requests (cash on delivery, delivered by the pharmacy itself), with an
-optional prescription photo that only the shop can see.
+optional prescription photo that only the shop and the customer can see.
 
 The system is built with Python and the Django web framework, uses SQLite locally and PostgreSQL in
 production, and shows pharmacies on OpenStreetMap maps with Leaflet. Distance is calculated with the
@@ -156,7 +156,7 @@ correct references. Do not add sources you have not read.]
 |---|---|
 | Security | Passwords are hashed; each page checks the user's role; users can only see their own private data; forms are protected against CSRF; input is limited and validated; repeated failed logins are blocked |
 | Usability | Simple pages that work on phone and desktop (cards instead of wide tables on phones); larger-text button; clear status texts; a disclaimer that stock is reported by the pharmacy and that MediFind does not sell medicines |
-| Privacy | Location is never stored; searches are logged without the user; a privacy page; customers can delete their account |
+| Privacy | The location used for a search is not stored (a home-delivery request saves the delivery location); searches are logged without the user; a privacy page; customers can delete their account |
 | Weak internet | Static files are cached by a service worker; an offline page instead of a blank screen |
 | Performance | Search, distance, sorting and pagination run in the database; dashboard counts use one query |
 | Reliability | Answers and cancellations cannot overwrite each other (conditional updates in transactions) |
@@ -252,7 +252,7 @@ has no link to another table, so it is only in part 2. Sources: [er_overview.mmd
 | PharmacyApprovalLog | History of approval changes: who, when, from/to status, reason |
 | FavouritePharmacy | A shop saved by a customer (one per customer and pharmacy) |
 | Medicine | The shared medicine catalogue, with the drug schedule (OTC, H, H1, X) |
-| SearchLog | One row per search: words, town, number of in-stock results, time (no user stored) |
+| SearchLog | One row per search with words (first page only): words, town, number of in-stock results, time (no user stored) |
 | Inventory | Quantity and price (MRP) of one medicine at one pharmacy, with automatic stock status and last update time |
 | StockReport | A customer's "wrong stock" report about one stock row, closed by the admin |
 | AvailabilityRequest | A customer's question to a pharmacy and the pharmacy's answer, with the delivery details |
@@ -333,8 +333,8 @@ The search starts from stock rows of approved pharmacies and active medicines, a
 by a stock rank: In Stock, then Low Stock, then Out of Stock, and within each group the most recently
 updated first. Results are paginated (10 per page) in the database. While typing, the search box
 suggests medicine names; a search with no results offers close spellings ("Did you mean
-paracetamol?", using Python's `difflib`). Each search is logged without the user (words, town, number
-of in-stock results), so a pharmacy owner can see what people nearby searched for but did not find,
+paracetamol?", using Python's `difflib`). Each search with words is logged once, without the user (words, town, number
+of in-stock results), so a pharmacy owner can see what people nearby searched for but did not find with their filters,
 and the admin can see the top searches.
 
 ### 5.4 Distance (Haversine formula)
@@ -348,7 +348,8 @@ d = 2 · R · asin(√a)
 
 The formula is written once in Python and once as a database expression, so the database can filter by
 radius and sort by distance before paginating. A quick latitude/longitude box removes far-away
-pharmacies first. The user's location is taken from the browser only after permission and is not stored.
+pharmacies first. The user's location is taken from the browser only after permission. A search does not
+store it; a home-delivery request saves the delivery location.
 
 ### 5.5 Stock status and freshness
 When stock is saved, the status is set automatically: more than 10 units = In Stock, 1–10 = Low Stock,

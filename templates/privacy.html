@@ -21,8 +21,9 @@
         <li><strong>Stock alerts</strong> you set and <strong>in-app notifications</strong> you receive.</li>
         <li><strong>Search words:</strong> the medicine name you searched and the town, for statistics.
           These are anonymous: no user is linked to them.</li>
-        <li><strong>Your location</strong> from "Use my location" is only put in the address (URL) of that one search
-          to sort pharmacies by distance. It is <strong>not stored</strong>.</li>
+        <li><strong>Your location in a search:</strong> "Use my location" only puts your location in the address (URL)
+          of the search and the pages you open from it, to show distances. It is <strong>not stored</strong> in our
+          database. A home-delivery request does save your location (next point).</li>
         <li><strong>Home delivery:</strong> when you ask for delivery, we store the delivery address, the phone number
           and the location you shared, with that request (the location checks that you are inside the shop's
           delivery area).</li>
@@ -43,12 +44,26 @@
         <li><strong>Demo shops</strong> (names starting with "[DEMO]") can be opened by anybody, so do not send them a real prescription, address or phone number.</li>
         <li>A <strong>wrong-stock report</strong> goes to the MediFind admins; the pharmacy is told what was reported, not who reported it.</li>
         <li>MediFind <strong>admins</strong> can see accounts and pharmacy details to approve pharmacies and keep the site safe.</li>
-        <li>We do not sell or share your data with anyone else.</li>
+        <li>We do not sell your data.</li>
+      </ul>
+
+      <h2 class="h5 fw-bold mt-4">Other services</h2>
+      <p>Some links and page parts send data to other services:</p>
+      <ul>
+        <li><strong>Google Maps:</strong> if you or the pharmacy open the map link of a home delivery, the delivery
+          location is sent to Google. "Directions" sends only the location of the shop.</li>
+        <li><strong>WhatsApp:</strong> the WhatsApp buttons send the shop's number, a question with the medicine name, or
+          the page link you share. They never add your location.</li>
+        <li><strong>OpenStreetMap:</strong> the map pictures come from its servers. They see your IP address and the area
+          the map shows. After "Use my location", this is the area around you.</li>
+        <li><strong>Google Fonts, jsDelivr and unpkg:</strong> your browser loads fonts and page files from them, so they
+          see your IP address.</li>
       </ul>
 
       <h2 class="h5 fw-bold mt-4">How long</h2>
-      <p>Your data is kept until your account is deleted. Prescription photos are deleted 30 days after the request is
-        closed (delivered, answered for pickup, unavailable or cancelled), or earlier when you delete your account.</p>
+      <p>Your data is kept until your account is deleted. 30 days after a request is closed (delivered, answered
+        for pickup, unavailable or cancelled), nobody can open its prescription photo any more, and the photo is deleted
+        soon after that. If you delete your account, the photo is deleted at once.</p>
 
       <h2 class="h5 fw-bold mt-4">Your rights</h2>
       <ul>

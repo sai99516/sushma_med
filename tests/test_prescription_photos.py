@@ -235,7 +235,7 @@ class DemoShopWarningTests(PhotoBase):
         response = self.client.get(self.url)
         self.assertContains(response, self.WARNING, count=2)  # address and photo
         self.assertNotContains(response, self.PRIVATE)
-        self.assertContains(response, 'deleted 30 days after the request is closed')
+        self.assertContains(response, '30 days after the request is closed, nobody can open it any more')
 
     def test_demo_shop(self):
         self.pharmacy.pharmacy_name = '[DEMO] Sri Sai Medicals'
