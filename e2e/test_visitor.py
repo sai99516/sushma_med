@@ -216,7 +216,7 @@ def test_search_map_toggle_pins_popup_and_pin_on_map(page):
     n_pins = len(page.evaluate("JSON.parse(document.getElementById('map-pins-data').textContent)"))
     assert pins.count() == n_pins > 0
 
-    pins.first.click(force=True)
+    pins.first.dispatch_event("click")
     popup = page.locator(".leaflet-popup-content")
     expect(popup).to_be_visible()
     expect(popup).to_contain_text("Dolo 650")
@@ -245,7 +245,7 @@ def test_medicine_detail_and_map(page):
     assert locations >= 5
     expect(page.locator("#map .leaflet-marker-icon").first).to_be_visible()
     assert page.locator("#map .leaflet-marker-icon").count() == locations
-    page.locator("#map .leaflet-marker-icon").first.click(force=True)
+    page.locator("#map .leaflet-marker-icon").first.dispatch_event("click")
     expect(page.locator(".leaflet-popup-content")).to_be_visible()
     expect(page.locator("a:has-text('Login to Request')").first).to_be_visible()
 
@@ -278,7 +278,7 @@ def test_pharmacy_directory_map_and_detail(page):
     page.locator("#btnMapView").click()
     pins = page.locator("#map .leaflet-marker-icon")
     expect(pins.first).to_be_visible()
-    pins.first.click(force=True)
+    pins.first.dispatch_event("click")
     popup = page.locator(".leaflet-popup-content")
     expect(popup).to_be_visible()
     link = popup.get_by_role("link", name=re.compile("View Store"))
